@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../LanguageContext';
 import { FACTORY_CAMERA_VIEWS } from './useFactoryCamera';
+import { VIEW_PRESETS } from './spatial/spatialModel';
 
 const ICONS = {
   monitoring: <><path d="M3 5h18v14H3z" /><path d="M5.5 12h3l2-3 2.5 6 2-3h3.5" /></>,
@@ -15,6 +16,8 @@ const ICONS = {
   right: <path d="m10 7 5 5-5 5" />,
   minus: <path d="M6 12h12" />,
   plus: <path d="M6 12h12m-6-6v12" />,
+  map: <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15" />,
+  engineering: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M7 17v-6m5 6V7m5 10v-9" /></>,
 };
 
 export function ViewportIcon({ name }) {
@@ -36,6 +39,7 @@ const DIRECTIONS = [
 export default function ViewportControls({
   onStartGuidedTour, walking, onToggleWalk, onMove, onOrbit, onZoom,
   cameraShot, cameraTouring, onSelectCameraShot, onStartCameraTour, onReleaseCamera,
+  projection, onProjection, onResetWalk, selectedAsset, selectedCell, onFocusAsset, onFocusCell, spatialMode, onSpatial,
   vrSupported, inVR, onToggleVR,
 }) {
   const { language } = useLanguage();
@@ -73,6 +77,10 @@ export default function ViewportControls({
     setCameraOpen(false);
     cameraToggle.current?.focus();
   };
+  const spatialButtons = [
+    ['map', 'map', tr ? 'Fabrika haritası' : 'Factory map', tr ? 'Harita' : 'Map'],
+    ['engineering', 'engineering', tr ? 'Mühendislik görünümü' : 'Engineering view', tr ? 'İnceleme' : 'Inspect'],
+  ];
 
   return (
     <div className="view-primary">
@@ -87,7 +95,7 @@ export default function ViewportControls({
         <span>{walkLabel}</span>
       </button>
       <div className="view-camera" ref={cameraGroup}>
-        <button ref={cameraToggle} type="button" className={`view-action${cameraShot ? ' is-tracking' : ''}`} aria-label={camera} title={camera}
+        <button ref={cameraToggle} type="button" className={`view-action${cameraShot || projection ? ' is-tracking' : ''}`} aria-label={camera} title={camera}
           aria-expanded={cameraOpen} aria-controls="twin-camera-controls" onClick={() => setCameraOpen((open) => !open)}>
           <ViewportIcon name="camera" />
           <span>{tr ? 'Kamera' : 'Camera'}</span>
@@ -99,12 +107,20 @@ export default function ViewportControls({
               <ViewportIcon name={cameraTouring ? 'stop' : 'play'} />
               {cameraTouring ? (tr ? 'Kamera turunu durdur' : 'Stop camera tour') : (tr ? 'Kamera turu' : 'Camera tour')}
             </button>
-            {cameraShot && !cameraTouring && (
+            {(cameraShot || projection) && !cameraTouring && (
               <button type="button" className="view-action" onClick={() => { onReleaseCamera(); closeCamera(); }}>
                 {tr ? 'Serbest kamera' : 'Free camera'}
               </button>
             )}
           </div>
+          {onProjection && !inVR && <div className="view-camera-angles" role="group" aria-label={tr ? 'İnceleme açıları' : 'Engineering angles'}>
+            {VIEW_PRESETS.map(([id, en, turkish]) => <button key={id} type="button" className="view-action"
+              aria-pressed={projection === id} onClick={() => { onProjection(id); closeCamera(); }}>{tr ? turkish : en}</button>)}
+            <button type="button" className="view-action" onClick={() => { onResetWalk(); closeCamera(); }}>{tr ? 'Başlangıç · Yürüme' : 'Walk start'}</button>
+            <button type="button" className="view-action" disabled={!selectedAsset} onClick={() => { onFocusAsset(selectedAsset.id); closeCamera(); }}>{tr ? 'Varlığa odaklan' : 'Focus selected asset'}</button>
+            <button type="button" className="view-action" disabled={!selectedCell} onClick={() => { onFocusCell(selectedCell); closeCamera(); }}>{tr ? 'Hücreye odaklan' : 'Focus selected workcell'}</button>
+            <button type="button" className="view-action" onClick={() => { onSpatial('diagnostics'); closeCamera(); }}>{tr ? 'Kalite ve tanılama' : 'Quality and diagnostics'}</button>
+          </div>}
           <div className="view-camera-areas" role="group" aria-label={tr ? 'Fabrika alanları' : 'Factory areas'}>
             {FACTORY_CAMERA_VIEWS.map((view) => (
               <button key={view.angles[0].shot} type="button" className="view-action"
@@ -126,7 +142,7 @@ export default function ViewportControls({
             {DIRECTIONS.map(({ id, walk, orbit, move, turn }) => {
               const label = (walking ? move : turn)[tr ? 1 : 0];
               return (
-                <button key={id} type="button" className="view-action"
+                <button key={id} type="button" className="view-action" disabled={Boolean(projection)}
                   onClick={() => walking ? onMove(...walk) : onOrbit(...orbit)} aria-label={label} title={label}>
                   <ViewportIcon name={id} />
                 </button>
@@ -149,6 +165,10 @@ export default function ViewportControls({
           )}
         </div>
       </div>
+      {onSpatial && !inVR && spatialButtons.map(([id, icon, label, short]) => <button key={id} type="button"
+        className="view-action" aria-label={label} title={label} aria-pressed={spatialMode === id} onClick={() => onSpatial(id)}>
+        <ViewportIcon name={icon} /><span>{short}</span>
+      </button>)}
     </div>
   );
 }

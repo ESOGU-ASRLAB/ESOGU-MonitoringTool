@@ -25,3 +25,19 @@
 @media (prefers-reduced-motion: reduce) {
   .scene-loading-spinner { animation: none; }
 }
+.scene-progress {
+  position: absolute;
+  top: calc(var(--twin-panel-top) + 52px);
+  right: var(--twin-gutter);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  color: #233b54;
+  background: #f4f8fce8;
+  border-radius: 8px;
+  pointer-events: none;
+  font-size: 12px;
+}
+.scene-progress .scene-loading-spinner { width: 11px; height: 11px; border-color: #bfd0e3; border-top-color: #2e64ac; }

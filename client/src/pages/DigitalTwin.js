@@ -61,7 +61,7 @@ import TrainingStations from "../components/training/TrainingStations";
 import VRSoundscape from "../components/VRSoundscape";
 import { unlockAudio } from "../components/vrAudio";
 import { AssetSelectionMarker, EquipmentInfoCard, RobotHitBoxes, RobotInfoCard, RobotInfoPanel3D } from "../components/RobotInfo";
-import { ASSET_BY_ID, ASSET_CELLS, FACTORY_ASSET_PICK_TARGETS, PRIMARY_ROBOT_TARGETS } from "../components/assetRegistry";
+import { ASSET_BY_ID, ASSET_CELLS, ASSET_CELL_BY_ID, FACTORY_ASSET_PICK_TARGETS, PRIMARY_ROBOT_TARGETS } from "../components/assetRegistry";
 import { ROBOTS } from "../components/robotDetails";
 import DigitalGuide from "../components/guide/DigitalGuide";
 import GuideCamera from "../components/guide/GuideCamera";
@@ -69,21 +69,12 @@ import VRGuide from "../components/guide/VRGuide";
 import useGuideTour from "../components/guide/useGuideTour";
 import useFactoryCamera from "../components/useFactoryCamera";
 import OtokarPickPlace from "../components/OtokarPickPlace";
+import { markStartup } from "../components/startupTiming";
+import { canSelectSceneAsset, createSpatialStore, DEFAULT_ENGINEERING, DEFAULT_LAYERS, FACTORY_BOUNDS as FACTORY_CAMERA_BOUNDS,
+  QUALITY_PRESETS, QUALITY_STORAGE_KEY, savedQuality } from "../components/spatial/spatialModel";
 
-// Where the IFARLAB workcell stands. See components/cellLayout.js for what it
-// does, what it does NOT move, and the check to run after changing it.
-
-// Camera limits are kept just inside the warehouse shell. They prevent the
-// orbit camera and the first-person camera from escaping through the walls or
-// zooming above the roof.
-const FACTORY_CAMERA_BOUNDS = Object.freeze({
-  minX: -15.45,
-  maxX: 15.45,
-  minY: 0.7,
-  maxY: 9.15,
-  minZ: -23.75,
-  maxZ: 23.75,
-});
+const SpatialScene = React.lazy(() => import("../components/spatial/SpatialScene"));
+const SpatialWorkspace = React.lazy(() => import("../components/spatial/SpatialWorkspace"));
 const WALK_EYE_HEIGHT = 1.75;
 // Start in the walkway in front of the east workcells, facing down the
 // hall at the same eye height as the first-person walking controls.
@@ -311,14 +302,27 @@ function FactoryCameraController({
   return null;
 }
 
-function SceneReadiness({ onReady, showFactory }) {
-  const finishedFrames = useRef(0);
+function SceneReadiness({ ready, onReady, onComplete, showFactory }) {
+  const frames = useRef({ primary: 0, complete: 0 });
   useFrame(({ scene }) => {
-    if (!scene.getObjectByName("inspection-bus-body")) return;
-    if (showFactory && (!scene.environment || !scene.getObjectByName("hall-floor") ||
-        !scene.getObjectByName("factory-sign-asrlab"))) return;
-    if (++finishedFrames.current === 2) onReady();
-  });
+    if (!ready) {
+      if (scene.environment) markStartup("environment-ready");
+      if (!scene.getObjectByName("cell-monitoring")) return;
+      markStartup("monitoring-model-ready");
+      if (showFactory && (!scene.environment || !scene.getObjectByName("hall-floor") || !scene.getObjectByName("factory-shell"))) return;
+      if (++frames.current.primary === 2) {
+        markStartup("first-interactive-factory");
+        onReady();
+      }
+      return;
+    }
+    if (!ASSET_CELLS.every((cell) => scene.getObjectByName(cell.object))) return;
+    if (showFactory && !scene.getObjectByName("factory-sign-asrlab")) return;
+    if (++frames.current.complete === 2) {
+      markStartup("full-factory");
+      onComplete();
+    }
+  }, -90);
   return null;
 }
 
@@ -328,7 +332,9 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const [selectedRobot, setSelectedRobot] = useState("gantry1");
   const [jointAngles, setJointAngles] = useState([0, -90, 0, -90, 0, 0]);
   const [sceneReady, setSceneReady] = useState(false);
+  const [sceneComplete, setSceneComplete] = useState(false);
   const markSceneReady = useCallback(() => setSceneReady(true), []);
+  const markSceneComplete = useCallback(() => setSceneComplete(true), []);
   const [gripperOpen, setGripperOpen] = useState(0.5);
   const [showFactory, setShowFactory] = useState(true);
   const [kawasakiAngles, setKawasakiAngles] = useState([0, 20, -30, 0, 45, 0]);
@@ -360,11 +366,33 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   // it -- see OTOKAR_ROBOT_HOME.
   const [gantryAxes, setGantryAxes] = useState(OTOKAR_ROBOT_HOME);
   const [walkingMode, setWalkingMode] = useState(true);
+  const [spatialMode, setSpatialMode] = useState("");
+  const [engineering, setEngineering] = useState(DEFAULT_ENGINEERING);
+  const [layers, setLayers] = useState(DEFAULT_LAYERS);
+  const [spatialStore] = useState(createSpatialStore);
+  const [cellSelection, setCellSelection] = useState(null);
+  const [projection, setProjection] = useState(null);
+  const [points, setPoints] = useState([]);
+  const [unit, setUnit] = useState("m");
+  const [quality, setQuality] = useState(savedQuality);
+  const layersActive = Object.keys(layers).some((key) => key !== "selected" && layers[key]);
   const vrSupported = useVRSupported();
   const inVR = useXRSessionActive();
   // The headset shading profile: on the Quest browser from the first frame (so
   // entering VR recompiles nothing), elsewhere only while a session runs.
   const headsetShading = IS_QUEST_BROWSER || inVR;
+  const qualityProfile = QUALITY_PRESETS[headsetShading ? "vr" : quality];
+  useEffect(() => {
+    try { window.localStorage.setItem(QUALITY_STORAGE_KEY, quality); } catch { /* Storage is optional. */ }
+  }, [quality]);
+  useEffect(() => {
+    if (!inVR) return;
+    setProjection(null);
+    setSpatialMode("");
+    setEngineering(DEFAULT_ENGINEERING);
+    setLayers(DEFAULT_LAYERS);
+    setPoints([]);
+  }, [inVR]);
   // The realistic look (Realism.js) is the desktop's only look; a headset
   // keeps the classic rig, as its frame budget has no room for the extra
   // passes. Scenario names stay in Mira's topic browser and narration, so
@@ -387,6 +415,8 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const [infoTarget, setInfoTarget] = useState(null);
   const closeInfo = useCallback(() => setInfoTarget(null), []);
   const selectedAsset = ASSET_BY_ID[infoTarget];
+  const selectedCell = selectedAsset?.cellId ?? cellSelection;
+  const pickable = (asset) => canSelectSceneAsset(asset, engineering, ASSET_BY_ID[engineering.isolate]);
   const infoRobot = ROBOTS[infoTarget] ? infoTarget : null;
   const infoContext = useMemo(() => ({ animate, language }), [animate, language]);
   const cameraViews = useFactoryCamera();
@@ -394,14 +424,29 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const [walkReturnRequest, setWalkReturnRequest] = useState(null);
   const walkReturnSerial = useRef(0);
   const completedTourSerial = useRef(null);
+  const leaveEngineering = useCallback(() => {
+    setEngineering(DEFAULT_ENGINEERING);
+    setLayers((previous) => ({ ...previous, frames: false }));
+    setPoints([]);
+  }, []);
+  const openSpatial = (mode) => {
+    if (inVR) return;
+    if (spatialMode === "engineering" && mode !== "engineering") leaveEngineering();
+    setSpatialMode(mode);
+    if (mode) setPanelOpen(false);
+  };
+  const toggleSpatial = (mode) => openSpatial(spatialMode === mode ? "" : mode);
   const prepareGuideScene = useCallback(() => {
     releaseCamera();
+    setProjection(null);
+    leaveEngineering();
+    setSpatialMode((mode) => mode === "engineering" ? "" : mode);
     setWalkReturnRequest(null);
     setWalkingMode(false);
     setShowFactory(true);
     setPanelOpen(false);
     closeInfo();
-  }, [closeInfo, releaseCamera]);
+  }, [closeInfo, releaseCamera, leaveEngineering]);
   const guide = useGuideTour({ inVR, prepareScene: prepareGuideScene });
   const cameraRequest = guide.request || cameraViews.request || walkReturnRequest;
 
@@ -412,6 +457,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
 
   const prepareCameraScene = () => {
     guide.stop();
+    setProjection(null);
     setWalkReturnRequest(null);
     setWalkingMode(false);
     setShowFactory(true);
@@ -431,6 +477,29 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
     setInfoTarget(id);
     cameraViews.select(asset.shot);
   };
+  const selectCell = (id) => {
+    if (!ASSET_CELL_BY_ID[id]) return;
+    closeInfo();
+    setCellSelection(id);
+  };
+  const focusCell = (id) => {
+    const cell = ASSET_CELL_BY_ID[id];
+    if (!cell || inVR) return;
+    prepareCameraScene();
+    setCellSelection(id);
+    cameraViews.select(cell.shot);
+  };
+  const showProjection = (view, cell = null) => {
+    if (inVR) return;
+    guide.stop();
+    releaseCamera();
+    setWalkReturnRequest(null);
+    setWalkingMode(false);
+    setProjection({ view, cell });
+  };
+  const addPoint = useCallback((point) => setPoints((previous) => [...previous.slice(-22 - previous.length % 2), point]), []);
+  const updateEngineering = (change) => setEngineering((previous) => ({ ...previous, ...change }));
+  const updateLayers = (change) => setLayers((previous) => ({ ...previous, ...change }));
   const readGuideContext = () => {
     const shot = cameraRequest?.shot;
     const cell = ASSET_CELLS.find((group) => group.shot === shot || group.assets.some((asset) => asset.shot === shot));
@@ -438,7 +507,8 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
       const { status, ageMs } = readRobotFeed(id);
       return { status, ageMs };
     };
-    return { assetId: infoTarget, cellId: cell?.id, feeds: { ur10e: feed('ur10e'), kawasaki: feed('kawasaki') } };
+    return { assetId: infoTarget, cellId: selectedCell ?? cell?.id, spatial: !inVR,
+      feeds: { ur10e: feed('ur10e'), kawasaki: feed('kawasaki') } };
   };
 
   useEffect(() => {
@@ -475,6 +545,50 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   // The page's own camera. During a session R3F swaps in the headset's, so
   // VRWalk reads where the desktop view was from this.
   const desktopCameraRef = useRef(null);
+  const resetWalk = () => {
+    if (inVR || !desktopCameraRef.current) return;
+    guide.stop();
+    releaseCamera();
+    setProjection(null);
+    setShowFactory(true);
+    setWalkingMode(false);
+    setWalkReturnRequest({
+      shot: "walkStart", serial: ++walkReturnSerial.current, workspace: true,
+      pose: { eye: OPENING_EYE, target: [ORBIT_TARGET[0], WALK_EYE_HEIGHT, ORBIT_TARGET[2]],
+        fov: Math.min(WALK_MAX_FOV, openingFov(desktopCameraRef.current.aspect)) },
+    });
+  };
+  const runSpatialAction = ({ id, target }) => {
+    if (inVR) return;
+    switch (id) {
+      case "map":
+      case "engineering":
+        openSpatial(id);
+        break;
+      case "focus-cell":
+        focusCell(target);
+        break;
+      case "cell-top":
+        if (ASSET_CELL_BY_ID[target]) showProjection("top", target);
+        break;
+      case "isolate":
+        if (ASSET_BY_ID[target]) {
+          pickTarget(target);
+          openSpatial("engineering");
+          updateEngineering({ isolate: target });
+        }
+        break;
+      case "restore":
+        openSpatial("");
+        leaveEngineering();
+        closeInfo();
+        setCellSelection(null);
+        resetWalk();
+        break;
+      default:
+        break;
+    }
+  };
   useEffect(() => {
     const session = guide.session;
     if (inVR || session?.mode !== "tour" || session.phase !== "complete" ||
@@ -505,6 +619,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const ROTATE_STEP = Math.PI / 10;
 
   const orbitBy = (deltaTheta, deltaPhi) => {
+    if (projection) { setProjection(null); return; }
     if (guide.active) guide.stop();
     if (cameraViews.request) releaseCamera();
     setWalkReturnRequest(null);
@@ -544,6 +659,11 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
     const controls = controlsRef.current;
     if (!controls) return;
     const camera = controls.object;
+    if (camera.isOrthographicCamera) {
+      camera.zoom = THREE.MathUtils.clamp(camera.zoom / factor, 0.5, 5);
+      camera.updateProjectionMatrix();
+      return;
+    }
     const baseFov = openingFov(camera.aspect);
     if (factor < 1 && camera.fov > baseFov + 0.01) {
       camera.fov = Math.max(baseFov, camera.fov * factor);
@@ -588,7 +708,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const pointerDownRef = useRef(null);
   const wheelRef = useRef(null);
   const handleViewportMouseDown = (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || engineering.measuring) return;
     if (guide.active) guide.stop();
     event.preventDefault();
     walkMouseRef.current = {
@@ -727,7 +847,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
       <div className="twin-layout">
         <aside className={`twin-sidebar${panelOpen ? " is-open" : ""}`} aria-label={tr ? "Robot izleme" : "Robot monitoring"}>
           <button type="button" className="twin-panel-toggle" aria-expanded={panelOpen}
-            aria-controls="twin-control-panel" onClick={() => setPanelOpen((open) => !open)}>
+            aria-controls="twin-control-panel" onClick={() => { if (!panelOpen) openSpatial(""); setPanelOpen(!panelOpen); }}>
             <span className="twin-panel-icon"><ViewportIcon name="monitoring" /></span>
             <span>{tr ? "Robot izleme" : "Robot monitoring"}</span>
             <span className="twin-panel-chevron"><ViewportIcon name="chevron" /></span>
@@ -736,7 +856,8 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
             {panelOpen && (
               <ControlPanel
                 onManualChange={changeManualMode}
-                assetExplorer={{ selected: infoTarget, onSelect: pickTarget, onFocus: focusAsset, onClear: closeInfo }}
+                assetExplorer={{ selected: infoTarget, onSelect: pickTarget, onFocus: focusAsset, onClear: closeInfo,
+                  onEngineering: (id) => { pickTarget(id); openSpatial("engineering"); } }}
                 selectedRobot={selectedRobot}
                 setSelectedRobot={setSelectedRobot}
                 jointAngles={preview?.jointAngles ?? jointAngles}
@@ -760,9 +881,10 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
         </aside>
 
         <div
-          className={`twin-viewport${walkingMode ? " walking-mode" : ""}`}
+          className={`twin-viewport${walkingMode ? " walking-mode" : ""}${spatialMode ? " has-spatial-panel" : ""}${engineering.measuring ? " is-measuring" : ""}`}
         >
           {!sceneReady && <SceneLoading />}
+          {sceneReady && !sceneComplete && <SceneLoading background />}
           <Canvas
             className="twin-render-surface"
             shadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
@@ -774,15 +896,15 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
               toneMappingExposure: LIGHTING.exposure,
             }}
             style={{ position: "absolute", inset: 0, background: "#253241" }}
-            dpr={[1, 1.5]}
+            dpr={qualityProfile.dpr}
             /* The opening view; see OPENING_EYE. */
             camera={{ position: OPENING_EYE, fov: BASE_FOV, near: 0.05, far: 150 }}
             onCreated={(state) => {
               desktopCameraRef.current = state.camera;
+              markStartup("canvas-created");
             }}
           >
             <XR store={xrStore}>
-              <Suspense fallback={null}>
                 {/* Both cells are now in one close composition; the bare-grid
                     fog range (18-40 m) would haze the Otokar meshes away, so
                     push fog out while the cell is on. */}
@@ -796,7 +918,14 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                   softShadows={headsetShading && VR_OPTIONS.shadows === "soft"}
                   castShadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
                   realism={realistic}
+                  shadowResolution={qualityProfile.shadows}
                 >
+                  <Suspense fallback={null}>
+                    <OtokarPickPlace jointAngles={preview?.jointAngles ?? jointAngles} kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
+                      railPosition={preview?.railPosition ?? railPosition} agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
+                      urToolRef={liveUrTool} kawToolRef={liveKawTool} />
+                  </Suspense>
+                  {sceneReady && <Suspense fallback={null}>
                   {/* The whole workcell hangs off this one group, so
                       IFARLAB_OFFSET moves all of it together, unchanged in every
                       internal dimension. It is the only thing to edit to
@@ -858,11 +987,15 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                     <IfarlabCabinet />
                     <CellDressing running={animate} />
                   </group>
+                  </Suspense>}
+                  {sceneReady && <Suspense fallback={null}>
                   <IfarlabCellCopy active={animate} inVR={inVR} assistantHandleRef={tableAssist.handleRef} assistantActiveRef={tableAssist.activeRef} />
                   <IfarlabCellCopy active={animate} offset={IFARLAB_INSPECTION_OFFSET} scenario="inspection" />
                   <IfarlabCellCopy active={animate} offset={IFARLAB_DOOR_OFFSET} scenario="door" assistantActiveRef={doorAssist.activeRef} operatorRef={doorAssist.operatorRef} />
+                  </Suspense>}
                   {/* Each robot's camera view, rendered small for the panel. */}
-                  <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} />
+                  {panelOpen && !inVR && <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} />}
+                  {sceneReady && <Suspense fallback={null}>
                   <OtokarCell
                     show
                     robotAxes={gantryAxes}
@@ -874,15 +1007,14 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                   />
                   {/* The cell's work made visible: scan beams, finds, progress. */}
                   <BodyInspection active={animate} />
-                  <OtokarPickPlace jointAngles={preview?.jointAngles ?? jointAngles} kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
-                    railPosition={preview?.railPosition ?? railPosition} agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
-                    urToolRef={liveUrTool} kawToolRef={liveKawTool} />
+                  </Suspense>}
                   {/* Other people on the page, as workers where they stand. */}
                   <Visitors />
                   {/* Click (or point and trigger) a robot for its details. */}
-                  <RobotHitBoxes targets={robotTargets} onSelect={pickTarget} />
-                  {!inVR && <RobotHitBoxes targets={FACTORY_ASSET_PICK_TARGETS} onSelect={pickTarget} />}
-                  {!inVR && selectedAsset && <AssetSelectionMarker key={selectedAsset.id} asset={selectedAsset} />}
+                  {!engineering.measuring && <RobotHitBoxes targets={robotTargets.filter(pickable)} onSelect={pickTarget} />}
+                  {!inVR && !engineering.measuring && <RobotHitBoxes targets={FACTORY_ASSET_PICK_TARGETS.filter(pickable)} onSelect={pickTarget} />}
+                  {!inVR && layers.selected && selectedAsset && pickable(selectedAsset) &&
+                    <AssetSelectionMarker key={selectedAsset.id} asset={selectedAsset} />}
                   {inVR && infoRobot && (
                     <RobotInfoPanel3D robotId={infoRobot} context={infoContext} onClose={closeInfo} />
                   )}
@@ -892,12 +1024,13 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                       <HallFloor />
                     </Suspense>
                   )}
-                  {showFactory && (
-                    <>
+                  {showFactory && sceneReady && (
+                    <Suspense fallback={null}>
                       {/* Parked presentation buses; the Otokar inspection bus
                           remains the separate, dimensioned CAD model above.
                           Left out in a headset, with the other moving
                           decoration below (fullScenery). */}
+                      <group name="engineering-decoration">
                       {fullScenery && PARKED_BUSES.map(({ shuttle, ...bus }) => (shuttle
                         ? <BusShuttle key={bus.livery} livery={bus.livery} startsInA={bus.position[0] === BAY_A[0]} />
                         : <Bus key={bus.livery} {...bus} />))}
@@ -914,9 +1047,10 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                       {fullScenery && <FloorCleaner />}
                       <GarageDoors />
                       {fullScenery && <Yard />}
-                      <Workers inVR={inVR} tableAssist={tableAssist} doorAssist={doorAssist} />
                       {fullScenery && <Drones />}
-                    </>
+                      </group>
+                      <group name="engineering-workers"><Workers inVR={inVR} tableAssist={tableAssist} doorAssist={doorAssist} /></group>
+                    </Suspense>
                   )}
                 </Scene>
                 </RealismContext.Provider>
@@ -928,12 +1062,11 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                   paused={Boolean(guide.request && guide.session?.paused)}
                   controlsRef={controlsRef}
                   onArrive={handleCameraArrive}
-                  disabled={inVR}
+                  disabled={inVR || Boolean(projection)}
                 />
-              </Suspense>
               <OrbitControls
                 ref={controlsRef}
-                enabled={!walkingMode && !inVR}
+                enabled={!walkingMode && !inVR && !projection}
                 enableDamping
                 dampingFactor={0.05}
                 enablePan={false}
@@ -970,7 +1103,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
               <FactoryCameraController
                 controlsRef={controlsRef}
                 walkingMode={walkingMode}
-                xrActive={inVR}
+                xrActive={inVR || Boolean(projection)}
                 guided={Boolean(cameraRequest)}
                 keysRef={walkKeysRef}
                 walkStepRef={walkStepRef}
@@ -995,10 +1128,22 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
               {inVR && !guide.active && <TrainingStations />}
               {inVR && <VRSoundscape targets={robotTargets} ducked={guide.active && !guide.session?.paused} />}
               {VR_OPTIONS.stats && <VRStatsHud />}
-              {realistic && <PostEffects />}
-              {!sceneReady && <SceneReadiness onReady={markSceneReady} showFactory={showFactory} />}
+              {sceneReady && realistic && qualityProfile.post && <PostEffects aoQuality={qualityProfile.ao} />}
+              {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
+                <SpatialScene settings={engineering} layers={layers} projection={projection?.view} projectionCell={projection?.cell}
+                  store={spatialStore} mapOpen={spatialMode === "map"} diagnostics={spatialMode === "diagnostics"}
+                  selectedId={infoTarget} guideShot={guide.request?.shot} points={points} unit={unit} onPoint={addPoint} settled={sceneComplete} />
+              </Suspense>}
+              {!sceneComplete && <SceneReadiness ready={sceneReady} onReady={markSceneReady} onComplete={markSceneComplete} showFactory={showFactory} />}
             </XR>
           </Canvas>
+          {!inVR && (spatialMode || layersActive) && <Suspense fallback={null}>
+            <SpatialWorkspace store={spatialStore} mode={spatialMode} language={language} layers={layers} updateLayers={updateLayers}
+              settings={engineering} update={updateEngineering} selectedId={infoTarget} cellId={selectedCell}
+              selectAsset={pickTarget} selectCell={selectCell} focusAsset={focusAsset} focusCell={focusCell}
+              points={points} setPoints={setPoints} unit={unit} setUnit={setUnit} quality={quality} setQuality={setQuality}
+              close={() => openSpatial("")} resetView={resetWalk} />
+          </Suspense>}
 
           {!inVR && infoRobot && (
             <RobotInfoCard robotId={infoRobot} context={infoContext} onClose={closeInfo} onFocus={() => focusAsset(infoRobot)} />
@@ -1021,11 +1166,11 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
           )}
 
           <DigitalGuide guide={guide} inVR={inVR} liveStatus={liveStatus} animate={animate}
-            onAssistantOpen={() => setPanelOpen(false)} readContext={readGuideContext} onFocusAsset={focusAsset}>
+            onAssistantOpen={() => setPanelOpen(false)} readContext={readGuideContext} onFocusAsset={focusAsset} onAction={runSpatialAction}>
             {(startTour) => <ViewportControls
               onStartGuidedTour={startTour}
               walking={walkingMode}
-              onToggleWalk={() => { guide.stop(); releaseCamera(); setWalkReturnRequest(null); setWalkingMode((enabled) => !enabled); }}
+              onToggleWalk={() => { guide.stop(); releaseCamera(); setProjection(null); setWalkReturnRequest(null); setWalkingMode((enabled) => !enabled); }}
               onMove={moveWalkBy}
               onOrbit={(yaw, pitch) => orbitBy(yaw * ROTATE_STEP, pitch * ROTATE_STEP)}
               onZoom={zoomBy}
@@ -1033,10 +1178,19 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
               cameraTouring={cameraViews.touring}
               onSelectCameraShot={(shot) => { prepareCameraScene(); cameraViews.select(shot); }}
               onStartCameraTour={() => { prepareCameraScene(); cameraViews.start(); }}
-              onReleaseCamera={releaseCamera}
+              onReleaseCamera={() => { setProjection(null); releaseCamera(); }}
+              projection={projection?.view}
+              onProjection={showProjection}
+              onResetWalk={resetWalk}
+              selectedAsset={selectedAsset}
+              selectedCell={selectedCell}
+              onFocusAsset={focusAsset}
+              onFocusCell={focusCell}
+              spatialMode={spatialMode}
+              onSpatial={toggleSpatial}
               vrSupported={vrSupported}
               inVR={inVR}
-              onToggleVR={() => { releaseCamera(); setWalkReturnRequest(null); if (inVR) exitVR(); else setAskVRName(true); }}
+              onToggleVR={() => { releaseCamera(); setProjection(null); setWalkReturnRequest(null); if (inVR) exitVR(); else setAskVRName(true); }}
             />}
           </DigitalGuide>
         </div>

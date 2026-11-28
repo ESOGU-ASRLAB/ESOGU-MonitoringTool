@@ -67,7 +67,7 @@ export default function FactoryMarkings() {
  * cells' hazard tape (CellDressing.js, which ends 1.54 m in front of each
  * cell's origin), from the bus corridor's edge to short of the east racking.
  */
-const WALKWAY = Object.freeze({
+export const WALKWAY = Object.freeze({
   x0: IFARLAB_OFFSET[0] - 3.6,
   x1: IFARLAB_DOOR_OFFSET[0] + 2.05,
   z: IFARLAB_OFFSET[2] + 1.85,

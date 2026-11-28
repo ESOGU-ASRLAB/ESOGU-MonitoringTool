@@ -45,6 +45,29 @@ export function answerGuide(question, { previousTopic = null, liveStatus = 'offl
       }));
     return { intro, items, extra, topicId: items[0]?.id ?? null };
   };
+  if (context?.spatial) {
+    const action = (id, target, en, turkish) => ({ ...make(say(en, turkish)), action: { id, target } });
+    const selected = ASSET_BY_ID[context.assetId];
+    const cell = ASSET_CELL_BY_ID[selected?.cellId ?? context.cellId];
+    if (/(?:factory map|minimap|fabrika haritasi)/.test(q))
+      return action('map', null, 'Open the factory map.', 'Fabrika haritasını aç.');
+    if (/(?:engineering view|muhendislik gorunumu)/.test(q))
+      return action('engineering', null, 'Open the engineering workspace.', 'Mühendislik görünümünü aç.');
+    if (/(?:restore.*factory|reset.*view|fabrika.*geri yukle|gorunumu sifirla)/.test(q))
+      return action('restore', null, 'Restore the opening camera and factory view.', 'Fabrikayı ve başlangıç kamerasını geri yükle.');
+    if (/(?:bus.*inspection|otobus.*kontrol)/.test(q) && /focus|show|odakla|goster/.test(q))
+      return action('focus-cell', 'bus-inspection', 'Focus on the bus inspection cell.', 'Otobüs kontrol hücresine odaklan.');
+    if (/(?:from above|top view|ustten)/.test(q) && /(selected|workcell|secili|hucre)/.test(q))
+      return cell ? action('cell-top', cell.id, 'Show the selected workcell from above.', 'Seçili hücreyi üstten göster.')
+        : make(say('Select a workcell or an asset first.', 'Önce bir hücre veya varlık seçin.'));
+    if (/(?:isolate|izole et)/.test(q))
+      return selected ? action('isolate', selected.id, 'Isolate the selected asset in 3D.', 'Seçili varlığı 3B sahnede izole et.')
+        : make(say('Select an asset first.', 'Önce bir varlık seçin.'));
+    if (/(?:meaning.*telemetry status|(?:telemetri|veri).*durum.*ne anlama)/.test(q)) {
+      return make(say('Live means an open stream with a valid source sample under 10 seconds old. Stale keeps the last valid pose. Data unavailable means the stream is open without a valid sample.',
+        'Canlı, bağlantının açık ve geçerli kaynak örneğinin 10 saniyeden yeni olduğunu gösterir. Eski veride son geçerli poz korunur. Veri yok, açık akışta henüz geçerli örnek alınmadığını gösterir.'));
+    }
+  }
   if (!q || /^(tesekkur(?: ederim)?|sag ol|thanks|thank you)$/.test(q)) {
     return make(say('Ask me about a robot, tool, or factory process.', 'Robotlar, araçlar veya fabrika süreçleri hakkında soru sorabilirsin.'));
   }

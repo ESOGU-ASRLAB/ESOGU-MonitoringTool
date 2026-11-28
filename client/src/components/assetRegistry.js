@@ -1,7 +1,9 @@
 import { ROBOTS } from './robotDetails.js';
 import { GUIDE_DETAILS, guideSubject } from './guide/guideShots.js';
 import { guideShotLabel } from './guide/guideLanguage.js';
+import { markStartup } from './startupTiming.js';
 
+markStartup('registry-start');
 const named = (name, part) => (scene) => {
   const node = scene.getObjectByName(name);
   return part ? node?.getObjectByName(part) : node;
@@ -61,7 +63,9 @@ const cells = [
 ];
 
 export const ASSET_CELLS = cells.map(({ assets, ...group }) => ({
-  ...group, assets: assets.map((item) => ({ ...item, cellId: group.id })),
+  ...group,
+  sceneObjects: group.id === 'bus-inspection' ? [group.object, 'robot1-cad-frame', 'robot2-cad-frame'] : [group.object],
+  assets: assets.map((item) => ({ ...item, cellId: group.id })),
 }));
 export const ASSETS = ASSET_CELLS.flatMap((group) => group.assets);
 export const ASSET_BY_ID = Object.fromEntries(ASSETS.map((item) => [item.id, item]));
@@ -69,6 +73,7 @@ export const ASSET_CELL_BY_ID = Object.fromEntries(ASSET_CELLS.map((item) => [it
 export const PRIMARY_ROBOT_TARGETS = ['ur10e', 'kawasaki', 'robot1', 'robot2'].map((id) => ASSET_BY_ID[id]);
 export const FACTORY_ASSET_PICK_TARGETS = ASSETS.filter(({ kind, guideTool, id }) =>
   guideTool || (kind === 'robot' && !ROBOTS[id]));
+markStartup('registry-ready');
 
 export const assetName = (item, language) => item.guideTool
   ? guideShotLabel(item.shot, language, GUIDE_DETAILS[item.shot].label)

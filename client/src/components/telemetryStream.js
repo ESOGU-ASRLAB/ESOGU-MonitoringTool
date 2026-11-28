@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { API_BASE } from './apiBase.js';
 import { runWhileVisible } from './pageActivity.js';
+import { markStartup } from './startupTiming.js';
 import { dataStatus, parseJointState, RAIL_FIELDS, STREAMED_ROBOT_IDS, TELEMETRY_FRESH_MS } from './telemetryQuality.js';
 
 const listeners = new Set();
@@ -70,10 +71,11 @@ function acceptJointState(payload, now) {
 }
 
 function openStream(intervalMs, updateStatus) {
+  markStartup('telemetry-start');
   const stream = new EventSource(`${API_BASE}/telemetry/joint-states/stream?interval=${intervalMs}`);
   transport = 'connecting';
   updateStatus();
-  const markOpen = () => { transport = 'open'; updateStatus(); };
+  const markOpen = () => { markStartup('telemetry-open'); transport = 'open'; updateStatus(); };
   stream.addEventListener('open', markOpen);
   stream.addEventListener('hello', markOpen);
   stream.addEventListener('joint_states', (event) => {

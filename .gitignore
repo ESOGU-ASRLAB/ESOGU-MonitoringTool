@@ -3,6 +3,7 @@
 # client/public/meshes/bus-inspection/.
 raw-cad/
 /artifacts/platform-first-phase/
+/artifacts/platform-phase-2/
 
 node_modules/
 .env

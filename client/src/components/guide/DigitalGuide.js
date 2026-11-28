@@ -30,16 +30,17 @@ function TopicAnswer({ item, onFocus, compact, ui }) {
   </article>;
 }
 
-function Answer({ answer, onFocus, onFocusAsset, ui }) {
+function Answer({ answer, onFocus, onFocusAsset, onAction, ui }) {
   return <div className="guide-answer">
     {answer.intro && <p>{answer.intro}</p>}
     {answer.items.map((topic) => <TopicAnswer key={topic.id} item={topic} onFocus={onFocus} compact={answer.items.length > 1} ui={ui} />)}
     {answer.assetId && <button type="button" className="guide-text-button" onClick={() => onFocusAsset(answer.assetId)}>{ui.show}</button>}
+    {answer.action && <button type="button" className="guide-text-button" onClick={() => onAction(answer.action)}>{ui.show}</button>}
     {answer.extra && <p className="guide-live-note">{answer.extra}</p>}
   </div>;
 }
 
-export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, readContext, onFocusAsset, children }) {
+export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, readContext, onFocusAsset, onAction, children }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('chat');
   const [query, setQuery] = useState('');
@@ -186,7 +187,8 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
             <React.Fragment key={i}>
               <div className="guide-user-message">{message.question}</div>
               <Answer answer={answers[i]} onFocus={focus} ui={ui}
-                onFocusAsset={(id) => { setOpen(false); onFocusAsset?.(id); }} />
+                onFocusAsset={(id) => { setOpen(false); onFocusAsset?.(id); }}
+                onAction={(action) => { setOpen(false); onAction?.(action); }} />
             </React.Fragment>
           ))}
           <div ref={endRef} />

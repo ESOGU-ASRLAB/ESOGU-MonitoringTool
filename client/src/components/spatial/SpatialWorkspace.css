@@ -1,0 +1,80 @@
+.spatial-panel {
+  position: absolute;
+  left: var(--twin-gutter);
+  top: calc(var(--twin-panel-top) + 52px);
+  z-index: 16;
+  width: min(340px, calc(100% - 2 * var(--twin-gutter)));
+  max-height: calc(100% - var(--twin-panel-top) - 54px - var(--twin-overlay-bottom));
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid #bacadd;
+  border-radius: 13px;
+  padding: 12px;
+  background: #f5f8fc;
+  color: #152841;
+  box-shadow: 0 12px 32px #14223b33;
+  font-size: 13px;
+}
+
+.spatial-panel header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; gap: 10px; }
+.spatial-panel h2 { font-size: 15px; margin: 0; }
+.spatial-panel button, .spatial-panel select {
+  min-height: 31px;
+  padding: 4px 8px;
+  font: inherit;
+  color: #203b62;
+  background: #fff;
+  border: 1px solid #c9d6e6;
+  border-radius: 6px;
+}
+.spatial-panel button { cursor: pointer; }
+.spatial-panel button:disabled { opacity: .57; cursor: default; }
+.spatial-panel button[aria-pressed='true'], .spatial-panel button:not(:disabled):hover { background: #e4edfb; border-color: #94b2dc; }
+.spatial-panel :focus-visible, .spatial-map svg g:focus-visible { outline: 2px solid #1b62bd; outline-offset: 1px; }
+.spatial-panel p { margin: 7px 0; }
+.spatial-options { display: flex; flex-wrap: wrap; gap: 5px; }
+.spatial-panel label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.spatial-panel input { accent-color: #2566bd; }
+.spatial-panel input[type='range'] { width: 100%; margin: 2px 0; }
+.spatial-group, .spatial-subnav, .spatial-measurement { margin-top: 10px; padding-top: 9px; border-top: 1px solid #d5dfea; }
+.spatial-group:not(.spatial-options) { display: grid; gap: 7px; }
+.spatial-panel dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 9px 0; gap: 5px 8px; font-variant-numeric: tabular-nums; }
+.spatial-panel dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.spatial-map { width: min(290px, calc(100% - 2 * var(--twin-gutter))); }
+.spatial-map.is-expanded { width: min(410px, calc(100% - 2 * var(--twin-gutter))); }
+.spatial-map svg { width: 100%; height: 216px; margin-top: 8px; border-radius: 8px; background: #152638; }
+.spatial-map.is-expanded svg { height: min(360px, 42vh); }
+.spatial-map svg g[role='button'] { cursor: pointer; }
+.map-cell { fill: #315475; stroke: #8da9c2; stroke-width: 2; }
+.map-cell.active { fill: #1d70a9; stroke: #b8e4ff; }
+.map-cell-code { fill: #d6e9ff; font-size: 12px; pointer-events: none; }
+.map-asset { fill: #f4bc63; stroke: #172a42; stroke-width: 1.5; }
+.map-asset.active { fill: #fff; stroke: #f5aa34; stroke-width: 3; }
+.map-camera { fill: #78d6f2; stroke: #111d30; stroke-width: 1.2; }
+.spatial-map-key { color: #435a73; font-size: 11px; }
+.spatial-map-selection { display: flex; align-items: center; gap: 7px; justify-content: space-between; }
+.spatial-cell-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 7px; }
+.spatial-cell-list button { text-align: left; }
+.spatial-cell-list span { display: inline-block; margin-right: 5px; color: #42678e; }
+.spatial-labels { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+.spatial-scene-label, .spatial-distance-tag {
+  padding: 4px 7px;
+  background: #182c43f0;
+  border: 1px solid #799ebc;
+  border-radius: 6px;
+  color: white;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.spatial-scene-label { position: absolute; transform: translate(-50%, -100%); display: grid; gap: 2px; }
+.spatial-scene-label span[data-status='live'] { color: #91ebaf; }
+.spatial-scene-label span[data-status='stale'] { color: #ffd391; }
+.spatial-scene-label span[data-status='offline'] { color: #ffabab; }
+.spatial-distance-tag { border-color: #ffbf67; }
+.twin-viewport.is-measuring canvas { cursor: crosshair; }
+@media (max-width: 640px) {
+  .twin-viewport.has-spatial-panel .robot-info { display: none; }
+  .spatial-panel button, .spatial-panel select { min-height: 35px; }
+  .spatial-panel { padding: 9px; }
+  .spatial-map svg { height: min(230px, 30vh); }
+}

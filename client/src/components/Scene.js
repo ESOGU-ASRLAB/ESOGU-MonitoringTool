@@ -120,12 +120,13 @@ export default function Scene({
   headset = false,
   // Desktop adds the local work-bay fixtures to the shared lighting rig.
   realism = false,
+  shadowResolution = null,
 }) {
   const gridTexture = useGridTexture();
   const floorSize = floorSizeProp || 80;
   const fixtureBanks = interior && realism;
   const shadow = RENDER_FINISH.shadow;
-  const shadowSize = headset ? shadow.headsetSize : shadow.desktopSize;
+  const shadowSize = headset ? shadow.headsetSize : shadowResolution ?? shadow.desktopSize;
   const shadowKey = useRef(null);
   gridTexture.repeat.set(floorSize / TILE_METERS, floorSize / TILE_METERS);
 

@@ -108,7 +108,7 @@ function useCutoutsWithoutCoverage(multisampling) {
   }, [scene, multisampling]);
 }
 
-export function PostEffects() {
+export function PostEffects({ aoQuality = 'medium' }) {
   const composerRef = useRef(null);
   const gl = useThree((state) => state.gl);
   const pixels = useThree(({ size, viewport }) => size.width * size.height * viewport.dpr ** 2);
@@ -153,7 +153,7 @@ export function PostEffects() {
   useEffect(() => () => bloom.dispose(), [bloom]);
   return (
     <EffectComposer ref={composerRef} multisampling={0} frameBufferType={THREE.HalfFloatType}>
-      <N8AO {...RENDER_FINISH.contactAO} quality="medium" halfRes />
+      {aoQuality && <N8AO {...RENDER_FINISH.contactAO} quality={aoQuality} halfRes={aoQuality === 'medium'} />}
       <primitive object={bloom} />
       <primitive object={exposure} />
       <ToneMapping mode={ToneMappingMode.AGX} />

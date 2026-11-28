@@ -3,7 +3,7 @@ import { ASSET_BY_ID, ASSETS, assetName, categoryLabel, findAssets } from './ass
 
 const categories = [...new Set(ASSETS.map(({ kind }) => kind))];
 
-export default function AssetExplorer({ selected, onSelect, onFocus, onClear, language }) {
+export default function AssetExplorer({ selected, onSelect, onFocus, onClear, onEngineering, language }) {
   const tr = language === 'tr';
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('');
@@ -23,6 +23,7 @@ export default function AssetExplorer({ selected, onSelect, onFocus, onClear, la
         <div className="asset-selection" aria-live="polite">
           <strong>{assetName(asset, language)}</strong>
           <button type="button" onClick={() => onFocus(asset.id)}>{tr ? 'Odakla' : 'Focus'}</button>
+          {onEngineering && <button type="button" onClick={() => onEngineering(asset.id)}>{tr ? 'İncele' : 'Inspect'}</button>}
           <button type="button" onClick={onClear}>{tr ? 'Temizle' : 'Clear'}</button>
         </div>
       )}
