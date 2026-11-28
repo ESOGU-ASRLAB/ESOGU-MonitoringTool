@@ -14,6 +14,7 @@ const express = require('express');
 const cors = require('cors');
 const { MongoClient } = require('mongodb');
 const { attachPresence } = require('./presence');
+const { toJointState, advanceJointState } = require('./jointState');
 const { clientIp, createRateLimiter, createConnectionLimiter } = require('./limits');
 
 const PORT = Number(process.env.PORT || 3001);
@@ -56,17 +57,6 @@ if (!MONGODB_URI) {
 // Values go out rounded -- a thousandth of a degree, a tenth of a millimetre,
 // far finer than the scene can show -- which halves every event: full doubles
 // ("-89.98112136888565") were most of each message's bytes.
-const RAD_TO_DEG = 180 / Math.PI;
-const round = (value, places) => Number(Number(value).toFixed(places));
-const toArmDegrees = (values) => {
-  if (!Array.isArray(values) || values.length < 7) return null;
-  return values.slice(1, 7).map((rad) => round(Number(rad) * RAD_TO_DEG, 3));
-};
-const toRailPosition = (values) => {
-  if (!Array.isArray(values) || values.length < 1) return null;
-  return round(values[0], 4);
-};
-
 let client = null;
 let collection = null;
 let connecting = null;
@@ -172,17 +162,18 @@ app.get('/api/health', (req, res) => {
  * A stream asking for a slower interval (the guides' badge, 2 s) is sent the
  * newest state at most that often.
  */
-const subscribers = new Set(); // { res, intervalMs, lastSentAt, lastTs }
-let latestEvent = null; // { ts, text }
+const subscribers = new Set(); // { res, intervalMs, lastSentAt, lastEvent }
+let latestState = null;
+let latestEvent = null;
 let pollTimer = null;
 let polling = false;
 
 function deliver(subscriber, now) {
-  if (!latestEvent || subscriber.lastTs === latestEvent.ts) return;
+  if (!latestEvent || subscriber.lastEvent === latestEvent) return;
   if (now - subscriber.lastSentAt < subscriber.intervalMs) return;
   if (subscriber.res.writableLength > MAX_BUFFERED_BYTES) return;
-  subscriber.res.write(latestEvent.text);
-  subscriber.lastTs = latestEvent.ts;
+  subscriber.res.write(latestEvent);
+  subscriber.lastEvent = latestEvent;
   subscriber.lastSentAt = now;
 }
 
@@ -190,17 +181,10 @@ async function poll() {
   if (polling) return; // a slow Atlas round trip must not pile up queries
   polling = true;
   try {
-    const doc = await getLatestDocument();
-    if (doc) {
-      const ts = doc.ts ? new Date(doc.ts).getTime() : Date.now();
-      const ur10e = toArmDegrees(doc.ur10e);
-      const kawasaki = toArmDegrees(doc.kawasaki);
-      if ((ur10e || kawasaki) && (!latestEvent || latestEvent.ts !== ts)) {
-        const payload = {
-          timestamp: ts, ur10e, ur10eRail: toRailPosition(doc.ur10e), kawasaki, agvRail: toRailPosition(doc.kawasaki),
-        };
-        latestEvent = { ts, text: `event: joint_states\ndata: ${JSON.stringify(payload)}\n\n` };
-      }
+    const payload = advanceJointState(latestState, toJointState(await getLatestDocument()));
+    if (payload !== latestState) {
+      latestState = payload;
+      latestEvent = `event: joint_states\ndata: ${JSON.stringify(payload)}\n\n`;
     }
   } catch (error) {
     // Transient Atlas/DNS hiccups shouldn't kill the streams -- just skip
@@ -253,7 +237,7 @@ app.get('/api/telemetry/joint-states/stream', (req, res) => {
   res.write('retry: 3000\n\n');
   res.write(`event: hello\ndata: ${JSON.stringify({ ok: true })}\n\n`);
 
-  const subscriber = { res, intervalMs, lastSentAt: 0, lastTs: null };
+  const subscriber = { res, intervalMs, lastSentAt: 0, lastEvent: null };
   subscribers.add(subscriber);
   // The newest state at once, so a new page goes live without waiting a tick.
   deliver(subscriber, Date.now());

@@ -23,6 +23,10 @@ npm start
 
 Starts the SSE server (default `http://localhost:3001`) that the `client/` app connects to at `/api/telemetry/joint-states/stream`.
 
+The telemetry route reads the `latest` document when present, otherwise the collection's newest document by `ts`. A `joint_states` event contains `timestamp` from the source in Unix milliseconds, six joint angles per valid robot in degrees, and its rail position in metres. A missing or invalid robot and its rail are sent as `null` when its peer is valid. Invalid timestamps and documents without a valid robot pose are discarded. The API does not replace missing `ts` with the server's clock. The browser keeps the previous valid pose and determines freshness per robot. The stream does not expose a historical query or accept robot commands.
+
+Run `npm test` in `api/` for the parser and unit conversion checks. These tests use synthetic documents and run without Atlas credentials.
+
 ## Run the CLI debug tool
 
 ```bash

@@ -8,6 +8,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "test": "node --test",
     "start": "node server.js",
     "debug": "node debug.js",
     "debug:once": "node debug.js --once"
