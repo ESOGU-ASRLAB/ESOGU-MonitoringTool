@@ -79,6 +79,9 @@ export default function Documentation() {
         <p>{tr
           ? 'Telemetri panelindeki kısa grafik, bu oturumda alınan eklem örneklerini gösterir. Kamera önizlemeleri 3B sahneden üretilir. Araçtaki kontroller yalnızca görüntüleyiciyi ve simülasyonu etkiler.'
           : 'The telemetry chart shows recent joint samples received in this session. Camera previews are rendered from the 3D scene. The tool’s controls affect the viewer and simulations only.'}</p>
+        <p>{tr
+          ? 'Harita, sahnedeki altı hücreyi ve kameranın yönünü gösterir. İnceleme bölümünde iki yüzey noktası seçerek metre veya milimetre cinsinden model mesafesi ölçebilir, ekipmanı izole edebilir ve bir kesit düzlemi uygulayabilirsiniz. Kamera menüsü ortografik açıları, kalite profillerini ve performans tanılamasını açar.'
+          : 'The factory map displays the six workcells and the viewing direction. In Engineering view, select two surfaces to measure model distances in metres or millimetres, isolate equipment or clip a section plane. The Camera menu offers orthographic views, rendering quality and performance diagnostics.'}</p>
 
         <Anchor id="labs">ESOGU laboratories</Anchor>
         <div className="doc-labs">

@@ -83,6 +83,17 @@ test('assistant uses the selected asset, perceived sample age and registered cam
   assert.equal(answerGuide('Show this robot', { context: { assetId: 'absent' } }).assetId, undefined);
 });
 
+test('engineering assistant emits only known visual actions with registered targets', () => {
+  const context = { spatial: true, assetId: 'ur10e' };
+  assert.deepEqual(answerGuide('Show the factory map', { context }).action, { id: 'map', target: null });
+  assert.deepEqual(answerGuide('Mühendislik görünümünü aç', { context, language: 'tr' }).action, { id: 'engineering', target: null });
+  assert.deepEqual(answerGuide('Show the selected workcell from above', { context }).action, { id: 'cell-top', target: 'monitoring' });
+  assert.deepEqual(answerGuide('Focus on the bus inspection area', { context }).action, { id: 'focus-cell', target: 'bus-inspection' });
+  assert.deepEqual(answerGuide('Isolate the selected asset', { context }).action, { id: 'isolate', target: 'ur10e' });
+  assert.equal(answerGuide('Isolate the selected asset', { context: { spatial: true } }).action, undefined);
+  assert.equal(answerGuide('Send a physical motion command', { context }).action, undefined);
+});
+
 test('visitor material and both recorded tours omit the manufacturer', () => {
   const clips = JSON.parse(readFileSync(new URL('../client/src/components/guide/narrationClips.json', import.meta.url), 'utf8'));
   const audioDir = new URL('../client/public/assets/audio/guide/', import.meta.url);

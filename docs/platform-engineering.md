@@ -1,5 +1,7 @@
 # MATISSE platform engineering report
 
+The [Phase 2 spatial engineering and performance report](platform-phase-2.md) covers progressive startup, the factory map, engineering visualization, rendering profiles and their validation. / [Faz 2 raporu](platform-phase-2.md), kademeli açılış, fabrika haritası, mühendislik araçları, render profilleri ve test sonuçlarını içerir.
+
 ## English
 
 The first delivery covers the baseline audit and the monitoring foundation, with an initial contextual assistant integration. The comparison point is `0756685` (`v3.3.3`). The working tree preserves the existing React, React Three Fiber, WebXR, Express and MongoDB Atlas architecture.

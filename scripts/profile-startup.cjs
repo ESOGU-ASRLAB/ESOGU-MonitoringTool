@@ -36,14 +36,13 @@ async function sample(browser, server, revision, index) {
     // URL routing disables HTTP caching. Use a browser-local EventSource fixture
     // and Chromium hostname rules so reloads can exercise the real asset cache.
     await page.addInitScript(() => {
-      const roots = new Set();
       const metrics = { shellMs: null, reactCommitMs: null, firstGpuDrawMs: null, renderedFactoryMs: null, linkCalls: 0, linkCpuMs: 0 };
       window.__phaseTiming = metrics;
       window.EventSource = class extends EventTarget { close() {} };
       window.WebSocket = class extends EventTarget { close() {} send() {} };
       window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
         supportsFiber: true, inject: () => 1,
-        onCommitFiberRoot: (_, root) => { roots.add(root); metrics.reactCommitMs ??= performance.now(); },
+        onCommitFiberRoot: () => { metrics.reactCommitMs ??= performance.now(); },
         onCommitFiberUnmount() {},
       };
       const observer = new MutationObserver(() => {
@@ -69,7 +68,7 @@ async function sample(browser, server, revision, index) {
     await cdp.send('Performance.enable');
     for (const cache of modes) {
       await page.goto(origin + '/?lod=vr&vrstats=0', { waitUntil: 'domcontentloaded', timeout: 90000 });
-      await page.waitForFunction(() => window.__phaseTiming?.renderedFactoryMs != null, null, { polling: 200, timeout: 120000 });
+      await page.waitForFunction(() => window.__phaseTiming?.renderedFactoryMs != null, null, { polling: 200, timeout: 190000 });
       const stats = await page.evaluate(() => {
         const milliseconds = value => Math.round(value);
         const nav = performance.getEntriesByType('navigation')[0];
@@ -90,6 +89,11 @@ async function sample(browser, server, revision, index) {
       const result = { revision, index, cache, ...stats, cpu };
       await fs.promises.appendFile(path.join(out, revision + '-startup.jsonl'), JSON.stringify(result) + '\n');
       console.log(revision, index, cache, Math.round(result.renderedFactoryMs), 'ms');
+      if (revision === 'phase2') {
+        await page.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { polling: 200, timeout: 190000 });
+        const fullMs = await page.evaluate(() => performance.getEntriesByName('matisse:full-factory')[0].startTime);
+        await fs.promises.appendFile(path.join(out, revision + '-complete.jsonl'), JSON.stringify({ index, cache, fullMs }) + '\n');
+      }
     }
   } finally { await context.close(); }
 }

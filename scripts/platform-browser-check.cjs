@@ -6,6 +6,7 @@ const origin = new URL(process.env.PLATFORM_ORIGIN || 'http://127.0.0.1:4174').o
 const baseline = process.argv.includes('baseline');
 const mobile = process.argv.includes('mobile');
 const xr = process.argv.includes('xr');
+const spatial = process.argv.includes('spatial');
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLATFORM_BROWSER, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
@@ -60,16 +61,16 @@ const xr = process.argv.includes('xr');
     const step = (render = false) => page.evaluate(render => {
       const { state, composer } = window.__platform();
       const info = state.gl.info;
-      const auto = info.autoReset, draw = state.gl.render, post = composer.render;
-      if (!state.scene.getObjectByName('hall-floor').material.envMap) state.advance(state.clock.elapsedTime + .04, false);
-      if (!render) { state.gl.render = () => {}; composer.render = () => {}; }
+      const auto = info.autoReset, draw = state.gl.render, post = composer?.render;
+      if (!state.scene.getObjectByName('hall-floor').material.envMap && render) state.advance(state.clock.elapsedTime + .04, false);
+      if (!render) { state.gl.render = () => {}; if (composer) composer.render = () => {}; }
       info.autoReset = false;
       info.reset();
       const t0 = performance.now();
       for (let i = 0; i < (render ? 1 : 35); i++) state.advance(state.clock.elapsedTime + .06, false);
       if (render) state.gl.getContext().finish();
       const submissionMs = performance.now() - t0;
-      info.autoReset = auto; state.gl.render = draw; composer.render = post;
+      info.autoReset = auto; state.gl.render = draw; if (composer) composer.render = post;
       const assets = performance.getEntriesByType('resource');
       return { eye: state.camera.position.toArray(), calls: info.render.calls, triangles: info.render.triangles,
         geometries: info.memory.geometries, textures: info.memory.textures, submissionMs,
@@ -79,7 +80,7 @@ const xr = process.argv.includes('xr');
     await page.locator('.scene-loading').waitFor({ state: 'hidden' });
     const opening = await step(true);
     console.log(JSON.stringify({ label: baseline ? 'baseline' : mobile ? 'mobile' : 'updated', ...opening }));
-    const folder = path.resolve(__dirname, '../artifacts/platform-first-phase');
+    const folder = path.resolve(__dirname, spatial ? '../artifacts/platform-phase-2' : '../artifacts/platform-first-phase');
     fs.mkdirSync(folder, { recursive: true });
     if (!xr) await page.screenshot({ path: path.join(folder, baseline ? 'baseline.png' : mobile ? 'mobile.png' : 'desktop.png'), timeout: 120000 });
     if (baseline) return;
@@ -92,6 +93,14 @@ const xr = process.argv.includes('xr');
       await page.locator('.visitor-name-join').click();
       await page.waitForFunction(() => window.__platform().state.gl.xr.isPresenting, null, { polling: 250 });
       assert.deepEqual(errors, []);
+      if (spatial) {
+        const xrState = await page.evaluate(() => {
+          const { state, composer } = window.__platform();
+          return { presenting: state.gl.xr.isPresenting, postProcessing: Boolean(composer), shadowResolution: state.scene.getObjectByName('factory-shadow-key').shadow.mapSize.x };
+        });
+        assert(xrState.presenting && !xrState.postProcessing);
+        fs.writeFileSync(path.join(folder, 'webxr.json'), JSON.stringify(xrState, null, 2));
+      }
       console.log('XR emulation entry verified');
       return;
     }
@@ -131,5 +140,107 @@ const xr = process.argv.includes('xr');
     }
     assert.deepEqual(errors, []);
     console.log('Walk, camera, telemetry states and asset selection passed');
+    if (!spatial) return;
+    if (!mobile) await btn('Robot monitoring').click();
+    await btn('Factory map').click();
+    const map = page.locator('.spatial-map');
+    await map.waitFor();
+    await step();
+    await map.locator('.map-cell').first().waitFor();
+    assert.equal(await map.locator('.map-cell').count(), 6);
+    assert.equal(await map.locator('.map-asset').count(), 24);
+    assert.equal(await map.getByRole('button', { name: 'UR10e', exact: true }).getAttribute('aria-pressed'), 'true');
+    await step(true);
+    await page.screenshot({ path: path.join(folder, mobile ? 'mobile-map.png' : 'minimap.png') });
+    await map.getByRole('button', { name: /bus inspection/i }).last().click();
+    await map.getByRole('button', { name: 'Focus camera', exact: true }).click();
+    await step();
+    const focused = await page.evaluate(() => window.__platform().state.camera.position.toArray());
+    assert.notDeepEqual(focused, opening.eye);
+    await map.getByRole('button', { name: 'Close map' }).click();
+    await btn('Camera controls').click();
+    await btn('Orthographic top').click();
+    await page.waitForFunction(() => window.__platform().state.camera.isOrthographicCamera === true);
+    await step();
+    assert(await page.evaluate(() => window.__platform().state.scene.getObjectByName('factory-shell').children[0].children.some(() => true)));
+    await btn('Engineering view').click();
+    const engineering = page.locator('.spatial-engineering');
+    await engineering.waitFor();
+    await engineering.getByRole('button', { name: 'Measure', exact: true }).click();
+    await step();
+    const canvas = await page.locator('.twin-render-surface canvas').boundingBox();
+    const x = mobile ? 350 : 600;
+    await page.mouse.click(canvas.x + x, canvas.y + canvas.height * .55);
+    await page.mouse.click(canvas.x + x + 22, canvas.y + canvas.height * .62);
+    const result = engineering.getByLabel('Measurement result');
+    await result.waitFor({ timeout: 12000 });
+    assert.match(await result.textContent(), /Horizontal.*Vertical/);
+    await step(true);
+    await page.screenshot({ path: path.join(folder, mobile ? 'mobile-measurement.png' : 'measurement.png') });
+    await engineering.getByRole('button', { name: 'Clear all', exact: false }).click();
+    await engineering.getByRole('button', { name: 'Exit measure', exact: true }).click();
+    if (mobile) {
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+      assert.deepEqual(errors, []);
+      console.log('Mobile minimap, workcell focus and spatial measurement passed');
+      return;
+    }
+    await btn('Camera controls').click();
+    await btn('Focus selected workcell').click();
+    await step();
+    const originalClipping = await page.evaluate(() => window.__platform().state.gl.localClippingEnabled);
+    await engineering.getByRole('button', { name: 'Isolate workcell' }).click();
+    await step();
+    await engineering.getByRole('button', { name: 'X-Ray', exact: true }).click();
+    await step();
+    const cadStyle = () => page.evaluate(() => {
+      const { scene, gl } = window.__platform().state;
+      let visibleMaterials = 0, xray = 0, clipped = 0;
+      scene.getObjectByName('inspection-bus-body').traverse(object => {
+        if (!object.isMesh || !object.layers.mask || !object.material) return;
+        visibleMaterials++;
+        if (object.material.transparent && object.material.opacity < 0.4) xray++;
+        if (object.material.clippingPlanes?.length) clipped++;
+      });
+      return { visibleMaterials, xray, clipped, clippingEnabled: gl.localClippingEnabled };
+    });
+    assert((await cadStyle()).xray > 0);
+    await step(true);
+    await page.screenshot({ path: path.join(folder, 'xray.png') });
+    await engineering.getByRole('checkbox', { name: 'Enable section plane' }).check();
+    await engineering.getByRole('combobox', { name: 'Section axis' }).selectOption('y');
+    await engineering.getByRole('slider', { name: 'Section position' }).fill('2.35');
+    await step();
+    assert((await cadStyle()).clipped > 0);
+    await step(true);
+    await page.screenshot({ path: path.join(folder, 'section.png') });
+    await engineering.getByRole('button', { name: 'Close engineering' }).click();
+    await step();
+    assert.deepEqual(await cadStyle(), { visibleMaterials: (await cadStyle()).visibleMaterials, xray: 0, clipped: 0, clippingEnabled: originalClipping });
+    await btn('Camera controls').click();
+    await btn('Walk start').click();
+    await step();
+    await page.waitForFunction(() => document.querySelector('.view-walk').getAttribute('aria-pressed') === 'true');
+    await btn('Camera controls').click();
+    await btn('Quality and diagnostics').click();
+    const diagnostics = page.locator('.spatial-diagnostics');
+    await diagnostics.waitFor();
+    await diagnostics.getByLabel('Quality preset').selectOption('performance');
+    await step();
+    assert.equal(await page.evaluate(() => localStorage.getItem('matisse-render-quality')), 'performance');
+    assert.equal(await page.evaluate(() => Boolean(window.__platform().composer)), false);
+    await step(true);
+    await page.screenshot({ path: path.join(folder, 'quality-performance.png') });
+    await diagnostics.getByLabel('Quality preset').selectOption('balanced');
+    await step();
+    assert(await page.evaluate(() => Boolean(window.__platform().composer)));
+    await step(true);
+    await page.screenshot({ path: path.join(folder, 'quality-balanced.png') });
+    await diagnostics.getByRole('button', { name: 'Close diagnostics' }).click();
+    await btn('Guided tour').click();
+    await page.locator('.guide-tour').waitFor();
+    await step();
+    assert.deepEqual(errors, []);
+    console.log('Minimap, workcell focus, section, restoration, projection, measurement, quality and guide passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

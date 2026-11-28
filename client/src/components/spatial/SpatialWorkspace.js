@@ -34,6 +34,10 @@ function FactoryMap({ data, tr, language, selectedId, cellId, selectAsset, selec
       <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? l('Collapse', 'Daralt') : l('Expand', 'Genişlet')}</button>
       <button onClick={() => { setExpanded(false); setEquipment(true); updateLayers({ visitors: false }); }}>{l('Reset map', 'Haritayı sıfırla')}</button>
     </div>
+    <div className="spatial-map-selection">
+      <span>{selected ? assetName(selected, language) : cell ? l(cell.label, cell.tr) : l('Select a cell or asset', 'Hücre veya varlık seçin')}</span>
+      <button disabled={!selected && !cell} onClick={() => selected ? focusAsset(selected.id) : focusCell(cell.id)}>{l('Focus camera', 'Kamerayı odakla')}</button>
+    </div>
     <svg viewBox={`-10 -10 ${MAP_WIDTH + 20} ${MAP_HEIGHT + 20}`} aria-label={l('Factory floor plan', 'Fabrika kat planı')}>
       <defs><pattern id="spatial-map-grid" patternUnits="userSpaceOnUse" width="20" height="20">
         <path d="M20 0H0V20" fill="none" stroke="#25384c" strokeWidth="1" />
@@ -64,10 +68,6 @@ function FactoryMap({ data, tr, language, selectedId, cellId, selectAsset, selec
       {camera && <path className="map-camera" d="M0 -9L6 7 0 4 -6 7Z" transform={`translate(${camera[0]} ${camera[1]}) rotate(${data.heading})`} pointerEvents="none" />}
     </svg>
     <p className="spatial-map-key">{l('▲ View direction · ○ Tour stop · Amber walkway', '▲ Görüş yönü · ○ Tur durağı · Sarı yaya yolu')}</p>
-    <div className="spatial-map-selection">
-      <span>{selected ? assetName(selected, language) : cell ? l(cell.label, cell.tr) : l('Select a cell or asset', 'Hücre veya varlık seçin')}</span>
-      <button disabled={!selected && !cell} onClick={() => selected ? focusAsset(selected.id) : focusCell(cell.id)}>{l('Focus camera', 'Kamerayı odakla')}</button>
-    </div>
     <div className="spatial-cell-list" aria-label={l('Workcells', 'Hücreler')}>
       {data?.cells.map(({ id }, index) => <button key={id} aria-pressed={cellId === id} onClick={() => selectCell(id)}>
         <span>{index + 1}</span>{l(ASSET_CELL_BY_ID[id].label, ASSET_CELL_BY_ID[id].tr)}
@@ -76,7 +76,7 @@ function FactoryMap({ data, tr, language, selectedId, cellId, selectAsset, selec
   </section>;
 }
 
-function MeasurementPanel({ points, unit, setUnit, setPoints, exit, l }) {
+function MeasurementPanel({ points, unit, setUnit, setPoints, measuring, exit, l }) {
   const completed = Math.floor(points.length / 2);
   const a = points.at(-2), b = points.at(-1);
   const pending = points.length % 2;
@@ -88,7 +88,7 @@ function MeasurementPanel({ points, unit, setUnit, setPoints, exit, l }) {
     <label>{l('Model-derived measurement', 'Modelden türetilen ölçüm')}
       <select value={unit} onChange={(event) => setUnit(event.target.value)}><option value="m">m</option><option value="mm">mm</option></select>
     </label>
-    <p>{pending ? l('Select point B.', 'B noktasını seçin.') : l('Select point A on a visible surface.', 'Görünen bir yüzeyde A noktasını seçin.')}</p>
+    {measuring && <p>{pending ? l('Select point B.', 'B noktasını seçin.') : l('Select point A on a visible surface.', 'Görünen bir yüzeyde A noktasını seçin.')}</p>}
     {pending ? <p>A · {coordinates(b)} {unit}</p> : result && <dl aria-label={l('Measurement result', 'Ölçüm sonucu')}>
       <dt>A · X / Y / Z</dt><dd>{coordinates(a)} {unit}</dd>
       <dt>B · X / Y / Z</dt><dd>{coordinates(b)} {unit}</dd>
@@ -99,7 +99,7 @@ function MeasurementPanel({ points, unit, setUnit, setPoints, exit, l }) {
     <div className="spatial-options">
       <button disabled={!points.length} onClick={() => setPoints((old) => old.slice(0, pending ? -1 : -2))}>{l('Undo', 'Geri al')}</button>
       <button disabled={!points.length} onClick={() => setPoints([])}>{l('Clear all', 'Tümünü sil')} ({completed})</button>
-      <button onClick={exit}>{l('Exit measure', 'Ölçümden çık')}</button>
+      {measuring && <button onClick={exit}>{l('Exit measure', 'Ölçümden çık')}</button>}
     </div>
   </div>;
 }
@@ -124,7 +124,8 @@ function EngineeringPanel({ settings, update, layers, updateLayers, selectedId, 
       <button aria-pressed={settings.grid} onClick={() => toggle('grid')}>{l('Grid', 'Izgara')}</button>
       <button onClick={resetView}>{l('Reset view', 'Görünümü sıfırla')}</button>
     </div>
-    {(settings.measuring || points.length > 0) && <MeasurementPanel {...{ points, unit, setUnit, setPoints, l }} exit={() => update({ measuring: false })} />}
+    {(settings.measuring || points.length > 0) && <MeasurementPanel {...{ points, unit, setUnit, setPoints, l }} measuring={settings.measuring}
+      exit={() => update({ measuring: false })} />}
     <div className="spatial-options spatial-subnav">
       <button aria-pressed={tab === 'visibility'} onClick={() => setTab('visibility')}>{l('Visibility', 'Görünürlük')}</button>
       <button aria-pressed={tab === 'section'} onClick={() => setTab('section')}>{l('Section', 'Kesit')}</button>

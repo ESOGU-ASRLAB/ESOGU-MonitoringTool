@@ -2,12 +2,12 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
-import { ASSETS, ASSET_CELLS } from '../assetRegistry';
+import { ASSETS, ASSET_BY_ID, ASSET_CELLS } from '../assetRegistry';
 import { getPeer, usePeers } from '../presence';
 import { readRobotFeed } from '../telemetryStream';
-import { GUIDE_DETAILS, GUIDE_SHOTS } from '../guide/guideShots';
+import { GUIDE_DETAILS, GUIDE_SHOTS, visibleInScene } from '../guide/guideShots';
 import { applyEngineering, cellNodes, within } from './engineeringEffects';
-import { distanceBetween, FACTORY_BOUNDS, mapHeading, orthographicPose, sectionPlane } from './spatialModel';
+import { canSelectSceneAsset, distanceBetween, FACTORY_BOUNDS, mapHeading, orthographicPose, sectionPlane } from './spatialModel';
 
 const hallBox = new THREE.Box3(
   new THREE.Vector3(FACTORY_BOUNDS.minX, 0, FACTORY_BOUNDS.minZ),
@@ -76,6 +76,7 @@ function visibleSurfaces(scene, camera) {
 function readableHit(hit, plane, cells) {
   const material = Array.isArray(hit.object.material) ? hit.object.material[hit.face?.materialIndex ?? 0] : hit.object.material;
   if (!material?.visible || material.opacity < 0.03) return false;
+  if (material.transparent && material.blending === THREE.AdditiveBlending) return false;
   return !plane || !cells.some((root) => within(hit.object, root)) || plane.distanceToPoint(hit.point) >= -0.00001;
 }
 
@@ -128,7 +129,7 @@ function Measurements({ points, unit }) {
 function useDiagnostics(enabled, store) {
   const elapsed = useRef(0);
   const frames = useRef([]);
-  const { gl } = useThree();
+  const gl = useThree((state) => state.gl);
   useEffect(() => {
     if (!enabled) return;
     const old = gl.info.autoReset;
@@ -178,7 +179,7 @@ export default function SpatialScene({
     repaint.current = true;
     clock.current.elapsed = 1;
     return () => { restore.current?.(); restore.current = null; };
-  }, [styleActive, settings, projection, selectedId]);
+  }, [styleActive, settings, projection, selectedId, settled]);
 
   useDiagnostics(diagnostics, store);
   useMeasurement(settings.measuring, onPoint, settings, objects);
@@ -225,7 +226,7 @@ export default function SpatialScene({
     }
     repaint.current = false;
     const visibleLabels = layers.assets || layers.cells || layers.telemetry || layers.source || layers.simulation;
-    if (!mapOpen && !visibleLabels && !layers.visitors) return;
+    if (!mapOpen && !visibleLabels) return;
 
     const cameraPosition = camera.getWorldPosition(scratch.position).toArray();
     camera.getWorldDirection(scratch.direction);
@@ -233,13 +234,14 @@ export default function SpatialScene({
     const cells = [...cache.bounds.values()];
     const assets = [...cache.assets].map(([id, object]) => ({
       id, position: object.getWorldPosition(scratch.position).toArray(),
-      shown: object.visible && !settings.hidden.includes(id),
+      shown: visibleInScene(object, scene) && canSelectSceneAsset(ASSET_BY_ID[id], settings, ASSET_BY_ID[settings.isolate]),
       status: id === 'monitoring-agv' ? readRobotFeed('kawasaki').status : readRobotFeed(id).status,
     }));
     const labels = [];
     if (visibleLabels && !projection) {
       const candidates = [...(layers.cells ? cells.map((entry) => ({ ...entry, cell: true })) : []),
-        ...assets.filter(({ shown }) => shown && (layers.assets || layers.telemetry || layers.source || layers.simulation))]
+        ...assets.filter(({ shown, id }) => shown && (layers.assets || layers.source ||
+          (layers.telemetry && ASSET_BY_ID[id].source === 'physical') || (layers.simulation && ASSET_BY_ID[id].source === 'simulation')))]
         .map((entry) => ({ ...entry, distance: scratch.position.fromArray(entry.position).distanceTo(camera.position) }))
         .filter(({ distance }) => distance < 22)
         .sort((a, b) => (b.id === selectedId) - (a.id === selectedId) || a.distance - b.distance);
@@ -266,7 +268,7 @@ export default function SpatialScene({
       }
     }
     const destination = (GUIDE_SHOTS[GUIDE_DETAILS[guideShot]?.context || guideShot])?.center ?? null;
-    const visitors = peers.map(({ id }) => ({ id, pose: getPeer(id)?.pose })).filter(({ pose }) => pose);
+    const visitors = layers.visitors ? peers.map(({ id }) => ({ id, pose: getPeer(id)?.pose })).filter(({ pose }) => pose) : [];
     store.publish({ map: { cells, assets, camera: cameraPosition, heading: clock.current.heading, destination, visitors }, labels });
   });
 

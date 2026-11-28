@@ -994,7 +994,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                   <IfarlabCellCopy active={animate} offset={IFARLAB_DOOR_OFFSET} scenario="door" assistantActiveRef={doorAssist.activeRef} operatorRef={doorAssist.operatorRef} />
                   </Suspense>}
                   {/* Each robot's camera view, rendered small for the panel. */}
-                  {panelOpen && !inVR && <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} />}
+                  {sceneReady && panelOpen && !inVR && <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} />}
                   {sceneReady && <Suspense fallback={null}>
                   <OtokarCell
                     show

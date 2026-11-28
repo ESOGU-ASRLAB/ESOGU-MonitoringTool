@@ -78,7 +78,7 @@ export function canSelectSceneAsset(asset, settings, selected) {
   if (!settings.supporting && !['robot', 'gantry'].includes(asset.kind)) return false;
   if (!settings.isolate) return true;
   return asset.id === settings.isolate || asset.cellId === settings.isolate ||
-    (selected && asset.cellId === selected.cellId && ['tool', 'camera'].includes(asset.kind));
+    Boolean(selected && asset.cellId === selected.cellId && ['tool', 'camera'].includes(asset.kind));
 }
 
 export function createSpatialStore() {

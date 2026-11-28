@@ -112,6 +112,7 @@ export default function RobotCameraFeeds({ ur, kawasaki }) {
     // headset's cameras, whatever camera is passed in -- a feed would be a
     // second full stereo draw of the hall, then a GPU stall to read it back.
     if (gl.xr.isPresenting) return;
+    if (!canvases.size) return;
     const s = state.current;
     const now = clock.getElapsedTime();
     heads.current = trackHeads(scene, now, headCache.current);
@@ -119,7 +120,6 @@ export default function RobotCameraFeeds({ ur, kawasaki }) {
     s.frame += 1;
     if (s.frame % FRAME_INTERVAL) return;
     const keys = [...canvases.keys()];
-    if (!keys.length) return;
     const key = keys[s.next % keys.length];
     s.next += 1;
     if (!view(key)) return;
