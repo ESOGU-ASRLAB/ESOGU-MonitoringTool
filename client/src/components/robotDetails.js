@@ -1,6 +1,8 @@
 import { OTOKAR_AXES } from './otokarAxes.js';
 import { ifarlab, inspection } from './inspectionState.js';
 import { readTelemetry } from './robotTelemetry.js';
+import { readRobotFeed } from './telemetryStream.js';
+import { telemetryLabel } from './telemetryQuality.js';
 
 /*
  * WHAT EACH MACHINE IS, AND WHAT IT IS DOING NOW.
@@ -113,25 +115,23 @@ export const ROBOTS = {
   },
 };
 
-/*
- * How the machine is being driven right now. The demo program wins over
- * everything (DigitalTwin skips live updates while it runs); the IFARLAB arms
- * follow the MongoDB stream when it is live; otherwise the sliders drive them.
- */
-export function driveMode(id, { animate, liveStatus }) {
-  if (ROBOTS[id].streamed) return liveStatus === 'live' ? { label: 'Live telemetry', tone: 'live' } : { label: 'Waiting for telemetry', tone: 'offline' };
-  if (animate) return { label: 'Demo program', tone: 'demo' };
-  return { label: 'Manual control', tone: 'manual' };
+/** Classifies the source of the values on the information card. */
+export function driveMode(id, { animate, language }, feed = ROBOTS[id].streamed ? readRobotFeed(id) : null) {
+  if (feed) return { label: telemetryLabel(feed.status, language), tone: feed.status };
+  if (animate) return { label: telemetryLabel('simulation', language), tone: 'demo' };
+  return { label: language === 'tr' ? 'Elle simülasyon' : 'Manual simulation', tone: 'manual' };
 }
 
 /** Everything the panel shows for one robot, as plain strings, at this instant. */
 export function snapshotInfo(id, context) {
   const robot = ROBOTS[id];
-  const values = readTelemetry(id) || [];
+  const feed = robot.streamed ? readRobotFeed(id) : null;
+  const values = (feed ? feed.joints : readTelemetry(id)) || [];
   return {
     ...robot,
-    mode: driveMode(id, context),
-    taskLines: robot.task(),
+    mode: driveMode(id, context, feed),
+    feed,
+    taskLines: feed ? [] : robot.task(),
     axisRows: robot.axes.map((axis, i) => [
       axis.label,
       Number.isFinite(values[i]) ? `${values[i].toFixed(axis.digits)}${axis.unit}` : '–',

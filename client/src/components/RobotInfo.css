@@ -101,6 +101,7 @@
   color: #15803d;
   background: #dcfce7;
 }
+.robot-info-mode[data-tone='stale'] { color: #7d490d; background: #fff2d8; }
 
 .robot-info-mode[data-tone='demo'] {
   color: var(--ri-accent);

@@ -6,6 +6,10 @@ import { OTOKAR_AXES, OTOKAR_ROBOT_HOME, formatAxis } from './otokarAxes';
 import { useTelemetry, normaliseTrace } from './robotTelemetry';
 import { registerFeedCanvas, FEED_W, FEED_H } from './RobotCameraFeeds';
 import { CELL_SCENARIOS } from './cellScenarios';
+import AssetExplorer from './AssetExplorer';
+import { readFeedTraces, readRobotFeed } from './telemetryStream';
+import { STREAMED_ROBOT_IDS, telemetryLabel } from './telemetryQuality';
+import TelemetrySource from './TelemetrySource';
 
 /*
  * Small manufacturer marks for the UR10e and Kawasaki.
@@ -28,11 +32,11 @@ function RobotIcon({ kind }) {
   );
 }
 
-// The robot's own camera, live (RobotCameraFeeds.js paints the canvas).
+// A rendered viewpoint mounted on the virtual robot.
 function CameraFeed({ feedKey }) {
   const attach = useCallback((canvas) => registerFeedCanvas(feedKey, canvas), [feedKey]);
   return (
-    <div className="telemetry-feed" title="Live view from the robot's camera">
+    <div className="telemetry-feed" title="Virtual robot camera">
       <canvas
         ref={attach}
         width={FEED_W}
@@ -142,7 +146,7 @@ function traceStyle(index) {
   return { stroke: TRACE_COLORS[index % TRACE_COLORS.length], strokeDasharray: TRACE_DASHES[index] };
 }
 
-function Sparkline({ traces }) {
+function Sparkline({ traces, horizontalLabel = 't (s)' }) {
   const usable = SPARK_HEIGHT - SPARK_PAD * 2;
   const lines = (traces || []).map((trace) => {
     const points = normaliseTrace(trace);
@@ -192,14 +196,14 @@ function Sparkline({ traces }) {
       <span className="telemetry-spark-scale is-max">1.0</span>
       <span className="telemetry-spark-scale is-min">0.0</span>
       <span className="telemetry-spark-scale is-origin">t−</span>
-      <span className="telemetry-spark-scale is-time">t (s)</span>
+      <span className="telemetry-spark-scale is-time">{horizontalLabel}</span>
       {!lines.some(Boolean) && <span className="telemetry-chart-empty">Awaiting samples</span>}
       </div>
     </div>
   );
 }
 
-function TelemetryPanel({ tr }) {
+function TelemetryPanel({ tr, language, animate }) {
   const telemetry = useTelemetry(8);
   const [expanded, setExpanded] = useState('robot1');
 
@@ -207,6 +211,7 @@ function TelemetryPanel({ tr }) {
     <section className="telemetry" aria-label={tr ? 'Eksen verileri' : 'Axis data'}>
       {TELEMETRY_ROWS.map((row) => {
         const entry = telemetry[row.key];
+        const feed = STREAMED_ROBOT_IDS.includes(row.key) ? readRobotFeed(row.key) : null;
         const open = expanded === row.key;
         const bodyId = `telemetry-${row.key}-axes`;
         return (
@@ -223,9 +228,13 @@ function TelemetryPanel({ tr }) {
             <div id={bodyId} className="telemetry-body" hidden={!open}>
               {open && (
                 <>
+                  <span className="telemetry-source-label" data-status={feed?.status ?? 'simulation'}>
+                    {feed ? telemetryLabel(feed.status, language) : animate ? telemetryLabel('simulation', language) : (tr ? 'Elle simülasyon' : 'Manual simulation')}
+                  </span>
+                  {feed && <TelemetrySource feed={feed} language={language} />}
                   <div className="telemetry-axes">
                     {row.axes.map((axis, i) => {
-                      const value = entry?.values[i];
+                      const value = feed ? feed.joints?.[i] : entry?.values[i];
                       const unit = row.units ? row.units[i] : row.unit;
                       return (
                         <span className="telemetry-axis" key={axis}>
@@ -236,7 +245,7 @@ function TelemetryPanel({ tr }) {
                             {axis}
                           </span>
                           <span className="telemetry-axis-value">
-                            {value == null ? '—' : (
+                            {!Number.isFinite(value) ? '—' : (
                               <>{value.toFixed(row.digits)}<span className="telemetry-axis-unit">{unit}</span></>
                             )}
                           </span>
@@ -245,7 +254,8 @@ function TelemetryPanel({ tr }) {
                     })}
                   </div>
                   <div className="telemetry-plot-row">
-                    <Sparkline traces={entry?.traces} />
+                    <Sparkline traces={feed ? readFeedTraces(row.key) : entry?.traces}
+                      horizontalLabel={feed ? (language === 'tr' ? 'Örnekler' : 'Samples') : undefined} />
                     <CameraFeed feedKey={row.key} />
                   </div>
                 </>
@@ -313,12 +323,10 @@ function ManualControls({
   return (
     <>
       <div className="manual-head">
-        <h3>{tr ? 'Elle kontrol' : 'Manual control'}</h3>
-        {animate && (
-          <p className="manual-note">
-            {tr ? 'Eksenleri elle hareket ettirmek için simülasyonu duraklat.' : 'Pause the simulation to move the axes by hand.'}
-          </p>
-        )}
+        <h3>{tr ? 'Elle simülasyon' : 'Manual simulation'}</h3>
+        <p className="manual-note">
+          {tr ? 'Eksenler 3B önizlemede hareket eder. Telemetri sekmesi, alınan son fiziksel pozu gösterir.' : 'Axes move in the 3D preview. The Telemetry tab shows the last received physical pose.'}
+        </p>
       </div>
 
       {/* Which machine the controls below act on, directly above them. */}
@@ -463,7 +471,7 @@ function ManualControls({
   );
 }
 
-export default function ControlPanel({ onManualChange, ...props }) {
+export default function ControlPanel({ onManualChange, assetExplorer, ...props }) {
   const { language } = useLanguage();
   const tr = language === 'tr';
   const [view, setView] = useState('telemetry');
@@ -481,9 +489,14 @@ export default function ControlPanel({ onManualChange, ...props }) {
         <button type="button" aria-pressed={view === 'manual'} onClick={() => openView('manual')}>
           {tr ? 'Kontroller' : 'Controls'}
         </button>
+        <button type="button" aria-pressed={view === 'assets'} onClick={() => openView('assets')}>
+          {tr ? 'Varlıklar' : 'Assets'}
+        </button>
       </div>
       <div className="control-panel-content" key={view}>
-        {view === 'telemetry' ? <TelemetryPanel tr={tr} /> : <ManualControls {...props} tr={tr} />}
+        {view === 'telemetry' && <TelemetryPanel tr={tr} language={language} animate={props.animate} />}
+        {view === 'manual' && <ManualControls {...props} tr={tr} />}
+        {view === 'assets' && <AssetExplorer {...assetExplorer} language={language} />}
       </div>
     </div>
   );

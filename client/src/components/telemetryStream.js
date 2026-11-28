@@ -1,105 +1,107 @@
 import { useEffect, useState } from 'react';
-import { API_BASE } from './apiBase';
-import { runWhileVisible } from './pageActivity';
-
-/*
- * THE LIVE TELEMETRY STREAM, ON EVERY PAGE.
- *
- * App owns the one EventSource a page opens, so the navbar's Live badge tells
- * the truth on the guides too -- it used to be opened by the twin alone, and
- * /docs and /vr sat on "Connecting" for good. The twin subscribes to the joint
- * states it carries; the guides only need the badge, so they ask the API to
- * send them less often.
- *
- * Status rules, unchanged from when this lived in DigitalTwin: "live" on a
- * joint_states event with a new timestamp; an error only reads "offline" once
- * nothing has arrived for 10 s, since EventSource reconnects by itself.
- *
- * The stream is closed after a minute in a background tab and reopened when
- * the tab is shown again (pageActivity.js): a forgotten tab no longer streams
- * all day on the API's bandwidth.
- */
-
-const OFFLINE_AFTER_MS = 10000;
+import { API_BASE } from './apiBase.js';
+import { runWhileVisible } from './pageActivity.js';
+import { dataStatus, parseJointState, RAIL_FIELDS, STREAMED_ROBOT_IDS, TELEMETRY_FRESH_MS } from './telemetryQuality.js';
 
 const listeners = new Set();
+const samples = new Map();
+const history = new Map();
+const MAX_CHART_SAMPLES = 48;
 let latest = null;
+let transport = 'connecting';
 
-/** Calls `listener(payload)` for every new joint_states event; returns an unsubscribe. */
 export function subscribeJointStates(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** The most recent joint_states payload on this page, or null. */
+/** Last valid pose for each robot, retained across stream reconnections. */
 export function latestJointStates() {
   return latest;
 }
 
-function openStream(intervalMs, setStatus) {
-  const es = new EventSource(`${API_BASE}/telemetry/joint-states/stream?interval=${intervalMs}`);
-  let lastTimestamp = null;
-  let lastActivity = 0;
-
-  const markActivity = () => {
-    lastActivity = Date.now();
-    setStatus((prev) => (prev === 'offline' ? 'connecting' : prev));
+export function readRobotFeed(id, now = Date.now()) {
+  const sample = samples.get(id);
+  return {
+    ...sample,
+    status: dataStatus(transport, sample, now),
+    transport,
+    ageMs: sample ? Math.max(0, now - sample.timestamp) : null,
   };
-
-  es.addEventListener('open', () => {
-    setStatus((prev) => (prev === 'live' ? prev : 'connecting'));
-  });
-
-  es.addEventListener('hello', () => {
-    markActivity();
-    setStatus((prev) => (prev === 'live' ? prev : 'connecting'));
-  });
-
-  es.addEventListener('joint_states', (event) => {
-    let payload;
-    try {
-      payload = JSON.parse(event.data);
-    } catch {
-      return;
-    }
-    const ur10eOk = Array.isArray(payload?.ur10e) && payload.ur10e.length === 6;
-    const kawasakiOk = Array.isArray(payload?.kawasaki) && payload.kawasaki.length === 6;
-    if (!ur10eOk && !kawasakiOk) return;
-    if (payload.timestamp && payload.timestamp === lastTimestamp) return;
-    lastTimestamp = payload.timestamp || null;
-    lastActivity = Date.now();
-    latest = payload;
-    setStatus('live');
-    listeners.forEach((listener) => listener(payload));
-  });
-
-  es.addEventListener('error', () => {
-    if (Date.now() - lastActivity > OFFLINE_AFTER_MS) {
-      setStatus('offline');
-    } else {
-      setStatus((prev) => (prev === 'live' ? prev : 'connecting'));
-    }
-  });
-
-  return es;
 }
 
-/** Holds the stream open while the page is in use; returns 'connecting' | 'live' | 'offline'. */
-export function useTelemetryStream(intervalMs) {
-  const [status, setStatus] = useState('connecting');
+export function readFeedTraces(id) {
+  const frames = history.get(id);
+  if (!frames?.length) return undefined;
+  return frames[0].map((_, axis) => frames.map((frame) => frame[axis]));
+}
 
+function streamStatus() {
+  const states = STREAMED_ROBOT_IDS.map((id) => readRobotFeed(id).status);
+  return states.includes('live') ? 'live' : states.includes('stale') ? 'stale' : states[0];
+}
+
+function acceptJointState(payload, now) {
+  const parsed = parseJointState(payload, now);
+  if (!parsed) return;
+  const update = { timestamp: parsed.timestamp };
+  let accepted = false;
+  for (const id of STREAMED_ROBOT_IDS) {
+    const previous = samples.get(id);
+    if (!parsed[id] || (previous && previous.timestamp >= parsed.timestamp)) continue;
+    const railField = RAIL_FIELDS[id];
+    const previousArrival = previous && now - previous.receivedAt;
+    const cadenceMs = previousArrival > 0 && previousArrival < TELEMETRY_FRESH_MS && now - parsed.timestamp < TELEMETRY_FRESH_MS
+      ? previous.cadenceMs ? previous.cadenceMs * 0.65 + previousArrival * 0.35 : previousArrival
+      : null;
+    samples.set(id, { timestamp: parsed.timestamp, receivedAt: now, joints: parsed[id],
+      rail: parsed[railField] ?? null, cadenceMs });
+    if (!previous || parsed.timestamp - previous.timestamp >= TELEMETRY_FRESH_MS) history.set(id, []);
+    const trace = history.get(id);
+    trace.push(parsed[id]);
+    if (trace.length > MAX_CHART_SAMPLES) trace.shift();
+    update[id] = parsed[id];
+    if (Number.isFinite(parsed[railField])) update[railField] = parsed[railField];
+    accepted = true;
+  }
+  if (!accepted) return;
+  latest = { ...latest, ...update, timestamp: Math.max(latest?.timestamp ?? 0, update.timestamp) };
+  listeners.forEach((listener) => listener(update));
+}
+
+function openStream(intervalMs, updateStatus) {
+  const stream = new EventSource(`${API_BASE}/telemetry/joint-states/stream?interval=${intervalMs}`);
+  transport = 'connecting';
+  updateStatus();
+  const markOpen = () => { transport = 'open'; updateStatus(); };
+  stream.addEventListener('open', markOpen);
+  stream.addEventListener('hello', markOpen);
+  stream.addEventListener('joint_states', (event) => {
+    let payload;
+    try { payload = JSON.parse(event.data); } catch { return; }
+    transport = 'open';
+    acceptJointState(payload, Date.now());
+    updateStatus();
+  });
+  stream.addEventListener('error', () => { transport = 'disconnected'; updateStatus(); });
+  const timer = setInterval(updateStatus, 1000);
+  return () => {
+    stream.close();
+    clearInterval(timer);
+    transport = 'disconnected';
+  };
+}
+
+/** App owns the single EventSource used by the scene, navbar and docs. */
+export function useTelemetryStream(intervalMs) {
+  const [status, setStatus] = useState(streamStatus);
   useEffect(() => {
-    let es = null;
+    const updateStatus = () => setStatus(streamStatus());
+    let close;
     return runWhileVisible(
-      () => {
-        es = openStream(intervalMs, setStatus);
-      },
-      () => {
-        es?.close();
-        es = null;
-      },
+      () => { close = openStream(intervalMs, updateStatus); },
+      () => { close?.(); },
     );
   }, [intervalMs]);
-
   return status;
 }

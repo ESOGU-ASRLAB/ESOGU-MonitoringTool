@@ -53,28 +53,22 @@ import {
   useXRSessionActive,
   xrStore,
 } from "../components/xrSession";
-import { latestJointStates, subscribeJointStates } from "../components/telemetryStream";
+import { latestJointStates, readRobotFeed, subscribeJointStates } from "../components/telemetryStream";
 import { setPresenceName, usePresence } from "../components/presence";
 import Visitors, { PresenceBroadcaster } from "../components/Visitors";
 import { VREntryDialog, VRRoster } from "../components/VisitorName";
 import TrainingStations from "../components/training/TrainingStations";
 import VRSoundscape from "../components/VRSoundscape";
 import { unlockAudio } from "../components/vrAudio";
-import { EquipmentInfoCard, RobotHitBoxes, RobotInfoCard, RobotInfoPanel3D, equipmentTargets } from "../components/RobotInfo";
+import { AssetSelectionMarker, EquipmentInfoCard, RobotHitBoxes, RobotInfoCard, RobotInfoPanel3D } from "../components/RobotInfo";
+import { ASSET_BY_ID, ASSET_CELLS, FACTORY_ASSET_PICK_TARGETS, PRIMARY_ROBOT_TARGETS } from "../components/assetRegistry";
+import { ROBOTS } from "../components/robotDetails";
 import DigitalGuide from "../components/guide/DigitalGuide";
 import GuideCamera from "../components/guide/GuideCamera";
 import VRGuide from "../components/guide/VRGuide";
 import useGuideTour from "../components/guide/useGuideTour";
 import useFactoryCamera from "../components/useFactoryCamera";
 import OtokarPickPlace from "../components/OtokarPickPlace";
-
-/*
- * What a click on each robot resolves to: the part that moves, so the click
- * target follows it. The Otokar gantries are found by name because they mount
- * inside OtokarCell's Suspense; their carriage carries everything but the rail.
- */
-const otokarCarriage = (robotId) => (scene) =>
-  scene.getObjectByName(`${robotId}-cad-frame`)?.getObjectByName("axis-1-carriage");
 
 // Where the IFARLAB workcell stands. See components/cellLayout.js for what it
 // does, what it does NOT move, and the check to run after changing it.
@@ -342,10 +336,24 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const [agvRailPosition, setAgvRailPosition] = useState(0.530401); // Kawasaki AGV's position along its floor rail
   const [panelOpen, setPanelOpen] = useState(false);
   const [manual, setManual] = useState(false);
+  const [preview, setPreview] = useState(null);
   const animate = !panelOpen || !manual;
   useEffect(() => {
-    if (!panelOpen) setManual(false);
+    if (!panelOpen) {
+      setManual(false);
+      setPreview(null);
+    }
   }, [panelOpen]);
+  const changeManualMode = (enabled) => {
+    setManual(enabled);
+    if (enabled && !manual) setPreview({ jointAngles, kawasakiAngles, railPosition, agvRailPosition });
+    else if (!enabled) setPreview(null);
+  };
+  const changePreviewValue = (key) => (update) => setPreview((previous) => {
+    if (!previous) return previous;
+    const value = typeof update === 'function' ? update(previous[key]) : update;
+    return { ...previous, [key]: value };
+  });
   // Otokar MATISSE cell -- manual/demo only, no live telemetry yet. Axes are
   // millimetres of travel for 1-3 and degrees for 4-5; see gantryAxes.js.
   // Both portals share one runway, so they start at different stations along
@@ -378,9 +386,9 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   }, [inVR]);
   const [infoTarget, setInfoTarget] = useState(null);
   const closeInfo = useCallback(() => setInfoTarget(null), []);
-  const equipmentSelected = equipmentTargets.some(({ id }) => id === infoTarget);
-  const infoRobot = equipmentSelected ? null : infoTarget;
-  const infoContext = useMemo(() => ({ animate, liveStatus }), [animate, liveStatus]);
+  const selectedAsset = ASSET_BY_ID[infoTarget];
+  const infoRobot = ROBOTS[infoTarget] ? infoTarget : null;
+  const infoContext = useMemo(() => ({ animate, language }), [animate, language]);
   const cameraViews = useFactoryCamera();
   const { stop: releaseCamera } = cameraViews;
   const [walkReturnRequest, setWalkReturnRequest] = useState(null);
@@ -414,6 +422,23 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const pickTarget = (id) => {
     if (cameraViews.touring) releaseCamera();
     setInfoTarget(id);
+    if (window.matchMedia('(max-width: 640px)').matches) setPanelOpen(false);
+  };
+  const focusAsset = (id) => {
+    const asset = ASSET_BY_ID[id];
+    if (!asset) return;
+    prepareCameraScene();
+    setInfoTarget(id);
+    cameraViews.select(asset.shot);
+  };
+  const readGuideContext = () => {
+    const shot = cameraRequest?.shot;
+    const cell = ASSET_CELLS.find((group) => group.shot === shot || group.assets.some((asset) => asset.shot === shot));
+    const feed = (id) => {
+      const { status, ageMs } = readRobotFeed(id);
+      return { status, ageMs };
+    };
+    return { assetId: infoTarget, cellId: cell?.id, feeds: { ur10e: feed('ur10e'), kawasaki: feed('kawasaki') } };
   };
 
   useEffect(() => {
@@ -445,12 +470,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const kawTask = useMemo(() => ({
     jointsRef: kawJointsRef, toolRef: kawToolRef, driveRef: kawDriveRef, groupRef: agvGroupRef,
   }), []);
-  const robotTargets = useMemo(() => [
-    { id: "ur10e", resolve: (scene) => scene.getObjectByName("live-ur10e") },
-    { id: "kawasaki", resolve: (scene) => scene.getObjectByName("live-kawasaki") },
-    { id: "robot1", resolve: otokarCarriage("robot1") },
-    { id: "robot2", resolve: otokarCarriage("robot2") },
-  ], []);
+  const robotTargets = PRIMARY_ROBOT_TARGETS;
   const controlsRef = useRef(null);
   // The page's own camera. During a session R3F swaps in the headset's, so
   // VRWalk reads where the desktop view was from this.
@@ -715,17 +735,18 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
           <div id="twin-control-panel" className="twin-sidebar-content" hidden={!panelOpen}>
             {panelOpen && (
               <ControlPanel
-                onManualChange={setManual}
+                onManualChange={changeManualMode}
+                assetExplorer={{ selected: infoTarget, onSelect: pickTarget, onFocus: focusAsset, onClear: closeInfo }}
                 selectedRobot={selectedRobot}
                 setSelectedRobot={setSelectedRobot}
-                jointAngles={jointAngles}
-                setJointAngles={setJointAngles}
-                kawasakiAngles={kawasakiAngles}
-                setKawasakiAngles={setKawasakiAngles}
-                railPosition={railPosition}
-                setRailPosition={setRailPosition}
-                agvRailPosition={agvRailPosition}
-                setAgvRailPosition={setAgvRailPosition}
+                jointAngles={preview?.jointAngles ?? jointAngles}
+                setJointAngles={changePreviewValue('jointAngles')}
+                kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
+                setKawasakiAngles={changePreviewValue('kawasakiAngles')}
+                railPosition={preview?.railPosition ?? railPosition}
+                setRailPosition={changePreviewValue('railPosition')}
+                agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
+                setAgvRailPosition={changePreviewValue('agvRailPosition')}
                 animate={animate}
                 gripperOpen={gripperOpen}
                 setGripperOpen={setGripperOpen}
@@ -787,6 +808,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                         ur10e_base_to_robot_mount from Mongo (metres along the
                         rail) when live, or the slider in ControlPanel otherwise. */}
                     <group
+                      name="demo-ur10e"
                       ref={ur10eGroupRef}
                       position={[-0.147, 0.58635, -1.115]}
                     >
@@ -803,6 +825,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                       />
                     </group>
                     <group
+                      name="demo-kawasaki"
                       ref={agvGroupRef}
                       position={[-2.301949, 0.17, -.530401]}
                       rotation={[0, Math.PI / 2, 0]}
@@ -851,12 +874,15 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                   />
                   {/* The cell's work made visible: scan beams, finds, progress. */}
                   <BodyInspection active={animate} />
-                  <OtokarPickPlace jointAngles={jointAngles} kawasakiAngles={kawasakiAngles} railPosition={railPosition} agvRailPosition={agvRailPosition} urToolRef={liveUrTool} kawToolRef={liveKawTool} />
+                  <OtokarPickPlace jointAngles={preview?.jointAngles ?? jointAngles} kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
+                    railPosition={preview?.railPosition ?? railPosition} agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
+                    urToolRef={liveUrTool} kawToolRef={liveKawTool} />
                   {/* Other people on the page, as workers where they stand. */}
                   <Visitors />
                   {/* Click (or point and trigger) a robot for its details. */}
                   <RobotHitBoxes targets={robotTargets} onSelect={pickTarget} />
-                  {!inVR && <RobotHitBoxes targets={equipmentTargets} onSelect={pickTarget} />}
+                  {!inVR && <RobotHitBoxes targets={FACTORY_ASSET_PICK_TARGETS} onSelect={pickTarget} />}
+                  {!inVR && selectedAsset && <AssetSelectionMarker key={selectedAsset.id} asset={selectedAsset} />}
                   {inVR && infoRobot && (
                     <RobotInfoPanel3D robotId={infoRobot} context={infoContext} onClose={closeInfo} />
                   )}
@@ -975,9 +1001,10 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
           </Canvas>
 
           {!inVR && infoRobot && (
-            <RobotInfoCard robotId={infoRobot} context={infoContext} onClose={closeInfo} />
+            <RobotInfoCard robotId={infoRobot} context={infoContext} onClose={closeInfo} onFocus={() => focusAsset(infoRobot)} />
           )}
-          {!inVR && equipmentSelected && <EquipmentInfoCard equipmentId={infoTarget} onClose={closeInfo} />}
+          {!inVR && selectedAsset && !infoRobot &&
+            <EquipmentInfoCard equipmentId={infoTarget} onClose={closeInfo} onFocus={() => focusAsset(infoTarget)} />}
           {/* Who is in VR right now, live, for the people on the web. */}
           <VRRoster />
           {askVRName && (
@@ -994,7 +1021,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
           )}
 
           <DigitalGuide guide={guide} inVR={inVR} liveStatus={liveStatus} animate={animate}
-            onAssistantOpen={() => setPanelOpen(false)}>
+            onAssistantOpen={() => setPanelOpen(false)} readContext={readGuideContext} onFocusAsset={focusAsset}>
             {(startTour) => <ViewportControls
               onStartGuidedTour={startTour}
               walking={walkingMode}

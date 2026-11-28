@@ -71,7 +71,7 @@ export default function IfarlabCellCopy({
           telemetryId={`ur10e-${tag}`}
         />
       </group>
-      <group ref={agvGroupRef} position={[-2.301949, 0.17, -(inspecting ? CHASSIS_INSPECTION_HOME.kawasaki.rail : .48)]} rotation={[0, Math.PI / 2, 0]}>
+      <group name={`kawasaki-${scenario}`} ref={agvGroupRef} position={[-2.301949, 0.17, -(inspecting ? CHASSIS_INSPECTION_HOME.kawasaki.rail : .48)]} rotation={[0, Math.PI / 2, 0]}>
         <AGVBase />
         <group position={[0.001, 0.263, 0.26]} rotation={[0, Math.PI, 0]}>
           <KawasakiRobot

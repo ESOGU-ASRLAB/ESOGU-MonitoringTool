@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './Navbar.css';
 import { useLanguage } from '../LanguageContext';
+import { telemetryLabel } from './telemetryQuality';
 
 const LOGO_BASE = `${process.env.PUBLIC_URL}/assets/logo/`;
 
@@ -98,7 +99,7 @@ export default function Navbar({
 }) {
   const { language, setLanguage } = useLanguage();
   const tr = language === 'tr';
-  const statusLabel = liveStatus === 'live' ? (tr ? 'Canlı' : 'Live') : liveStatus === 'offline' ? (tr ? 'Çevrimdışı' : 'Offline') : (tr ? 'Bağlanıyor' : 'Connecting');
+  const statusLabel = telemetryLabel(liveStatus, language);
   const page = currentPage();
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef(null);

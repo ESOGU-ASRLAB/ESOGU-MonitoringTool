@@ -30,15 +30,16 @@ function TopicAnswer({ item, onFocus, compact, ui }) {
   </article>;
 }
 
-function Answer({ answer, onFocus, ui }) {
+function Answer({ answer, onFocus, onFocusAsset, ui }) {
   return <div className="guide-answer">
     {answer.intro && <p>{answer.intro}</p>}
     {answer.items.map((topic) => <TopicAnswer key={topic.id} item={topic} onFocus={onFocus} compact={answer.items.length > 1} ui={ui} />)}
+    {answer.assetId && <button type="button" className="guide-text-button" onClick={() => onFocusAsset(answer.assetId)}>{ui.show}</button>}
     {answer.extra && <p className="guide-live-note">{answer.extra}</p>}
   </div>;
 }
 
-export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, children }) {
+export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, readContext, onFocusAsset, children }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('chat');
   const [query, setQuery] = useState('');
@@ -102,7 +103,7 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
   const ask = (question) => {
     const value = question.trim().slice(0, 600);
     if (!value) return;
-    const options = { previousTopic: previousTopic.current, liveStatus, animate };
+    const options = { previousTopic: previousTopic.current, liveStatus, animate, context: readContext?.() };
     const answer = answerGuide(value, { ...options, language });
     previousTopic.current = answer.topicId || previousTopic.current;
     setMessages((old) => [...old.slice(-39), { question: value, options }]);
@@ -181,7 +182,13 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
               {ui.suggestions.map((text) => <button type="button" key={text} onClick={() => ask(text)}>{text}</button>)}
             </div>
           </>}
-          {messages.map((message, i) => <React.Fragment key={i}><div className="guide-user-message">{message.question}</div><Answer answer={answers[i]} onFocus={focus} ui={ui} /></React.Fragment>)}
+          {messages.map((message, i) => (
+            <React.Fragment key={i}>
+              <div className="guide-user-message">{message.question}</div>
+              <Answer answer={answers[i]} onFocus={focus} ui={ui}
+                onFocusAsset={(id) => { setOpen(false); onFocusAsset?.(id); }} />
+            </React.Fragment>
+          ))}
           <div ref={endRef} />
         </div>
         <form className="guide-form" onSubmit={(event) => { event.preventDefault(); ask(query); }}><label className="guide-sr-only" htmlFor="guide-question">{ui.placeholder}</label><input ref={inputRef} id="guide-question" value={query} maxLength={600} onChange={(event) => setQuery(event.target.value)} placeholder={ui.placeholder} autoComplete="off" /><button type="submit" disabled={!query.trim()}>{ui.ask}</button></form>

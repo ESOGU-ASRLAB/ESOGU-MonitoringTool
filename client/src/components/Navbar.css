@@ -218,6 +218,9 @@ a.partner-link:hover {
   color: #b91c1c;
 }
 
+.live-badge[data-status='stale'] { color: #8a4e0e; }
+.live-badge[data-status='stale'] .live-dot { background: #b86b12; }
+
 .live-dot {
   width: 8px;
   height: 8px;

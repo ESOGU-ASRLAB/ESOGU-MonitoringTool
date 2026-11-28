@@ -1,6 +1,8 @@
 import { UR10E_SPECS } from '../robotDetails.js';
 import { GUIDE_TOPICS, TOUR_STOPS } from './guideContent.js';
 import { getGuideTopic } from './guidePresentation.js';
+import { ASSET_BY_ID, ASSET_CELL_BY_ID, assetName } from '../assetRegistry.js';
+import { telemetryLabel } from '../telemetryQuality.js';
 
 export const normalize = (value) => String(value).toLocaleLowerCase('tr-TR')
   .replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -29,7 +31,7 @@ function ur10eIntro(question, say) {
     'UR10e, Universal Robots’ın altı eksenli iş birlikçi robot koludur. Bu dijital ikizde doğrusal ray üzerinde ilerler ve iki parmaklı tutucuyla kutuları konveyörden masaya taşır.');
 }
 
-export function answerGuide(question, { previousTopic = null, liveStatus = 'offline', animate = true, language = 'en' } = {}) {
+export function answerGuide(question, { previousTopic = null, liveStatus = 'offline', animate = true, language = 'en', context } = {}) {
   const q = normalize(question).slice(0, 600).replace(/^(?:(?:merhaba|selam|hello|hi|hey)(?: |$))+/, '');
   const say = (en, tr) => language === 'tr' ? tr : en;
   const make = (intro, ids = [], extra = '') => {
@@ -61,9 +63,28 @@ export function answerGuide(question, { previousTopic = null, liveStatus = 'offl
   if (/(neler yapildi|neler gelistirildi|ne yapildi|proje.*(anlat|tani)|what.*(built|done))/.test(q)) {
     return make(say('The project combines robot monitoring, simulated production tasks, and VR training.', 'Proje robot izlemeyi, üretim simülasyonlarını ve VR eğitimini bir araya getiriyor.'), ['digital-twin', 'vr']);
   }
+  const namedAsset = /\bur10e\b/.test(q) ? 'ur10e' : /\b(kawasaki|rs005l)\b/.test(q) ? 'kawasaki' : null;
+  const asset = ASSET_BY_ID[namedAsset || context?.assetId];
+  const group = ASSET_CELL_BY_ID[asset?.cellId ?? context?.cellId];
+  if (context && /which (?:work)?cell.*view|where am i|hangi hucre.*(?:bak|izl|gor)|neredeyim/.test(q)) {
+    return make(group ? (say(group.label, group.tr)) : say('The camera is in the factory overview or walking mode.', 'Kamera fabrika görünümünde veya yürüyüş modunda.'));
+  }
+  if (asset && context && /\b(show|focus|goster|odakla)\b/.test(q)) {
+    return { ...make(assetName(asset, language)), assetId: asset.id };
+  }
+  if (asset && context && /durum|status|baglanti|connected|telemetri|telemetry|veri kaynagi|data source/.test(q)) {
+    const feed = context.feeds?.[asset.id === 'monitoring-agv' ? 'kawasaki' : asset.id];
+    if (asset.source === 'simulation') return make(say('This asset runs in simulation.', 'Bu varlık simülasyonla çalışıyor.'));
+    const status = feed?.status ?? 'unavailable';
+    const source = say('MongoDB via SSE', 'SSE üzerinden MongoDB');
+    const age = feed?.ageMs == null ? '' : say(` Last sample was ${(feed.ageMs / 1000).toFixed(1)} s old.`, ` Son örnek ${(feed.ageMs / 1000).toFixed(1)} sn önce alındı.`);
+    return make(`${assetName(asset, language)} · ${telemetryLabel(status, language)}.${age}`, [], source);
+  }
   if (/(canli|live|telemetri|telemetry|baglanti|gercek zaman)/.test(q)) {
     const state = liveStatus === 'live' ? say('Live data is connected.', 'Telemetri bağlantısı şu anda açık.')
-      : liveStatus === 'connecting' ? say('Connecting to live data…', 'Telemetri bağlantısı kuruluyor.') : say('Live data is offline.', 'Telemetri bağlantısı şu anda çevrimdışı.');
+      : liveStatus === 'stale' ? say('The last valid pose is kept while fresh data is unavailable.', 'Yeni veri gelene kadar son geçerli robot konumu korunuyor.')
+        : liveStatus === 'unavailable' ? say('The connection is open. No valid robot sample has arrived.', 'Bağlantı açık. Geçerli robot örneği henüz gelmedi.')
+          : liveStatus === 'connecting' ? say('Connecting to live data…', 'Telemetri bağlantısı kuruluyor.') : say('Live data is offline.', 'Telemetri bağlantısı şu anda çevrimdışı.');
     return make(state, [], animate
       ? say('Live data drives only the UR10e and Kawasaki at the monitoring station. The other cells run simulated tasks.', 'Canlı veri yalnızca izleme istasyonundaki UR10e ve Kawasaki’ye uygulanır. Diğer hücreler simülasyon görevlerini yürütür.')
       : say('Only the UR10e and Kawasaki at the monitoring station follow live data. The demos are paused.', 'Canlı veriyi yalnızca izleme istasyonundaki UR10e ve Kawasaki izler. Demolar duraklatıldı.'));

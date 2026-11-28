@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { useLanguage } from '../LanguageContext';
 import { snapshotInfo } from './robotDetails';
 import { PRESENTATIONS } from './guide/guidePresentation';
-import { guideShotLabel } from './guide/guideLanguage';
-import { GUIDE_DETAILS, guideSubject, visibleInScene } from './guide/guideShots';
+import { visibleInScene } from './guide/guideShots';
+import TelemetrySource from './TelemetrySource';
+import { ASSET_BY_ID, ASSET_CELL_BY_ID, assetName, categoryLabel } from './assetRegistry';
 import './RobotInfo.css';
 
 /*
@@ -97,6 +98,34 @@ export function RobotHitBoxes({ targets, onSelect }) {
   ));
 }
 
+/** A small marker above the current desktop selection, clear of the model. */
+export function AssetSelectionMarker({ asset }) {
+  const marker = useRef(null);
+  const target = useRef(null);
+  const elapsed = useRef(BOX_REFRESH_S);
+  const box = useMemo(() => new THREE.Box3(), []);
+  useFrame(({ scene, camera }, delta) => {
+    const mesh = marker.current;
+    if (!mesh) return;
+    elapsed.current += delta;
+    if (elapsed.current >= BOX_REFRESH_S) {
+      elapsed.current = 0;
+      if (!visibleInScene(target.current, scene)) target.current = asset.resolve(scene);
+      mesh.visible = Boolean(target.current) && !box.setFromObject(target.current).isEmpty();
+      if (mesh.visible) {
+        box.getCenter(mesh.position);
+        mesh.position.y = box.max.y + 0.12;
+      }
+    }
+    mesh.quaternion.copy(camera.quaternion);
+    mesh.scale.setScalar(THREE.MathUtils.clamp(mesh.position.distanceTo(camera.position) * 0.01, 0.028, 0.30));
+  });
+  return <mesh ref={marker} name="selected-asset-marker" visible={false}>
+    <ringGeometry args={[0.57, 1, 24]} />
+    <meshBasicMaterial color="#bc7619" toneMapped={false} />
+  </mesh>;
+}
+
 const EQUIPMENT_COPY = {
   robotGripper: ['gripper', 0],
   robotVisionary: ['visionary', 1],
@@ -107,14 +136,13 @@ const EQUIPMENT_COPY = {
   assemblyOtherTool: ['door-assembly', 3],
 };
 
-export const equipmentTargets = Object.keys(EQUIPMENT_COPY).map((id) => ({
-  id, resolve: (scene) => guideSubject(scene, id),
-}));
-
-export function EquipmentInfoCard({ equipmentId, onClose }) {
+export function EquipmentInfoCard({ equipmentId, onClose, onFocus }) {
   const { language } = useLanguage();
-  const [topic, line] = EQUIPMENT_COPY[equipmentId];
-  const title = guideShotLabel(equipmentId, language, GUIDE_DETAILS[equipmentId].label);
+  const tr = language === 'tr';
+  const asset = ASSET_BY_ID[equipmentId];
+  const [topic, line] = EQUIPMENT_COPY[equipmentId] || [];
+  const title = assetName(asset, language);
+  const cell = ASSET_CELL_BY_ID[asset.cellId];
 
   useEffect(() => {
     const onKey = (event) => { if (event.key === 'Escape') onClose(); };
@@ -129,7 +157,16 @@ export function EquipmentInfoCard({ equipmentId, onClose }) {
         <button type="button" className="robot-info-close" onClick={onClose}
           aria-label={language === 'tr' ? 'Bilgiyi kapat' : 'Close details'}>×</button>
       </header>
-      <p className="robot-info-desc">{PRESENTATIONS[topic][language].lines[line]}</p>
+      <dl className="asset-source">
+        <div><dt>{tr ? 'Varlık kimliği' : 'Asset ID'}</dt><dd>{asset.id}</dd></div>
+        <div><dt>{tr ? 'Tür' : 'Type'}</dt><dd>{categoryLabel(asset.kind, language)}</dd></div>
+        <div><dt>{tr ? 'Hücre' : 'Workcell'}</dt><dd>{tr ? cell.tr : cell.label}</dd></div>
+        {asset.maker && <div><dt>{tr ? 'Üretici' : 'Manufacturer'}</dt><dd>{asset.maker}</dd></div>}
+        <div><dt>{tr ? 'Kaynak' : 'Source'}</dt><dd>{asset.source === 'physical' ? (tr ? 'SSE üzerinden MongoDB' : 'MongoDB via SSE') : (tr ? 'Sahne modeli' : 'Scene model')}</dd></div>
+      </dl>
+      {topic && <p className="robot-info-desc">{PRESENTATIONS[topic][language].lines[line]}</p>}
+      {onFocus && <button type="button" className="asset-focus" onClick={onFocus}>{tr ? 'Kamerayı odakla' : 'Focus camera'}</button>}
+      {asset.docs && <a className="robot-info-docs" href={asset.docs}>{tr ? 'Teknik dokümantasyon' : 'Technical documentation'}</a>}
     </aside>
   );
 }
@@ -143,7 +180,11 @@ function useLatest(value) {
 
 /* ---------------- Desktop: an HTML card over the viewport ---------------- */
 
-export function RobotInfoCard({ robotId, context, onClose }) {
+export function RobotInfoCard({ robotId, context, onClose, onFocus }) {
+  const { language } = useLanguage();
+  const tr = language === 'tr';
+  const asset = ASSET_BY_ID[robotId];
+  const cell = ASSET_CELL_BY_ID[asset.cellId];
   const contextRef = useLatest(context);
   const [info, setInfo] = useState(() => snapshotInfo(robotId, context));
 
@@ -170,7 +211,7 @@ export function RobotInfoCard({ robotId, context, onClose }) {
           <h2 className="robot-info-name">{info.name}</h2>
           <p className="robot-info-role">{info.role}</p>
         </div>
-        <button type="button" className="robot-info-close" onClick={onClose} aria-label="Close details">
+        <button type="button" className="robot-info-close" onClick={onClose} aria-label={tr ? 'Bilgiyi kapat' : 'Close details'}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
@@ -183,10 +224,15 @@ export function RobotInfoCard({ robotId, context, onClose }) {
           {info.mode.label}
         </span>
         {info.taskLines.map((line) => <p key={line}>{line}</p>)}
+        <dl className="asset-source">
+          <div><dt>{tr ? 'Varlık kimliği' : 'Asset ID'}</dt><dd>{asset.id}</dd></div>
+          <div><dt>{tr ? 'Hücre' : 'Workcell'}</dt><dd>{tr ? cell.tr : cell.label}</dd></div>
+        </dl>
+        {info.feed && <TelemetrySource feed={info.feed} language={language} />}
       </div>
 
       <section>
-        <h3 className="robot-info-label">Live values</h3>
+        <h3 className="robot-info-label">{info.feed ? (tr ? 'Son kaynak örneği' : 'Last source sample') : (tr ? 'Simülasyon eksenleri' : 'Simulation axes')}</h3>
         <dl className="robot-info-grid">
           {info.axisRows.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
@@ -204,8 +250,9 @@ export function RobotInfoCard({ robotId, context, onClose }) {
       </section>
 
       <p className="robot-info-desc">{info.description}</p>
+      {onFocus && <button type="button" className="asset-focus" onClick={onFocus}>{tr ? 'Kamerayı odakla' : 'Focus camera'}</button>}
       <a className="robot-info-docs" href={info.docs} target="_blank" rel="noopener noreferrer">
-        Full details in the documentation
+        {tr ? 'Teknik dokümantasyon' : 'Full details in the documentation'}
       </a>
     </aside>
   );
@@ -217,7 +264,7 @@ const PANEL_W_M = 0.8;
 const CANVAS_W = 1024;
 const CANVAS_H = 1280;
 const PANEL_DISTANCE_M = 1.1;
-const TONES = { live: '#15803d', demo: '#2060cd', manual: '#64748b' };
+const TONES = { live: '#15803d', stale: '#935613', offline: '#9f3030', demo: '#2060cd' };
 
 // Word-wraps `text` into `maxWidth`; returns the y after the last line.
 function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -236,7 +283,8 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   return y + lineHeight;
 }
 
-function paintPanel(canvas, info) {
+function paintPanel(canvas, info, language) {
+  const tr = language === 'tr';
   const ctx = canvas.getContext('2d');
   const pad = 56;
   const inner = CANVAS_W - pad * 2;
@@ -264,7 +312,7 @@ function paintPanel(canvas, info) {
   y = wrapText(ctx, info.role, pad, y, inner, 42) + 16;
 
   // Mode chip, then the task lines.
-  const tone = TONES[info.mode.tone];
+  const tone = TONES[info.mode.tone] ?? '#64748b';
   ctx.font = `600 30px ${font}`;
   const chipW = ctx.measureText(info.mode.label).width + 84;
   ctx.fillStyle = `${tone}1f`;
@@ -294,7 +342,7 @@ function paintPanel(canvas, info) {
     y += 50;
   };
 
-  section('Live values');
+  section(info.feed ? (tr ? 'Fiziksel eklem açıları' : 'Physical joint angles') : (tr ? 'Simülasyon eksenleri' : 'Simulation axes'));
   ctx.font = `400 30px ${font}`;
   for (const [label, value] of info.axisRows) {
     ctx.fillStyle = '#334155';
@@ -309,7 +357,7 @@ function paintPanel(canvas, info) {
   }
   ctx.textAlign = 'left';
 
-  section('Specifications');
+  section(tr ? 'Teknik özellikler' : 'Specifications');
   for (const [label, value] of info.specRows) {
     ctx.fillStyle = '#64748b';
     ctx.font = `600 26px ${font}`;
@@ -328,7 +376,7 @@ function paintPanel(canvas, info) {
   ctx.fillStyle = '#64748b';
   ctx.font = `600 26px ${font}`;
   ctx.textAlign = 'center';
-  ctx.fillText('Point here and pull the trigger to close', CANVAS_W / 2, CANVAS_H - 44);
+  ctx.fillText(tr ? 'Kapatmak için paneli işaret edip tetiğe basın' : 'Point here and pull the trigger to close', CANVAS_W / 2, CANVAS_H - 44);
   ctx.textAlign = 'left';
 }
 
@@ -382,7 +430,7 @@ export function RobotInfoPanel3D({ robotId, context, onClose }) {
 
   useEffect(() => {
     const paint = () => {
-      paintPanel(canvas, snapshotInfo(robotId, contextRef.current));
+      paintPanel(canvas, snapshotInfo(robotId, contextRef.current), contextRef.current.language);
       texture.needsUpdate = true;
     };
     paint();

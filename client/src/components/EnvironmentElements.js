@@ -218,7 +218,7 @@ function ConveyorMesh() {
     new THREE.MeshStandardMaterial({ ...CONVEYOR, side: THREE.DoubleSide }),
     BELT,
   ], []);
-  return <mesh geometry={geometry} material={materials} scale={MM_TO_M} receiveShadow />;
+  return <mesh name="cell-conveyor" geometry={geometry} material={materials} scale={MM_TO_M} receiveShadow />;
 }
 
 function Furniture({ showChassis, chassisName }) {

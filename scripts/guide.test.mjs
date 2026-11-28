@@ -68,6 +68,21 @@ test('live connection and demo mode are described independently', () => {
   assert.match(offline.extra, /Demolar duraklatıldı/);
 });
 
+test('assistant uses the selected asset, perceived sample age and registered camera action', () => {
+  const context = {
+    assetId: 'kawasaki', cellId: 'monitoring',
+    feeds: { kawasaki: { status: 'stale', ageMs: 16000 }, ur10e: { status: 'live', ageMs: 50 } },
+  };
+  const status = answerGuide('What is the telemetry status?', { context, liveStatus: 'live' });
+  assert.match(status.intro, /Kawasaki.*Stale data.*16\.0 s/);
+  assert.equal(status.extra, 'MongoDB via SSE');
+  assert.equal(answerGuide('Show this robot', { context }).assetId, 'kawasaki');
+  assert.equal(answerGuide('Bunu göster', { context, language: 'tr' }).assetId, 'kawasaki');
+  const simulated = { ...context, assetId: 'demo-kawasaki' };
+  assert.match(answerGuide('What is the data source?', { context: simulated }).intro, /simulation/);
+  assert.equal(answerGuide('Show this robot', { context: { assetId: 'absent' } }).assetId, undefined);
+});
+
 test('visitor material and both recorded tours omit the manufacturer', () => {
   const clips = JSON.parse(readFileSync(new URL('../client/src/components/guide/narrationClips.json', import.meta.url), 'utf8'));
   const audioDir = new URL('../client/public/assets/audio/guide/', import.meta.url);

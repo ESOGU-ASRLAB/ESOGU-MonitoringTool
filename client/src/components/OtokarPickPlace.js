@@ -16,7 +16,7 @@ export default function OtokarPickPlace({ jointAngles, kawasakiAngles, railPosit
       <UR10eRobot jointAngles={jointAngles} toolRef={urToolRef} telemetryId="ur10e" />
     </group>
     <group name="live-kawasaki" position={[-2.301949, .17, -agvRailPosition]} rotation={[0, Math.PI / 2, 0]}>
-      <AGVBase />
+      <group name="live-kawasaki-agv"><AGVBase /></group>
       <group position={[.001, .263, .26]} rotation={[0, Math.PI, 0]}>
         <KawasakiRobot jointAngles={kawasakiAngles} toolRef={kawToolRef} telemetryId="kawasaki" />
       </group>

@@ -234,7 +234,11 @@
   .view-camera > .view-action > span { display: none; }
   .view-primary > .view-walk { width: auto; padding-inline: 5px; }
   .view-primary > .view-walk > span { display: inline; }
-  .twin-viewport .robot-info { left: var(--twin-gutter); }
+  .twin-viewport .robot-info {
+    left: var(--twin-gutter);
+    max-height: calc(100% - var(--twin-panel-top) - 58px - var(--twin-overlay-bottom));
+  }
+  .twin-sidebar.is-open ~ .twin-viewport .robot-info { display: none; }
   .twin-viewport .vr-roster {
     top: auto;
     bottom: var(--twin-overlay-bottom);
