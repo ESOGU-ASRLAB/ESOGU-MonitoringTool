@@ -2,6 +2,7 @@
 # sourcing" in the README. Display meshes live under
 # client/public/meshes/bus-inspection/.
 raw-cad/
+/artifacts/platform-first-phase/
 
 node_modules/
 .env

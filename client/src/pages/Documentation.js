@@ -2,6 +2,7 @@ import React from 'react';
 import './Documentation.css';
 import { OTOKAR_AXES } from '../components/otokarAxes';
 import { KAWASAKI_SPECS, UR10E_SPECS } from '../components/robotDetails';
+import { useLanguage } from '../LanguageContext';
 import { Anchor, Callout, DocSidebar, SpecTable } from './docKit';
 
 /*
@@ -37,9 +38,13 @@ function LabCard({ logo, name, full, href }) {
 }
 
 export default function Documentation() {
+  const { language } = useLanguage();
+  const tr = language === 'tr';
+  const monitoringTitle = tr ? 'Varlıklar ve telemetri' : 'Assets and telemetry';
+  const sections = [SECTIONS[0], { id: 'monitoring', title: monitoringTitle }, ...SECTIONS.slice(1)];
   return (
     <div className="doc-page">
-      <DocSidebar label="Technical guide" sections={SECTIONS} />
+      <DocSidebar label={tr ? 'Teknik kılavuz' : 'Technical guide'} sections={sections} />
 
       <article className="doc-content">
         <header className="doc-hero">
@@ -63,6 +68,17 @@ export default function Documentation() {
         <p>
           Project website: <a href="https://matisse-kdt.eu/" target="_blank" rel="noopener noreferrer">matisse-kdt.eu</a>
         </p>
+
+        <Anchor id="monitoring">{monitoringTitle}</Anchor>
+        <p>{tr
+          ? 'Robot izleme panelindeki Varlıklar sekmesinde ekipmanları hücreye veya türüne göre bulabilirsiniz. Bir varlığı seçerek bilgilerini, kamera açısını ve varsa teknik kılavuz bağlantısını açabilirsiniz.'
+          : 'Open Assets in Robot monitoring to find equipment by cell or type. Select an asset to see its details, focus the camera, or open the technical reference when available.'}</p>
+        <p>{tr
+          ? 'İzleme istasyonundaki UR10e ve Kawasaki, MongoDB kaynaklı eklem açılarını SSE üzerinden alır. Açılar derece, ray konumları metre cinsindedir. Canlı göstergesi için bağlantının açık ve kaynak örneğinin 10 saniyeden yeni olması gerekir. Bağlantı kesilirse veya veri eskirse son geçerli poz korunur. Diğer robotlar simülasyonla hareket eder.'
+          : 'The monitoring station’s UR10e and Kawasaki receive joint angles from MongoDB over SSE. Angles are in degrees and rail positions in metres. Live requires an open connection and a source sample less than 10 seconds old. The last valid pose persists if the connection drops or the sample ages. Other robots follow simulation.'}</p>
+        <p>{tr
+          ? 'Telemetri panelindeki kısa grafik, bu oturumda alınan eklem örneklerini gösterir. Kamera önizlemeleri 3B sahneden üretilir. Araçtaki kontroller yalnızca görüntüleyiciyi ve simülasyonu etkiler.'
+          : 'The telemetry chart shows recent joint samples received in this session. Camera previews are rendered from the 3D scene. The tool’s controls affect the viewer and simulations only.'}</p>
 
         <Anchor id="labs">ESOGU laboratories</Anchor>
         <div className="doc-labs">

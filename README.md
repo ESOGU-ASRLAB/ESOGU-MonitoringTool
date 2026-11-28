@@ -19,7 +19,7 @@
 
 </details>
 
-A browser-based **3D digital twin** for a two-robot workcell (a Universal Robots **UR10e** and a Kawasaki **RS005L** mounted on an AGV). It renders both robots from their real CAD/URDF mesh geometry, drives them either from **live telemetry stored in MongoDB Atlas** or from **manual on-screen controls**, and reproduces the original Gazebo simulation environment (safety fencing, cabinet, table, conveyor, AGV floor rail) around them.
+A browser-based **3D digital twin** for factory workcells, including a bus-body inspection cell and a monitoring station with a Universal Robots **UR10e** and a Kawasaki **RS005L** mounted on an AGV. The monitoring pair visualizes **physical telemetry stored in MongoDB Atlas**. Separate task controllers animate the demonstration cells using the existing CAD, URDF and Gazebo layouts.
 
 The project is a small monorepo with two independent Node projects:
 
@@ -28,6 +28,8 @@ The project is a small monorepo with two independent Node projects:
 | [`client/`](client) | React + Three.js single-page app — the 3D viewer and control UI |
 | [`api/`](api) | Express backend that streams the latest robot joint state from MongoDB to the client over Server-Sent Events |
 
+The [platform engineering report](docs/platform-engineering.md) documents the monitoring architecture, verification results, and current limits in English and Turkish.
+
 ---
 
 ## Features
@@ -35,9 +37,10 @@ The project is a small monorepo with two independent Node projects:
 - **Two fully-articulated robots**, built joint-by-joint from their actual STL meshes (not primitives):
   - **UR10e** — 6 rotational joints + a 7th linear rail axis (`UR10eMount`), plus a mounted 2-finger gripper.
   - **Kawasaki RS005L** — 6 rotational joints, mounted on an **OTA AGV mobile base** (`AGVBase`) that itself rides a 7th linear floor-rail axis, plus its SCHUNK EGP-50 gripper.
-- **Live mode** — an `EventSource` connection streams real joint angles from MongoDB Atlas every ~250 ms; a **Live / Connecting / Offline** indicator in the header shows the connection state at a glance.
-- **Manual mode** — every joint (6 per robot), each robot's 7th rail axis, and the gripper opening can be dragged by hand in the control panel; live updates are simply skipped while "Play demo animation" is on, so manual and live control never fight each other outside of that.
-- **Demo animation** — a scripted, collision-aware "scan" motion for both arms plus rail sliding, driven by direct Three.js ref mutation (not React state) so it stays smooth at 60 fps.
+- **Physical telemetry** — one `EventSource` receives the latest robot state from MongoDB Atlas. The header distinguishes connecting, live, stale, offline, and data unavailable. Live requires a valid source sample less than 10 seconds old and an open connection. The robot card shows each arm's own data status.
+- **Asset Explorer** — search or filter equipment by cell and category, open technical details, and frame a selected asset using the factory camera.
+- **Manual simulation** — joint and rail sliders control a local preview while the physical telemetry store continues receiving samples. Leaving the preview restores the latest physical pose.
+- **Task simulation** — scripted robot motion and rail travel update the Three.js scene, including pick and place, screwdriving, two-sided inspection, door assembly and bus-body inspection.
 - **Gazebo-accurate environment** — the floor fencing, cabinet, table, conveyor, chassis and AGV rail are the actual meshes from the original Gazebo world (`ifarlab.sdf`), positioned using the world's real coordinate frame and the robots' real spawn poses from the ROS 2 launch files, not guesswork.
 - **Manual camera controls** — an on-screen rotate/zoom button cluster (top-right of the viewport) that does the same thing as left-click-drag (orbit) and scroll (zoom), for anyone who doesn't want to use the mouse gestures.
 - **Bus-body inspection cell.** Two five-axis gantry robots on parallel runways inspect a bus body. The simulation shows the camera heads scanning the underbody and roof.
@@ -120,7 +123,7 @@ api/server.js  ──HTTP GET /api/telemetry/joint-states/stream (SSE)──▶ 
                                                                    robots at the new joint angles
 ```
 
-Each MongoDB document stores `ur10e` and `kawasaki` as **7-element arrays, in radians**: index 0 is the linear/prismatic "7th axis" (the UR10e's rail carriage position, or the AGV's position along its own floor rail), and indices 1–6 are the six arm joints in URDF order. `api/server.js` drops nothing — it converts the 6 rotational values to degrees for the arm, and passes the 7th value straight through in metres — and streams the result as a `joint_states` SSE event. The client's `EventSource` listener applies it directly to React state, which flows down into the Three.js joint groups.
+Each MongoDB robot array starts with a **linear rail position in metres**, followed by six **joint angles in radians**, in URDF order. The API validates the arrays and `ts`, converts the rotational values to degrees, and publishes `joint_states` events. The browser checks freshness per robot and applies the latest valid angles and rail positions to the monitoring station's Three.js joint groups.
 
 The PlantUML source behind the diagram above is [`docs/sequence-diagram.puml`](docs/sequence-diagram.puml) — edit it and re-render with any PlantUML renderer (e.g. the PlantUML VS Code extension, or [plantuml.com](https://www.plantuml.com/plantuml)) if the flow changes.
 
@@ -285,7 +288,7 @@ and rail data to the monitoring station's UR10e and Kawasaki.
 ## Using the app
 
 - **Navbar** — MATISSE logo (left) and Home (right); minimal by design.
-- **Live badge** (top-right of the secondary header) — green/blinking "Live" once real telemetry is flowing, gray "Connecting" while the SSE connection is establishing, red "Offline" if the backend can't be reached.
+- **Telemetry badge** — the header distinguishes fresh data, stale samples, an open stream without a sample, connecting and offline.
 - **Robot tabs** (top of the sidebar) — switch the control panel between UR10e and Kawasaki; each robot keeps its own joint/rail state independently.
 - **Joints** — one slider per rotational joint (±360°) plus a "Rail (7th axis)" slider in metres for that robot's linear axis. Sliders are disabled while demo animation is playing, and are overwritten by live data unless animation is on.
 - **Animation** — "Play demo animation" runs a safe, repeatable scan/inspect motion (ignores live/manual joint values while active); "Speed" scales how fast it runs.

@@ -1,5 +1,5 @@
 @startuml MonitoringTool-DataFlow
-title MATISSE IFARLAB-EDIH Monitoring Tool -- Live Telemetry & Manual Control Flow
+title MATISSE IFARLAB-EDIH Monitoring Tool — Physical Telemetry and Local Preview
 
 actor User
 participant "Browser\n(client, React + Three.js)" as Browser
@@ -20,26 +20,24 @@ deactivate Mongo
 loop until the browser tab closes the connection
   API -> Mongo : findOne({_id: "latest"})\n(fallback: sort by ts desc)
   activate Mongo
-  Mongo --> API : { ts, ur10e[7 rad], kawasaki[7 rad] }
+  Mongo --> API : source ts and robot arrays\nrail metres, six joint radians
   deactivate Mongo
-  API -> API : toArmDegrees() -- indices 1-6, rad -> deg\ntoRailPosition() -- index 0, metres passthrough
+  API -> API : Validate ts and axes, then convert radians to degrees\nCache monotonically ordered valid state
   API --> Browser : event: joint_states\n{ ur10e[6], ur10eRail, kawasaki[6], agvRail, timestamp }
-  Browser -> Browser : setJointAngles / setKawasakiAngles\nsetRailPosition / setAgvRailPosition
-  Browser -> Browser : Three.js re-renders both robots\nat the new joint pose
+  Browser -> Browser : Validate and store source time per arm\nCompute freshness and receive cadence
+  Browser -> Browser : Update physical cards and\nrender the monitoring station's latest pose
 end
 
-== Manual control (any time) ==
-User -> Browser : drag a joint / rail / gripper slider
-Browser -> Browser : setState directly (no network call)
-Browser -> Browser : Three.js re-renders immediately
+== Manual simulation ==
+User -> Browser : open Controls and drag a joint or rail slider
+Browser -> Browser : Update the local preview state only
 note right of Browser
-  Incoming live "joint_states" events are ignored
-  while "Play demo animation" is on, so live and
-  manual control never fight outside of that case.
+  Physical samples continue to update their own store.
+  Leaving Controls restores the latest physical pose.
 end note
 
-== Demo animation (optional) ==
-Browser -> Browser : RailAnimator + per-robot useFrame hooks\nmutate Three.js refs directly every frame\n(bypasses React state for smooth 60fps motion)
+== Demonstration cells ==
+Browser -> Browser : Local scenario controllers animate\nthe other workcells and inspection gantries
 
 deactivate API
 @enduml
