@@ -28,7 +28,7 @@ The project is a small monorepo with two independent Node projects:
 | [`client/`](client) | React + Three.js single-page app — the 3D viewer and control UI |
 | [`api/`](api) | Express backend that streams the latest robot joint state from MongoDB to the client over Server-Sent Events |
 
-The [platform engineering report](docs/platform-engineering.md) documents the monitoring architecture, verification results, and current limits in English and Turkish.
+The [platform engineering report](docs/platform-engineering.md) and [Phase 2 spatial engineering and performance report](docs/platform-phase-2.md) document the monitoring architecture, spatial engineering tools, verification results, and current limits in English and Turkish.
 
 ---
 
@@ -38,7 +38,12 @@ The [platform engineering report](docs/platform-engineering.md) documents the mo
   - **UR10e** — 6 rotational joints + a 7th linear rail axis (`UR10eMount`), plus a mounted 2-finger gripper.
   - **Kawasaki RS005L** — 6 rotational joints, mounted on an **OTA AGV mobile base** (`AGVBase`) that itself rides a 7th linear floor-rail axis, plus its SCHUNK EGP-50 gripper.
 - **Physical telemetry** — one `EventSource` receives the latest robot state from MongoDB Atlas. The header distinguishes connecting, live, stale, offline, and data unavailable. Live requires a valid source sample less than 10 seconds old and an open connection. The robot card shows each arm's own data status.
-- **Asset Explorer** — search or filter equipment by cell and category, open technical details, and frame a selected asset using the factory camera.
+- **Asset Explorer** — search or filter equipment by cell and category, open technical details, launch engineering inspection, and frame a selected asset using the factory camera.
+- **Progressive factory loading** — renders the shell, floor and live monitoring station for early interaction while loading the remaining demonstration cells, inspection cell and hall scenery under independent background boundaries.
+- **Interactive factory map (minimap)** — displays all six workcells, 24 registered assets, the walkway, viewing heading, guided-tour destination and optional anonymous visitor markers, synchronized with Asset Explorer and 3D scene selection.
+- **Spatial engineering workspace** — session-local world-space distance measurement (`m` / `mm`, Euclidean, horizontal and vertical), asset and workcell isolation, visibility filters (scenery, workers, supporting equipment), X-Ray with opacity slider, wireframe, reversible X/Y/Z section planes (preserving existing roller-shutter clipping), world/asset coordinate frames, and near-range occlusion-checked spatial information layers.
+- **Orthographic camera presets, quality profiles and diagnostics** — Isometric and orthographic top/front/side views with zoom, Walk start reset (1.75 m eye height), persisted rendering quality presets (`Performance`, `Balanced`, `High`, `Ultra`, `VR optimized`), and an optional performance diagnostics panel reporting FPS, frame times, draw calls, triangles, canvas size, resolved assets and startup marks.
+- **Context-aware bilingual Digital Twin Assistant** — resolves English and Turkish queries and explicit visual actions (map, engineering workspace, workcell focus, top view, asset isolation, restore factory view, telemetry status explanations) strictly against registered targets.
 - **Manual simulation** — joint and rail sliders control a local preview while the physical telemetry store continues receiving samples. Leaving the preview restores the latest physical pose.
 - **Task simulation** — scripted robot motion and rail travel update the Three.js scene, including pick and place, screwdriving, two-sided inspection, door assembly and bus-body inspection.
 - **Gazebo-accurate environment** — the floor fencing, cabinet, table, conveyor, chassis and AGV rail are the actual meshes from the original Gazebo world (`ifarlab.sdf`), positioned using the world's real coordinate frame and the robots' real spawn poses from the ROS 2 launch files, not guesswork.
