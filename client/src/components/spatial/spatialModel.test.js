@@ -118,3 +118,84 @@ test('quality defaults to balanced and restores only a known stored preset', () 
   expect(QUALITY_PRESETS.vr.shadows).toBe(1024);
   expect(QUALITY_PRESETS.ultra.dpr[1]).toBeGreaterThan(QUALITY_PRESETS.high.dpr[1]);
 });
+
+test('section plane preserves existing garage-door clipping and progressive clipping mounts', () => {
+  const scene = new THREE.Scene(), cell = new THREE.Group();
+  const doorClip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 3.63);
+  const existingCellClip = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1);
+  const doorMaterial = new THREE.MeshStandardMaterial({ clippingPlanes: [doorClip] });
+  const cellMaterial = new THREE.MeshStandardMaterial({ clippingPlanes: [existingCellClip] });
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(), doorMaterial);
+  const unit = new THREE.Mesh(new THREE.BoxGeometry(), cellMaterial);
+  cell.add(unit);
+  scene.add(cell, door);
+  const renderer = { localClippingEnabled: true };
+  const restore = applyEngineering({
+    scene, renderer, cells: new Map([['cell', [cell]]]), assets: new Map([['unit', unit]]),
+    settings: { ...DEFAULT_ENGINEERING, section: { enabled: true, axis: 'y', position: 2.35, reverse: false } },
+  });
+  expect(renderer.localClippingEnabled).toBe(true);
+  expect(door.material).toBe(doorMaterial);
+  expect(door.material.clippingPlanes).toEqual([doorClip]);
+  expect(unit.material.clippingPlanes).toHaveLength(2);
+  expect(unit.material.clippingPlanes[0]).toBe(existingCellClip);
+  restore();
+  expect(renderer.localClippingEnabled).toBe(true);
+  expect(unit.material).toBe(cellMaterial);
+  expect(unit.material.clippingPlanes).toEqual([existingCellClip]);
+
+  // Simulate GarageDoors mounting while a section plane is already active.
+  const lateScene = new THREE.Scene(), lateCell = new THREE.Group();
+  const lateUnit = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  lateCell.add(lateUnit);
+  lateScene.add(lateCell);
+  const lateRenderer = { localClippingEnabled: false };
+  const restoreLate = applyEngineering({
+    scene: lateScene, renderer: lateRenderer, cells: new Map([['cell', [lateCell]]]), assets: new Map([['unit', lateUnit]]),
+    settings: { ...DEFAULT_ENGINEERING, section: { enabled: true, axis: 'x', position: 0, reverse: false } },
+  });
+  expect(lateRenderer.localClippingEnabled).toBe(true);
+  const progressiveDoor = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial({ clippingPlanes: [doorClip] }));
+  lateScene.add(progressiveDoor);
+  restoreLate();
+  expect(lateRenderer.localClippingEnabled).toBe(true);
+});
+
+test('orthographic projection and visibility toggles hide shell, scenery, workers and supports while preserving floor and helpers', () => {
+  const scene = new THREE.Scene();
+  const makeNamed = (name) => {
+    const group = new THREE.Group();
+    group.name = name;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    group.add(mesh);
+    scene.add(group);
+    return mesh;
+  };
+  const shell = makeNamed('factory-shell');
+  const decor = makeNamed('engineering-decoration');
+  const workers = makeNamed('engineering-workers');
+  const helpers = makeNamed('spatial-helpers');
+  const cell = new THREE.Group();
+  const robot = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const conveyor = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.MeshStandardMaterial());
+  floor.name = 'hall-floor';
+  cell.add(robot, conveyor);
+  scene.add(cell, floor);
+
+  const restore = applyEngineering({
+    scene, renderer: { localClippingEnabled: false }, projection: 'top',
+    cells: new Map([['monitoring', [cell]]]), assets: new Map([['ur10e', robot], ['monitoring-conveyor', conveyor]]),
+    supportingIds: ['monitoring-conveyor'],
+    settings: { ...DEFAULT_ENGINEERING, workers: false, supporting: false },
+  });
+  expect(shell.layers.mask).toBe(0);
+  expect(decor.layers.mask).toBe(0);
+  expect(workers.layers.mask).toBe(0);
+  expect(conveyor.layers.mask).toBe(0);
+  expect(robot.layers.mask).toBe(1);
+  expect(floor.layers.mask).toBe(1);
+  expect(helpers.layers.mask).toBe(1);
+  restore();
+  expect([shell, decor, workers, conveyor, robot, floor, helpers].every((mesh) => mesh.layers.mask === 1)).toBe(true);
+});

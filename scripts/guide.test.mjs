@@ -90,6 +90,13 @@ test('engineering assistant emits only known visual actions with registered targ
   assert.deepEqual(answerGuide('Show the selected workcell from above', { context }).action, { id: 'cell-top', target: 'monitoring' });
   assert.deepEqual(answerGuide('Focus on the bus inspection area', { context }).action, { id: 'focus-cell', target: 'bus-inspection' });
   assert.deepEqual(answerGuide('Isolate the selected asset', { context }).action, { id: 'isolate', target: 'ur10e' });
+  assert.deepEqual(answerGuide('Seçili varlığı izole et', { context, language: 'tr' }).action, { id: 'isolate', target: 'ur10e' });
+  assert.deepEqual(answerGuide('Seçili hücreyi üstten göster', { context, language: 'tr' }).action, { id: 'cell-top', target: 'monitoring' });
+  assert.deepEqual(answerGuide('Otobüs kontrol hücresine odaklan', { context, language: 'tr' }).action, { id: 'focus-cell', target: 'bus-inspection' });
+  assert.deepEqual(answerGuide('Fabrika görünümünü geri yükle', { context, language: 'tr' }).action, { id: 'restore', target: null });
+  assert.deepEqual(answerGuide('Restore the factory view', { context }).action, { id: 'restore', target: null });
+  assert.match(answerGuide('What is the meaning of telemetry status?', { context }).intro, /10 seconds/);
+  assert.match(answerGuide('Telemetri durumu ne anlama geliyor?', { context, language: 'tr' }).intro, /10 saniye/);
   assert.equal(answerGuide('Isolate the selected asset', { context: { spatial: true } }).action, undefined);
   assert.equal(answerGuide('Send a physical motion command', { context }).action, undefined);
 });

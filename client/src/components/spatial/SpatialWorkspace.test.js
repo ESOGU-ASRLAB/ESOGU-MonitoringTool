@@ -55,3 +55,90 @@ test('map and engineering share selection, confirmation and restoration', () => 
     global.IS_REACT_ACT_ENVIRONMENT = previous;
   }
 });
+
+test('measurement unit conversion, undo, clear, layers, diagnostics and Turkish localization work in workspace UI', () => {
+  const previous = global.IS_REACT_ACT_ENVIRONMENT;
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const element = document.createElement('div');
+  const root = createRoot(element);
+  const store = createSpatialStore();
+  store.publish({
+    activeAssets: 24,
+    diagnostics: {
+      fps: 58.4, mean: 17.1, p50: 16.6, p95: 19.2, p99: 21.5,
+      calls: 420, triangles: 812000, geometries: 120, textures: 44,
+      resolution: [960, 600], rates: [4.2, null], marks: [['first-interactive-factory', 4250]],
+    },
+    labels: [
+      { id: 'ur10e', cell: false, status: 'live', x: 40, y: 50 },
+      { id: 'monitoring', cell: true, status: 'offline', x: 60, y: 30 },
+    ],
+  });
+
+  function Host() {
+    const [mode, setMode] = useState('engineering');
+    const [language, setLanguage] = useState('en');
+    const [settings, setSettings] = useState({ ...DEFAULT_ENGINEERING, measuring: true });
+    const [layers, setLayers] = useState({ ...DEFAULT_LAYERS, assets: true, cells: true, telemetry: true, source: true });
+    const [points, setPoints] = useState([[0, 0, 0], [3, 4, 0]]);
+    const [unit, setUnit] = useState('m');
+    const [quality, setQuality] = useState('balanced');
+    return <>
+      <button onClick={() => setMode('diagnostics')}>Open diagnostics</button>
+      <button onClick={() => setLanguage('tr')}>Switch TR</button>
+      <SpatialWorkspace store={store} mode={mode} language={language} layers={layers}
+        updateLayers={(change) => setLayers((old) => ({ ...old, ...change }))}
+        settings={settings} update={(change) => setSettings((old) => ({ ...old, ...change }))}
+        selectedId="ur10e" cellId="monitoring" selectAsset={() => {}} selectCell={() => {}}
+        focusAsset={() => {}} focusCell={() => {}} points={points} setPoints={setPoints}
+        unit={unit} setUnit={setUnit} quality={quality} setQuality={setQuality}
+        close={() => setMode('')} resetView={() => {}} />
+    </>;
+  }
+
+  const click = (node) => act(() => node.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  const button = (label) => [...element.querySelectorAll('button')].find((node) => node.textContent === label);
+  const changeValue = (node, value) => act(() => {
+    const proto = node.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(node, value);
+    node.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  try {
+    act(() => root.render(<Host />));
+    const readout = element.querySelector('[aria-label="Measurement result"]');
+    expect(readout.textContent).toContain('5.000 m');
+    expect(readout.textContent).toContain('3.000 m');
+    expect(readout.textContent).toContain('4.000 m');
+
+    changeValue(element.querySelector('.spatial-measurement select'), 'mm');
+    expect(readout.textContent).toContain('5000.0 mm');
+
+    expect(element.querySelectorAll('.spatial-scene-label')).toHaveLength(2);
+    expect(element.querySelector('.spatial-labels').textContent).toContain('UR10e');
+    expect(element.querySelector('.spatial-labels').textContent).toContain('MongoDB · SSE');
+
+    click(button('Wireframe'));
+    expect(button('Wireframe').getAttribute('aria-pressed')).toBe('true');
+    click(button('Coordinate frames'));
+    expect(button('Coordinate frames').getAttribute('aria-pressed')).toBe('true');
+
+    click(button('Undo'));
+    expect(element.querySelector('[aria-label="Measurement result"]')).toBeNull();
+    click(button('Exit measure'));
+    expect(button('Measure').getAttribute('aria-pressed')).toBe('false');
+
+    click(button('Open diagnostics'));
+    expect(element.querySelector('.spatial-diagnostics').textContent).toContain('58.4');
+    expect(element.querySelector('.spatial-diagnostics').textContent).toContain('960 × 600');
+    expect(element.querySelector('.spatial-diagnostics').textContent).toContain('first-interactive-factory');
+
+    click(button('Switch TR'));
+    expect(element.querySelector('.spatial-diagnostics h2').textContent).toBe('Performans tanılaması');
+    changeValue(element.querySelector('.spatial-diagnostics select'), 'performance');
+    expect(element.querySelector('.spatial-diagnostics select').value).toBe('performance');
+  } finally {
+    act(() => root.unmount());
+    global.IS_REACT_ACT_ENVIRONMENT = previous;
+  }
+});

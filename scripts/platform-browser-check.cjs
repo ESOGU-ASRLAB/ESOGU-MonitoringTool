@@ -45,6 +45,8 @@ const spatial = process.argv.includes('spatial');
         if (!state) return;
         const elapsed = state.clock.elapsedTime;
         state.setFrameloop('never');
+        state.clock.autoStart = false;
+        state.clock.stop();
         state.clock.elapsedTime = elapsed;
         state.set({ setFrameloop: () => {} });
         clearInterval(freeze);
@@ -58,7 +60,7 @@ const spatial = process.argv.includes('spatial');
         && scene.getObjectByName('hall-floor') && scene.getObjectByName('factory-sign-asrlab');
     }, null, { polling: 200 });
     // Advance the actual scene deterministically without submitting intermediate frames.
-    const step = (render = false) => page.evaluate(render => {
+    const step = (render = false, count) => page.evaluate(({ render, count }) => {
       const { state, composer } = window.__platform();
       const info = state.gl.info;
       const auto = info.autoReset, draw = state.gl.render, post = composer?.render;
@@ -67,7 +69,8 @@ const spatial = process.argv.includes('spatial');
       info.autoReset = false;
       info.reset();
       const t0 = performance.now();
-      for (let i = 0; i < (render ? 1 : 35); i++) state.advance(state.clock.elapsedTime + .06, false);
+      const frames = count ?? (render ? 1 : 35);
+      for (let i = 0; i < frames; i++) state.advance(state.clock.elapsedTime + .06, false);
       if (render) state.gl.getContext().finish();
       const submissionMs = performance.now() - t0;
       info.autoReset = auto; state.gl.render = draw; if (composer) composer.render = post;
@@ -75,11 +78,11 @@ const spatial = process.argv.includes('spatial');
       return { eye: state.camera.position.toArray(), calls: info.render.calls, triangles: info.render.triangles,
         geometries: info.memory.geometries, textures: info.memory.textures, submissionMs,
         transferBytes: assets.reduce((sum, entry) => sum + entry.transferSize, 0), readyMs: performance.now() };
-    }, render);
+    }, { render, count });
     await step(true);
     await page.locator('.scene-loading').waitFor({ state: 'hidden' });
     const opening = await step(true);
-    console.log(JSON.stringify({ label: baseline ? 'baseline' : mobile ? 'mobile' : 'updated', ...opening }));
+    console.log(JSON.stringify({ label: baseline ? 'baseline' : mobile ? 'mobile' : xr ? 'xr' : 'updated', ...opening }));
     const folder = path.resolve(__dirname, spatial ? '../artifacts/platform-phase-2' : '../artifacts/platform-first-phase');
     fs.mkdirSync(folder, { recursive: true });
     if (!xr) await page.screenshot({ path: path.join(folder, baseline ? 'baseline.png' : mobile ? 'mobile.png' : 'desktop.png'), timeout: 120000 });
@@ -87,23 +90,108 @@ const spatial = process.argv.includes('spatial');
     const btn = name => page.getByRole('button', { name, exact: true });
     assert.equal(await btn('Walk').getAttribute('aria-pressed'), 'true');
     assert(Math.abs(opening.eye[1] - 1.75) < .01);
-    await btn('Camera controls').click();
     if (xr) {
+      const beforeVR = await page.evaluate(() => {
+        let count = 0;
+        window.__platform().state.scene.traverse(() => { count++; });
+        return count;
+      });
+      if (spatial) {
+        // Activate orthographic view + engineering modes before entering XR to prove clean teardown.
+        await btn('Camera controls').click();
+        await btn('Orthographic top').click();
+        await page.waitForFunction(() => window.__platform().state.camera.isOrthographicCamera === true);
+        await btn('Engineering view').click();
+        const eng = page.locator('.spatial-engineering');
+        await eng.waitFor();
+        await eng.getByRole('button', { name: 'X-Ray', exact: true }).click();
+        await eng.getByRole('checkbox', { name: 'Enable section plane' }).check();
+        await step();
+      }
+      await btn('Camera controls').click();
+      await btn('Enter VR').waitFor();
       await btn('Enter VR').click();
+      await page.getByRole('textbox', { name: 'Your name in VR' }).fill('QA-Emulator');
       await page.locator('.visitor-name-join').click();
       await page.waitForFunction(() => window.__platform().state.gl.xr.isPresenting, null, { polling: 250 });
+      await page.waitForTimeout(500);
       assert.deepEqual(errors, []);
       if (spatial) {
-        const xrState = await page.evaluate(() => {
+        const xrState = await page.evaluate((beforeCount) => {
           const { state, composer } = window.__platform();
-          return { presenting: state.gl.xr.isPresenting, postProcessing: Boolean(composer), shadowResolution: state.scene.getObjectByName('factory-shadow-key').shadow.mapSize.x };
+          const scene = state.scene;
+          let xray = 0, clipped = 0, totalObjects = 0;
+          scene.traverse(() => { totalObjects++; });
+          scene.getObjectByName('inspection-bus-body')?.traverse(object => {
+            if (!object.isMesh || !object.material) return;
+            if (object.material.transparent && object.material.opacity < 0.4) xray++;
+            if (object.material.clippingPlanes?.length) clipped++;
+          });
+          const xrCam = state.gl.xr.getCamera();
+          const vrGuideControls = scene.getObjectByName('vr-guide-controls');
+          let audioListeners = 0, trainingPillarFound = false;
+          scene.traverse(obj => {
+            if (obj.type === 'AudioListener') audioListeners++;
+            if (obj.position && Math.abs(obj.position.x - 8.6) < 0.05 && Math.abs(obj.position.z - 12.95) < 0.05) trainingPillarFound = true;
+          });
+          state.camera.traverse?.(obj => { if (obj.type === 'AudioListener') audioListeners++; });
+          return {
+            validationType: 'WebXR emulator (Meta Quest 3 IWER via ?vremu=1) — not physical headset hardware',
+            presenting: state.gl.xr.isPresenting,
+            desktopProjectionReleased: !state.camera.isOrthographicCamera,
+            spatialPanelsClosed: document.querySelectorAll('.spatial-panel').length === 0,
+            xrayRestored: xray === 0,
+            sectionRestored: clipped === 0,
+            postProcessing: Boolean(composer),
+            shadowResolution: scene.getObjectByName('factory-shadow-key')?.shadow?.mapSize?.x ?? null,
+            xrCameraPresent: Boolean(xrCam),
+            xrOriginPresent: Boolean(state.camera.parent),
+            xrOriginPosition: state.camera.parent ? state.camera.parent.position.toArray() : null,
+            vrGuideControlsMounted: Boolean(vrGuideControls),
+            trainingStationsMounted: trainingPillarFound,
+            liteSceneryActive: totalObjects < beforeCount,
+            sceneObjectsBeforeVR: beforeCount,
+            sceneObjectsInVR: totalObjects,
+            audioListenerActive: audioListeners > 0,
+            visitorNameSaved: window.localStorage.getItem('matisse-vr-name'),
+          };
+        }, beforeVR);
+        assert(xrState.presenting, 'XR session must be presenting');
+        assert(!xrState.postProcessing, 'Postprocessing must be off in XR');
+        assert(xrState.desktopProjectionReleased, 'Orthographic camera must be released before/on XR');
+        assert(xrState.spatialPanelsClosed, 'Spatial panels must close in XR');
+        assert(xrState.xrayRestored && xrState.sectionRestored, 'Engineering material overrides must be restored in XR');
+        assert.equal(xrState.shadowResolution, 1024, 'Headset shadow resolution must be 1024');
+        assert(xrState.vrGuideControlsMounted, 'VRGuide controls must mount in XR');
+        assert(xrState.trainingStationsMounted, 'TrainingStations (EmergencyStop pillar) must mount in XR');
+        assert(xrState.liteSceneryActive, 'VR lite scenery should reduce scene objects in XR');
+        assert(xrState.audioListenerActive, 'VRSoundscape AudioListener must mount in XR');
+        // Test clean XR exit via session.end().
+        await page.evaluate(async () => {
+          const { state } = window.__platform();
+          await state.gl.xr.getSession()?.end();
         });
-        assert(xrState.presenting && !xrState.postProcessing);
-        fs.writeFileSync(path.join(folder, 'webxr.json'), JSON.stringify(xrState, null, 2));
+        await page.waitForFunction(() => !window.__platform().state.gl.xr.isPresenting, null, { polling: 200 });
+        await page.waitForTimeout(300);
+        await step(false, 5);
+        const afterExit = await page.evaluate(() => {
+          const { state, composer } = window.__platform();
+          return {
+            presenting: state.gl.xr.isPresenting,
+            perspectiveCamera: Boolean(state.camera.isPerspectiveCamera),
+            postProcessingRestored: Boolean(composer),
+            walkButtonVisible: Boolean(document.querySelector('.view-walk')),
+            vrGuideUnmounted: !state.scene.getObjectByName('vr-guide-controls'),
+          };
+        });
+        assert(!afterExit.presenting && afterExit.perspectiveCamera && afterExit.postProcessingRestored && afterExit.walkButtonVisible && afterExit.vrGuideUnmounted);
+        assert.deepEqual(errors, []);
+        fs.writeFileSync(path.join(folder, 'webxr.json'), JSON.stringify({ ...xrState, afterExit, consoleErrors: errors }, null, 2));
       }
-      console.log('XR emulation entry verified');
+      console.log('XR emulation entry, isolation/restoration, headset profile, VR subsystems, and clean exit verified');
       return;
     }
+    await btn('Camera controls').click();
     await page.getByRole('group', { name: 'Viewing angles' }).getByRole('button', { name: 'Overview', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.view-walk')?.getAttribute('aria-pressed') === 'false');
     const overview = await step();
@@ -145,13 +233,31 @@ const spatial = process.argv.includes('spatial');
     await btn('Factory map').click();
     const map = page.locator('.spatial-map');
     await map.waitFor();
+    await page.waitForFunction(() => Boolean(window.__platform().state.scene.getObjectByName('spatial-helpers')));
     await step();
     await map.locator('.map-cell').first().waitFor();
     assert.equal(await map.locator('.map-cell').count(), 6);
     assert.equal(await map.locator('.map-asset').count(), 24);
     assert.equal(await map.getByRole('button', { name: 'UR10e', exact: true }).getAttribute('aria-pressed'), 'true');
+    // Verify all 24 minimap assets are inside the floor plan and R1/R2 lie inside the bus inspection footprint.
+    const mapCheck = await page.evaluate(() => {
+      const svg = document.querySelector('.spatial-map svg');
+      const busGroup = [...svg.querySelectorAll('g[role="button"]')].find(g => /bus inspection/i.test(g.getAttribute('aria-label') || ''));
+      const parseTranslate = el => {
+        const m = (el.getAttribute('transform') || '').match(/translate\(([^ ]+) ([^)]+)\)/);
+        return m ? [Number(m[1]), Number(m[2])] : null;
+      };
+      const busPos = parseTranslate(busGroup);
+      const busRect = busGroup.querySelector('rect');
+      const busBox = { x0: busPos[0], y0: busPos[1], x1: busPos[0] + Number(busRect.getAttribute('width')), y1: busPos[1] + Number(busRect.getAttribute('height')) };
+      const r1 = parseTranslate(svg.querySelector('g[aria-label="Gantry R1"]'));
+      const r2 = parseTranslate(svg.querySelector('g[aria-label="Gantry R2"]'));
+      const inside = (pt, box) => pt && pt[0] >= box.x0 - 2 && pt[0] <= box.x1 + 2 && pt[1] >= box.y0 - 2 && pt[1] <= box.y1 + 2;
+      return { busBox, r1, r2, r1Inside: inside(r1, busBox), r2Inside: inside(r2, busBox) };
+    });
+    assert(mapCheck.r1Inside && mapCheck.r2Inside, 'R1 and R2 minimap pins must lie inside bus inspection cell: ' + JSON.stringify(mapCheck));
     await step(true);
-    await page.screenshot({ path: path.join(folder, mobile ? 'mobile-map.png' : 'minimap.png') });
+    await page.screenshot({ path: path.join(folder, mobile ? 'mobile-map.png' : 'minimap.png'), timeout: 120000 });
     await map.getByRole('button', { name: /bus inspection/i }).last().click();
     await map.getByRole('button', { name: 'Focus camera', exact: true }).click();
     await step();
@@ -163,84 +269,244 @@ const spatial = process.argv.includes('spatial');
     await page.waitForFunction(() => window.__platform().state.camera.isOrthographicCamera === true);
     await step();
     assert(await page.evaluate(() => window.__platform().state.scene.getObjectByName('factory-shell').children[0].children.some(() => true)));
+    if (!mobile) {
+      // Verify front, side, isometric presets and orthographic zoom.
+      for (const preset of ['Orthographic front', 'Orthographic side', 'Isometric', 'Orthographic top']) {
+        await btn('Camera controls').click();
+        await btn(preset).click();
+        await step();
+        assert.equal(await page.evaluate(() => window.__platform().state.camera.isOrthographicCamera), true);
+      }
+      await btn('Camera controls').click();
+      const zoomBefore = await page.evaluate(() => window.__platform().state.camera.zoom);
+      await btn('Zoom in').click();
+      const zoomAfter = await page.evaluate(() => window.__platform().state.camera.zoom);
+      assert(zoomAfter > zoomBefore, `Orthographic zoom should increase: ${zoomBefore} -> ${zoomAfter}`);
+      await btn('Zoom out').click();
+      await page.keyboard.press('Escape');
+    }
     await btn('Engineering view').click();
     const engineering = page.locator('.spatial-engineering');
     await engineering.waitFor();
     await engineering.getByRole('button', { name: 'Measure', exact: true }).click();
     await step();
     const canvas = await page.locator('.twin-render-surface canvas').boundingBox();
-    const x = mobile ? 350 : 600;
-    await page.mouse.click(canvas.x + x, canvas.y + canvas.height * .55);
-    await page.mouse.click(canvas.x + x + 22, canvas.y + canvas.height * .62);
+    const engBox = await engineering.boundingBox();
+    const dockBox = await page.locator('.view-controls').boundingBox();
+    let p1, p2;
+    if (mobile && engBox && dockBox && dockBox.y - (engBox.y + engBox.height) > 80) {
+      p1 = [canvas.x + 170, engBox.y + engBox.height + 30];
+      p2 = [canvas.x + 235, engBox.y + engBox.height + 60];
+    } else if (mobile && engBox) {
+      const rx = Math.min(canvas.x + canvas.width - 14, engBox.x + engBox.width + 16);
+      p1 = [rx, canvas.y + canvas.height * .55];
+      p2 = [rx + 6, canvas.y + canvas.height * .62];
+    } else {
+      p1 = [canvas.x + 600, canvas.y + canvas.height * .55];
+      p2 = [canvas.x + 626, canvas.y + canvas.height * .62];
+    }
+    await page.mouse.click(p1[0], p1[1]);
+    await page.mouse.click(p2[0], p2[1]);
     const result = engineering.getByLabel('Measurement result');
     await result.waitFor({ timeout: 12000 });
-    assert.match(await result.textContent(), /Horizontal.*Vertical/);
+    const readoutText = await result.textContent();
+    assert.match(readoutText, /Horizontal.*Vertical/);
+    // Ensure measurement hit the real model / floor (Y < 5 m), NOT hidden warehouse roof (> 7 m).
+    const yValues = [...readoutText.matchAll(/[AB]\s*·\s*X\s*\/\s*Y\s*\/\s*Z\s*[-\d.]+\s*\/\s*([-\d.]+)\s*\//g)].map(m => Number(m[1]));
+    assert(yValues.length === 2 && yValues.every(y => y < 5.0), 'Measured Y must be on visible floor/workcell, not hidden roof: ' + readoutText);
     await step(true);
-    await page.screenshot({ path: path.join(folder, mobile ? 'mobile-measurement.png' : 'measurement.png') });
+    await page.screenshot({ path: path.join(folder, mobile ? 'mobile-measurement.png' : 'measurement.png'), timeout: 120000 });
+    // Test unit switch m -> mm -> m and Undo/Clear.
+    await engineering.locator('.spatial-measurement select').selectOption('mm');
+    assert.match(await result.textContent(), /mm/);
+    await engineering.locator('.spatial-measurement select').selectOption('m');
     await engineering.getByRole('button', { name: 'Clear all', exact: false }).click();
     await engineering.getByRole('button', { name: 'Exit measure', exact: true }).click();
     if (mobile) {
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+      // Check responsive panel bounds and no overlap with bottom dock, plus touch drag & TR language toggle.
+      const layout = await page.evaluate(() => {
+        const panel = document.querySelector('.spatial-panel')?.getBoundingClientRect();
+        const dock = document.querySelector('.view-controls')?.getBoundingClientRect();
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          panelWithinWidth: panel ? (panel.left >= 0 && panel.right <= window.innerWidth + 0.5) : true,
+          panelAboveDock: panel && dock ? panel.bottom <= dock.top + 1 : true,
+        };
+      });
+      assert.equal(layout.scrollWidth, 390, JSON.stringify(layout));
+      assert(layout.panelWithinWidth && layout.panelAboveDock, JSON.stringify(layout));
+      await engineering.getByRole('button', { name: 'Close engineering' }).click();
+      // Test Turkish switching on mobile.
+      await btn('Türkçe').click();
+      await page.getByRole('button', { name: 'Fabrika haritası', exact: true }).waitFor();
+      await btn('English').click();
+      await page.getByRole('button', { name: 'Factory map', exact: true }).waitFor();
+      // Test touch drag on canvas in Walk mode.
+      await btn('Walk').click();
+      await step();
+      const yawBefore = await page.evaluate(() => window.__platform().state.camera.rotation.y);
+      await page.mouse.move(canvas.x + 200, canvas.y + 300);
+      await page.mouse.down();
+      await page.mouse.move(canvas.x + 260, canvas.y + 300, { steps: 4 });
+      await page.mouse.up();
+      const yawAfter = await page.evaluate(() => window.__platform().state.camera.rotation.y);
+      assert.notEqual(yawBefore, yawAfter, 'Viewport drag should rotate Walk view on mobile');
       assert.deepEqual(errors, []);
-      console.log('Mobile minimap, workcell focus and spatial measurement passed');
+      console.log('Mobile minimap, workcell focus, spatial measurement, layout, touch and i18n passed');
       return;
     }
     await btn('Camera controls').click();
     await btn('Focus selected workcell').click();
     await step();
     const originalClipping = await page.evaluate(() => window.__platform().state.gl.localClippingEnabled);
+    assert.equal(originalClipping, true, 'GarageDoors localClippingEnabled must be active before section test');
     await engineering.getByRole('button', { name: 'Isolate workcell' }).click();
     await step();
+    const isolatedState = await page.evaluate(() => {
+      const { scene } = window.__platform().state;
+      let monVisible = 0, busVisible = 0;
+      scene.getObjectByName('cell-monitoring')?.traverse(o => { if (o.isMesh && o.layers.mask) monVisible++; });
+      scene.getObjectByName('inspection-bus-body')?.traverse(o => { if (o.isMesh && o.layers.mask) busVisible++; });
+      return { monVisible, busVisible };
+    });
+    assert(isolatedState.monVisible === 0 && isolatedState.busVisible > 0, JSON.stringify(isolatedState));
+    await step(true);
+    await page.screenshot({ path: path.join(folder, 'isolation.png'), timeout: 120000 });
+
     await engineering.getByRole('button', { name: 'X-Ray', exact: true }).click();
     await step();
     const cadStyle = () => page.evaluate(() => {
       const { scene, gl } = window.__platform().state;
-      let visibleMaterials = 0, xray = 0, clipped = 0;
+      let visibleMaterials = 0, xray = 0, wireframe = 0, clipped = 0;
       scene.getObjectByName('inspection-bus-body').traverse(object => {
         if (!object.isMesh || !object.layers.mask || !object.material) return;
         visibleMaterials++;
         if (object.material.transparent && object.material.opacity < 0.4) xray++;
+        if (object.material.wireframe) wireframe++;
         if (object.material.clippingPlanes?.length) clipped++;
       });
-      return { visibleMaterials, xray, clipped, clippingEnabled: gl.localClippingEnabled };
+      return { visibleMaterials, xray, wireframe, clipped, clippingEnabled: gl.localClippingEnabled };
     });
     assert((await cadStyle()).xray > 0);
     await step(true);
-    await page.screenshot({ path: path.join(folder, 'xray.png') });
+    await page.screenshot({ path: path.join(folder, 'xray.png'), timeout: 120000 });
+
+    // Verify Wireframe and Coordinate frames toggle cleanly.
+    await engineering.getByRole('button', { name: 'Wireframe', exact: true }).click();
+    await step();
+    assert((await cadStyle()).wireframe > 0);
+    await engineering.getByRole('button', { name: 'Wireframe', exact: true }).click();
+    await step();
+    assert.equal((await cadStyle()).wireframe, 0);
+
+    await engineering.getByRole('button', { name: 'Coordinate frames', exact: true }).click();
+    await step();
+    assert(await page.evaluate(() => window.__platform().state.scene.getObjectByName('spatial-helpers').children.some(c => c.type === 'AxesHelper')));
+    await engineering.getByRole('button', { name: 'Coordinate frames', exact: true }).click();
+
     await engineering.getByRole('checkbox', { name: 'Enable section plane' }).check();
     await engineering.getByRole('combobox', { name: 'Section axis' }).selectOption('y');
     await engineering.getByRole('slider', { name: 'Section position' }).fill('2.35');
     await step();
     assert((await cadStyle()).clipped > 0);
     await step(true);
-    await page.screenshot({ path: path.join(folder, 'section.png') });
+    await page.screenshot({ path: path.join(folder, 'section.png'), timeout: 120000 });
+
+    // Test Information layers (near-range occluded overlays, max 5).
+    await engineering.getByRole('button', { name: 'Information layers', exact: true }).click();
+    await engineering.getByRole('checkbox', { name: 'Workcell names' }).check();
+    await engineering.getByRole('checkbox', { name: 'Asset names' }).check();
+    await step();
+    const labelCount = await page.locator('.spatial-scene-label').count();
+    assert(labelCount >= 1 && labelCount <= 5, 'Spatial labels should be 1..5, got ' + labelCount);
+    await engineering.getByRole('checkbox', { name: 'Workcell names' }).uncheck();
+    await engineering.getByRole('checkbox', { name: 'Asset names' }).uncheck();
+
     await engineering.getByRole('button', { name: 'Close engineering' }).click();
     await step();
-    assert.deepEqual(await cadStyle(), { visibleMaterials: (await cadStyle()).visibleMaterials, xray: 0, clipped: 0, clippingEnabled: originalClipping });
+    const restoredStyle = await cadStyle();
+    assert.deepEqual(restoredStyle, { visibleMaterials: restoredStyle.visibleMaterials, xray: 0, wireframe: 0, clipped: 0, clippingEnabled: originalClipping });
+    const restoredMon = await page.evaluate(() => {
+      let count = 0;
+      window.__platform().state.scene.getObjectByName('cell-monitoring')?.traverse(o => { if (o.isMesh && o.layers.mask) count++; });
+      return count;
+    });
+    assert(restoredMon > 0, 'Monitoring cell visibility must be restored after closing engineering');
+
     await btn('Camera controls').click();
     await btn('Walk start').click();
     await step();
     await page.waitForFunction(() => document.querySelector('.view-walk').getAttribute('aria-pressed') === 'true');
+    const walkBack = await page.evaluate(() => window.__platform().state.camera.position.toArray());
+    assert(Math.abs(walkBack[1] - 1.75) < 0.02, 'Walk start must restore 1.75 m eye height');
+
+    // Performance diagnostics and quality presets (wait for SpatialScene mount, then render 2 frames after 0.9s so useDiagnostics reads real GPU counts).
     await btn('Camera controls').click();
     await btn('Quality and diagnostics').click();
     const diagnostics = page.locator('.spatial-diagnostics');
     await diagnostics.waitFor();
+    await page.waitForFunction(() => Boolean(window.__platform().state.scene.getObjectByName('spatial-helpers')));
+    await step(false, 15);
+    await step(true, 2);
+    await page.waitForFunction(() => /\d{3,4} × \d{3,4}/.test(document.querySelector('.spatial-diagnostics')?.textContent || ''), null, { timeout: 15000 });
+    const diagText = await diagnostics.textContent();
+    console.log('Diagnostics balanced:', diagText);
+    assert.match(diagText, /\d{3,4} × \d{3,4}/);
+    assert.match(diagText, /24/);
+    assert(!/0 \/ 0/.test(diagText), 'Diagnostics should show non-zero draws / triangles: ' + diagText);
+    await page.screenshot({ path: path.join(folder, 'diagnostics.png'), timeout: 120000 });
+    await page.screenshot({ path: path.join(folder, 'quality-balanced.png'), timeout: 120000 });
     await diagnostics.getByLabel('Quality preset').selectOption('performance');
-    await step();
+    await step(false, 15);
+    await step(true, 2);
     assert.equal(await page.evaluate(() => localStorage.getItem('matisse-render-quality')), 'performance');
     assert.equal(await page.evaluate(() => Boolean(window.__platform().composer)), false);
-    await step(true);
-    await page.screenshot({ path: path.join(folder, 'quality-performance.png') });
+    await page.screenshot({ path: path.join(folder, 'quality-performance.png'), timeout: 120000 });
+    await diagnostics.getByLabel('Quality preset').selectOption('high');
+    await step();
+    assert.equal(await page.evaluate(() => window.__platform().state.scene.getObjectByName('factory-shadow-key').shadow.mapSize.x), 2048);
     await diagnostics.getByLabel('Quality preset').selectOption('balanced');
     await step();
     assert(await page.evaluate(() => Boolean(window.__platform().composer)));
-    await step(true);
-    await page.screenshot({ path: path.join(folder, 'quality-balanced.png') });
     await diagnostics.getByRole('button', { name: 'Close diagnostics' }).click();
+
+    // Digital Twin Assistant integration (EN + TR) and Language switching.
+    await btn('Digital Twin Assistant').click();
+    await page.locator('#guide-question').fill('Show the factory map');
+    await page.locator('.guide-form button[type="submit"]').click();
+    await page.locator('.guide-answer .guide-text-button').last().click();
+    await page.locator('.spatial-map').waitFor();
+    await page.locator('.spatial-map').getByRole('button', { name: 'Close map' }).click();
+
+    await btn('Türkçe').click();
+    await page.getByRole('button', { name: 'Fabrika haritası', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Dijital İkiz Asistanı', exact: true }).click();
+    await page.locator('#guide-question').fill('Mühendislik görünümünü aç');
+    await page.locator('.guide-form button[type="submit"]').click();
+    await page.locator('.guide-answer .guide-text-button').last().click();
+    await page.locator('.spatial-engineering').waitFor();
+    assert.equal(await page.locator('.spatial-engineering h2').textContent(), 'Mühendislik görünümü');
+    await page.locator('.spatial-engineering').getByRole('button', { name: 'Mühendisliği kapat' }).click();
+    await btn('English').click();
+    await page.getByRole('button', { name: 'Factory map', exact: true }).waitFor();
+
+    // Guided tour regression.
     await btn('Guided tour').click();
     await page.locator('.guide-tour').waitFor();
     await step();
+    await page.locator('.guide-tour').getByRole('button', { name: /close/i }).click();
+
+    // Verify no desktop horizontal overflow or console/page errors.
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    // Verify /docs/ bilingual rendering (EN -> TR).
+    await page.goto(origin + '/docs/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Assets and telemetry' }).waitFor();
+    assert.match(await page.locator('.doc-content').textContent(), /Engineering view/);
+    await btn('Türkçe').click();
+    await page.getByRole('heading', { name: 'Varlıklar ve telemetri' }).waitFor();
+    assert.match(await page.locator('.doc-content').textContent(), /kesit düzlemi/);
     assert.deepEqual(errors, []);
-    console.log('Minimap, workcell focus, section, restoration, projection, measurement, quality and guide passed');
+    console.log('Desktop spatial validation passed: Walk, minimap, measurement, isolation, xray, wireframe, frames, layers, section, restoration, diagnostics, quality, assistant, i18n, docs, and guide');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

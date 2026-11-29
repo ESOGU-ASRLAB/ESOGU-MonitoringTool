@@ -6,6 +6,7 @@ const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_
 const out = path.resolve('artifacts/platform-phase-2');
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const runs = Math.max(1, Number(process.env.PLATFORM_RUNS) || 5);
+const startIndex = Math.max(1, Number(process.env.PLATFORM_START) || 1);
 const modes = ['cold', 'warm'];
 const revisions = process.argv.slice(2);
 
@@ -36,13 +37,24 @@ async function sample(browser, server, revision, index) {
     // URL routing disables HTTP caching. Use a browser-local EventSource fixture
     // and Chromium hostname rules so reloads can exercise the real asset cache.
     await page.addInitScript(() => {
+      const roots = new Set();
       const metrics = { shellMs: null, reactCommitMs: null, firstGpuDrawMs: null, renderedFactoryMs: null, linkCalls: 0, linkCpuMs: 0 };
       window.__phaseTiming = metrics;
+      window.__phaseScene = () => {
+        let state;
+        const visit = (fiber) => {
+          if (!fiber || state) return;
+          if (fiber.stateNode?.name === 'cell-pickPlace') state = fiber.stateNode.__r3f?.root?.getState();
+          visit(fiber.child); visit(fiber.sibling);
+        };
+        for (const root of roots) visit(root.current);
+        return state;
+      };
       window.EventSource = class extends EventTarget { close() {} };
       window.WebSocket = class extends EventTarget { close() {} send() {} };
       window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
         supportsFiber: true, inject: () => 1,
-        onCommitFiberRoot: () => { metrics.reactCommitMs ??= performance.now(); },
+        onCommitFiberRoot: (_, root) => { roots.add(root); metrics.reactCommitMs ??= performance.now(); },
         onCommitFiberUnmount() {},
       };
       const observer = new MutationObserver(() => {
@@ -67,6 +79,12 @@ async function sample(browser, server, revision, index) {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Performance.enable');
     for (const cache of modes) {
+      if (cache === 'warm') {
+        // Tear down the outgoing WebGL context cleanly while keeping the browser context HTTP cache warm.
+        await page.goto('about:blank', { waitUntil: 'load' });
+        await page.waitForTimeout(300);
+      }
+      console.log('->', revision, index, cache);
       await page.goto(origin + '/?lod=vr&vrstats=0', { waitUntil: 'domcontentloaded', timeout: 90000 });
       await page.waitForFunction(() => window.__phaseTiming?.renderedFactoryMs != null, null, { polling: 200, timeout: 190000 });
       const stats = await page.evaluate(() => {
@@ -81,19 +99,70 @@ async function sample(browser, server, revision, index) {
             firstMs: items.length ? milliseconds(Math.min(...items.map(item => item.startTime))) : null,
             lastMs: items.length ? milliseconds(Math.max(...items.map(item => item.responseEnd))) : null }];
         }));
+        const totalTransferBytes = resources.reduce((sum, item) => sum + item.transferSize, 0);
         return { ...window.__phaseTiming, htmlMs: milliseconds(nav.responseEnd), domContentLoadedMs: milliseconds(nav.domContentLoadedEventEnd),
+          totalTransferBytes,
           marks: Object.fromEntries(performance.getEntriesByType('mark').filter(mark => mark.name.startsWith('matisse:')).map(mark => [mark.name, milliseconds(mark.startTime)])), groups };
       });
       const measures = await cdp.send('Performance.getMetrics');
       const cpu = Object.fromEntries(measures.metrics.filter(metric => ['ScriptDuration', 'TaskDuration'].includes(metric.name)).map(metric => [metric.name, Math.round(1000 * metric.value)]));
-      const result = { revision, index, cache, ...stats, cpu };
-      await fs.promises.appendFile(path.join(out, revision + '-startup.jsonl'), JSON.stringify(result) + '\n');
-      console.log(revision, index, cache, Math.round(result.renderedFactoryMs), 'ms');
-      if (revision === 'phase2') {
+      let fullMs = stats.renderedFactoryMs;
+      let completeTransferBytes = stats.totalTransferBytes;
+      if (revision.startsWith('phase2')) {
         await page.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { polling: 200, timeout: 190000 });
-        const fullMs = await page.evaluate(() => performance.getEntriesByName('matisse:full-factory')[0].startTime);
-        await fs.promises.appendFile(path.join(out, revision + '-complete.jsonl'), JSON.stringify({ index, cache, fullMs }) + '\n');
+        const complete = await page.evaluate(() => ({
+          fullMs: performance.getEntriesByName('matisse:full-factory')[0].startTime,
+          completeTransferBytes: performance.getEntriesByType('resource').reduce((sum, item) => sum + item.transferSize, 0),
+        }));
+        fullMs = complete.fullMs;
+        completeTransferBytes = complete.completeTransferBytes;
+        await fs.promises.appendFile(path.join(out, revision + '-complete.jsonl'), JSON.stringify({ index, cache, fullMs, completeTransferBytes }) + '\n');
       }
+      // Sample steady-state natural rendering performance on each cold run (3 consecutive rAF intervals)
+      // with gl.info.autoReset temporarily disabled across one frame to capture true full-frame draws and triangles.
+      const runtime = cache === 'cold' ? await page.evaluate(() => new Promise((resolve) => {
+        const deltas = [];
+        let last = null;
+        const state = window.__phaseScene?.();
+        const info = state?.gl?.info;
+        const prevAuto = info?.autoReset;
+        let captured = null;
+        const tick = (now) => {
+          if (last != null) {
+            deltas.push(now - last);
+            if (deltas.length === 2 && info) {
+              captured = {
+                calls: info.render.calls,
+                triangles: info.render.triangles,
+                geometries: info.memory.geometries,
+                textures: info.memory.textures,
+              };
+              info.autoReset = prevAuto;
+            }
+          }
+          last = now;
+          if (deltas.length === 1 && info) {
+            info.autoReset = false;
+            info.reset();
+          }
+          if (deltas.length < 3) { requestAnimationFrame(tick); return; }
+          if (info && prevAuto != null) info.autoReset = prevAuto;
+          const sorted = [...deltas].sort((a, b) => a - b);
+          const mean = deltas.reduce((s, v) => s + v, 0) / deltas.length;
+          const pct = (p) => sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * p) - 1)];
+          resolve({
+            fps: Number((1000 / mean).toFixed(2)),
+            frameTimeMeanMs: Number(mean.toFixed(1)),
+            frameTimeP50Ms: Number(pct(0.5).toFixed(1)),
+            frameTimeP95Ms: Number(pct(0.95).toFixed(1)),
+            ...(captured || { calls: null, triangles: null, geometries: null, textures: null }),
+          });
+        };
+        requestAnimationFrame(tick);
+      })) : null;
+      const result = { revision, index, cache, ...stats, fullMs, completeTransferBytes, cpu, ...(runtime ? { runtime } : {}) };
+      await fs.promises.appendFile(path.join(out, revision + '-startup.jsonl'), JSON.stringify(result) + '\n');
+      console.log(revision, index, cache, 'interactive:', Math.round(result.renderedFactoryMs), 'ms | full:', Math.round(fullMs), 'ms' + (runtime ? ` | fps: ${runtime.fps} | calls: ${runtime.calls} | tris: ${runtime.triangles}` : ''));
     }
   } finally { await context.close(); }
 }
@@ -108,9 +177,13 @@ async function sample(browser, server, revision, index) {
   try {
     for (const spec of revisions) {
       const [revision, folder] = spec.split('=');
+      if (process.env.PLATFORM_FRESH === '1') {
+        fs.rmSync(path.join(out, revision + '-startup.jsonl'), { force: true });
+        fs.rmSync(path.join(out, revision + '-complete.jsonl'), { force: true });
+      }
       servers.push({ revision, server: await serve(path.resolve(folder)) });
     }
-    for (let index = 1; index <= runs; index++) {
+    for (let index = startIndex; index <= runs; index++) {
       for (const { revision, server } of servers) await sample(browser, server, revision, index);
     }
   } finally {
