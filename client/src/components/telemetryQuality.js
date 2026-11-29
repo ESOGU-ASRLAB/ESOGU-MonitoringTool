@@ -1,15 +1,14 @@
-export const TELEMETRY_FRESH_MS = 10000;
-const MAX_FUTURE_MS = 5000;
-export const RAIL_FIELDS = { ur10e: 'ur10eRail', kawasaki: 'agvRail' };
-export const STREAMED_ROBOT_IDS = Object.keys(RAIL_FIELDS);
+import { MAX_FUTURE_MS, RAIL_FIELDS, STREAMED_ROBOT_IDS, TELEMETRY_FRESH_MS, validJoints, validTimestamp } from './telemetrySchema.js';
+
+export { RAIL_FIELDS, STREAMED_ROBOT_IDS, TELEMETRY_FRESH_MS };
 
 export function parseJointState(payload, now = Date.now()) {
   const timestamp = payload?.timestamp;
-  if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > now + MAX_FUTURE_MS) return null;
+  if (!validTimestamp(timestamp) || timestamp > now + MAX_FUTURE_MS) return null;
   const accepted = { timestamp };
   for (const id of STREAMED_ROBOT_IDS) {
     const values = payload[id];
-    if (!Array.isArray(values) || values.length !== 6 || !Array.from(values).every(Number.isFinite)) continue;
+    if (!validJoints(values)) continue;
     accepted[id] = values;
     const rail = RAIL_FIELDS[id];
     if (Number.isFinite(payload[rail])) accepted[rail] = payload[rail];
@@ -30,5 +29,6 @@ const LABELS = {
   connecting: ['Connecting', 'Bağlanıyor'],
   simulation: ['Simulation', 'Simülasyon'],
   replay: ['Replay', 'Yeniden oynatma'],
+  'recorded-session': ['Recorded session', 'Kayıtlı oturum'],
 };
 export const telemetryLabel = (status, language = 'en') => LABELS[status]?.[language === 'tr' ? 1 : 0] ?? LABELS.unavailable[0];

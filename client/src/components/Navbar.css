@@ -220,6 +220,10 @@ a.partner-link:hover {
 
 .live-badge[data-status='stale'] { color: #8a4e0e; }
 .live-badge[data-status='stale'] .live-dot { background: #b86b12; }
+.live-badge:is([data-status='replay'], [data-status='recorded-session']) { color: #174fae; }
+.live-badge:is([data-status='replay'], [data-status='recorded-session']) .live-dot { background: #3374c5; }
+.live-badge[data-status='simulation'] { color: #57368b; }
+.live-badge[data-status='simulation'] .live-dot { background: #7653a9; }
 
 .live-dot {
   width: 8px;
@@ -454,6 +458,7 @@ a.partner-link:hover {
   }
 
   .live-badge .live-label { display: none; }
+  .live-badge:is([data-status='replay'], [data-status='simulation'], [data-status='recorded-session']) .live-label { display: inline; }
 }
 
 @media (max-width: 520px) {

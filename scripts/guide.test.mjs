@@ -10,6 +10,17 @@ import { getGuideTopic, getGuideTopics } from '../client/src/components/guide/gu
 import { GUIDE_UI } from '../client/src/components/guide/guideLanguage.js';
 import { guideSubject } from '../client/src/components/guide/guideShots.js';
 
+test('history assistant emits only workspace actions and describes observations in both languages', () => {
+  const history = { mode: 'replay', count: 9, latestEventLabel: 'SSE stream disconnected', latestEvent: { timestamp: 1000 } };
+  const options = { context: { spatial: true, history } };
+  assert.deepEqual(answerGuide('Show UR10e joint-position charts', options).action, { id: 'history-analytics', target: 'ur10e' });
+  assert.deepEqual(answerGuide('Canlıya dön', { ...options, language: 'tr' }).action, { id: 'return-live', target: null });
+  assert.equal(answerGuide('Explain the current data mode', options).intro, 'Current data mode · Replay');
+  assert.equal(answerGuide('Display the latest telemetry event', options).intro, history.latestEventLabel);
+  assert.match(answerGuide('Explain why historical data is unavailable', options).intro, /archive could not be verified/);
+  assert.deepEqual(answerGuide('Kaydın veri kalitesini açıkla', { ...options, language: 'tr' }).action, { id: 'history-quality', target: null });
+});
+
 test('the visitor tour contains only four use cases plus bus inspection', () => {
   assert.deepEqual(TOUR_STOPS, ['digital-twin', 'pick-place', 'screwdriving', 'dual-inspection', 'door-assembly', 'busInspection']);
   for (const language of ['en', 'tr']) {

@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { latestJointStates, readFeedTraces, readRobotFeed, subscribeJointStates, useTelemetryStream } from './telemetryStream';
+import { latestJointStates, readFeedTraces, readRobotFeed, subscribeJointStates, subscribeTelemetryObservations, useTelemetryStream } from './telemetryStream';
 
 test('classifies transport and physical data independently and retains only valid new poses', () => {
   const previousAct = global.IS_REACT_ACT_ENVIRONMENT;
@@ -19,6 +19,8 @@ test('classifies transport and physical data independently and retains only vali
   const root = createRoot(node);
   const observer = jest.fn();
   const unsubscribe = subscribeJointStates(observer);
+  const observations = jest.fn();
+  const unsubscribeObservations = subscribeTelemetryObservations(observations);
   const event = (type) => act(() => stream.dispatchEvent(new Event(type)));
   const send = (value) => act(() => stream.dispatchEvent(new MessageEvent('joint_states', { data: JSON.stringify(value) })));
   const expectBadge = (status) => expect(node.textContent).toBe(status);
@@ -59,7 +61,19 @@ test('classifies transport and physical data independently and retains only vali
     send({ timestamp: Date.now(), kawasaki });
     expectBadge('live');
     expect(readRobotFeed('ur10e').status).toBe('stale');
+    const entries = observations.mock.calls.map(([entry]) => entry);
+    expect(entries).toEqual(expect.arrayContaining([
+      expect.objectContaining({ outcome: 'accepted', sample: expect.objectContaining({ classification: 'live-source', quality: 'stale-at-reception' }) }),
+      expect.objectContaining({ outcome: 'accepted', invalidRail: true, robotId: 'ur10e' }),
+      expect.objectContaining({ outcome: 'rejected', robotId: 'kawasaki' }),
+      expect.objectContaining({ outcome: 'duplicate', robotId: 'ur10e' }),
+      expect.objectContaining({ outcome: 'out-of-order', robotId: 'ur10e' }),
+      expect.objectContaining({ category: 'source-stale', robotId: 'ur10e' }),
+      expect.objectContaining({ category: 'stream-disconnected' }),
+    ]));
+    expect(entries.filter(({ category }) => category === 'stream-connected')).toHaveLength(2);
   } finally {
+    unsubscribeObservations();
     unsubscribe();
     act(() => root.unmount());
     jest.useRealTimers();

@@ -11,6 +11,8 @@ export const inspection = {
   progress: 0, // 0..1 of the body's length covered by either camera
   defects: 0,
   cycle: 1, // body number, counting completed inspections
+  completedCycles: 0,
+  lastScanSeconds: null,
 };
 
 // The IFARLAB workcell's jobs (IfarlabTasks.js).

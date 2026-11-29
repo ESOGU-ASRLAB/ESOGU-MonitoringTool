@@ -18,6 +18,7 @@ const ICONS = {
   plus: <path d="M6 12h12m-6-6v12" />,
   map: <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15" />,
   engineering: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M7 17v-6m5 6V7m5 10v-9" /></>,
+  history: <><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></>,
 };
 
 export function ViewportIcon({ name }) {
@@ -40,7 +41,7 @@ export default function ViewportControls({
   onStartGuidedTour, walking, onToggleWalk, onMove, onOrbit, onZoom,
   cameraShot, cameraTouring, onSelectCameraShot, onStartCameraTour, onReleaseCamera,
   projection, onProjection, onResetWalk, selectedAsset, selectedCell, onFocusAsset, onFocusCell, spatialMode, onSpatial,
-  vrSupported, inVR, onToggleVR,
+  vrSupported, inVR, onToggleVR, historyOpen, onHistory,
 }) {
   const { language } = useLanguage();
   const tr = language === 'tr';
@@ -169,6 +170,10 @@ export default function ViewportControls({
         className="view-action" aria-label={label} title={label} aria-pressed={spatialMode === id} onClick={() => onSpatial(id)}>
         <ViewportIcon name={icon} /><span>{short}</span>
       </button>)}
+      {onHistory && !inVR && <button type="button" className="view-action" aria-expanded={historyOpen} onClick={onHistory}
+        aria-label={tr ? 'Tekrar oynatma' : 'Replay'} title={tr ? 'Tekrar oynatma' : 'Replay'}>
+        <ViewportIcon name="history" /><span>{tr ? 'Tekrar oynat' : 'Replay'}</span>
+      </button>}
     </div>
   );
 }

@@ -54,6 +54,7 @@ import {
   xrStore,
 } from "../components/xrSession";
 import { latestJointStates, readRobotFeed, subscribeJointStates } from "../components/telemetryStream";
+import { createHistoryPresentation } from "../components/historyPresentation";
 import { setPresenceName, usePresence } from "../components/presence";
 import Visitors, { PresenceBroadcaster } from "../components/Visitors";
 import { VREntryDialog, VRRoster } from "../components/VisitorName";
@@ -75,6 +76,7 @@ import { canSelectSceneAsset, createSpatialStore, DEFAULT_ENGINEERING, DEFAULT_L
 
 const SpatialScene = React.lazy(() => import("../components/spatial/SpatialScene"));
 const SpatialWorkspace = React.lazy(() => import("../components/spatial/SpatialWorkspace"));
+const HistoryWorkspace = React.lazy(() => import(/* webpackChunkName: "history-workspace" */ "../components/history/HistoryWorkspace"));
 const WALK_EYE_HEIGHT = 1.75;
 // Start in the walkway in front of the east workcells, facing down the
 // hall at the same eye height as the first-person walking controls.
@@ -326,7 +328,7 @@ function SceneReadiness({ ready, onReady, onComplete, showFactory }) {
   return null;
 }
 
-export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
+export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioDucked }) {
   const { language } = useLanguage();
   const tr = language === "tr";
   const [selectedRobot, setSelectedRobot] = useState("gantry1");
@@ -344,6 +346,17 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const [manual, setManual] = useState(false);
   const [preview, setPreview] = useState(null);
   const animate = !panelOpen || !manual;
+  const [historyPresentation] = useState(createHistoryPresentation);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRequest, setHistoryRequest] = useState(null);
+  const [historyMode, setHistoryMode] = useState(null);
+  const [historyTrajectory, setHistoryTrajectory] = useState(null);
+  const historyContext = useRef(null);
+  const baseMode = manual ? "simulation" : liveStatus;
+  useEffect(() => {
+    onDataMode?.(historyMode || (manual ? "simulation" : null));
+    return () => onDataMode?.(null);
+  }, [historyMode, manual, onDataMode]);
   useEffect(() => {
     if (!panelOpen) {
       setManual(false);
@@ -433,9 +446,20 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
     if (inVR) return;
     if (spatialMode === "engineering" && mode !== "engineering") leaveEngineering();
     setSpatialMode(mode);
-    if (mode) setPanelOpen(false);
+    if (mode) {
+      setPanelOpen(false);
+      setHistoryOpen(false);
+    }
   };
   const toggleSpatial = (mode) => openSpatial(spatialMode === mode ? "" : mode);
+  const openHistory = (view, robotId) => {
+    if (inVR) return;
+    openSpatial("");
+    setPanelOpen(false);
+    closeInfo();
+    setHistoryRequest({ view, robotId });
+    setHistoryOpen(true);
+  };
   const prepareGuideScene = useCallback(() => {
     releaseCamera();
     setProjection(null);
@@ -445,6 +469,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
     setWalkingMode(false);
     setShowFactory(true);
     setPanelOpen(false);
+    setHistoryOpen(false);
     closeInfo();
   }, [closeInfo, releaseCamera, leaveEngineering]);
   const guide = useGuideTour({ inVR, prepareScene: prepareGuideScene });
@@ -510,6 +535,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
       return { status, ageMs };
     };
     return { assetId: infoTarget, cellId: selectedCell ?? cell?.id, spatial: !inVR,
+      history: historyContext.current?.() ?? { mode: baseMode },
       feeds: { ur10e: feed('ur10e'), kawasaki: feed('kawasaki') } };
   };
 
@@ -563,6 +589,18 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const runSpatialAction = ({ id, target }) => {
     if (inVR) return;
     switch (id) {
+      case "replay-timeline":
+      case "history-analytics":
+      case "history-events":
+      case "history-quality":
+        openHistory({ "replay-timeline": "timeline", "history-analytics": "analytics", "history-events": "events", "history-quality": "quality" }[id],
+          target === "ur10e" || target === "kawasaki" ? target : undefined);
+        break;
+      case "return-live":
+        setManual(false);
+        setPreview(null);
+        if (historyRequest) setHistoryRequest({ view: "live" });
+        break;
       case "map":
       case "engineering":
         openSpatial(id);
@@ -849,7 +887,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
       <div className="twin-layout">
         <aside className={`twin-sidebar${panelOpen ? " is-open" : ""}`} aria-label={tr ? "Robot izleme" : "Robot monitoring"}>
           <button type="button" className="twin-panel-toggle" aria-expanded={panelOpen}
-            aria-controls="twin-control-panel" onClick={() => { if (!panelOpen) openSpatial(""); setPanelOpen(!panelOpen); }}>
+            aria-controls="twin-control-panel" onClick={() => { if (!panelOpen) { openSpatial(""); setHistoryOpen(false); } setPanelOpen(!panelOpen); }}>
             <span className="twin-panel-icon"><ViewportIcon name="monitoring" /></span>
             <span>{tr ? "Robot izleme" : "Robot monitoring"}</span>
             <span className="twin-panel-chevron"><ViewportIcon name="chevron" /></span>
@@ -926,7 +964,8 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
                   <Suspense fallback={null}>
                     <OtokarPickPlace jointAngles={preview?.jointAngles ?? jointAngles} kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
                       railPosition={preview?.railPosition ?? railPosition} agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
-                      urToolRef={liveUrTool} kawToolRef={liveKawTool} />
+                      urToolRef={liveUrTool} kawToolRef={liveKawTool} historyPresentation={historyPresentation}
+                      trajectory={inVR ? null : historyTrajectory} />
                   </Suspense>
                   {sceneReady && <Suspense fallback={null}>
                   {/* The whole workcell hangs off this one group, so
@@ -1140,6 +1179,11 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
               {!sceneComplete && <SceneReadiness ready={sceneReady} onReady={markSceneReady} onComplete={markSceneComplete} showFactory={showFactory} />}
             </XR>
           </Canvas>
+          {historyRequest && <Suspense fallback={null}>
+            <HistoryWorkspace request={historyRequest} visible={historyOpen} inVR={inVR} language={language}
+              presentation={historyPresentation} onMode={setHistoryMode} onClose={() => setHistoryOpen(false)}
+              contextRef={historyContext} onTrajectory={setHistoryTrajectory} baseMode={baseMode} />
+          </Suspense>}
           {!inVR && (spatialMode || layersActive) && <Suspense fallback={null}>
             <SpatialWorkspace store={spatialStore} mode={spatialMode} language={language} layers={layers} updateLayers={updateLayers}
               settings={engineering} update={updateEngineering} selectedId={infoTarget} cellId={selectedCell}
@@ -1191,6 +1235,8 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
               onFocusCell={focusCell}
               spatialMode={spatialMode}
               onSpatial={toggleSpatial}
+              historyOpen={historyOpen}
+              onHistory={() => { if (historyOpen) setHistoryOpen(false); else openHistory("timeline", infoTarget === "ur10e" || infoTarget === "kawasaki" ? infoTarget : undefined); }}
               vrSupported={vrSupported}
               inVR={inVR}
               onToggleVR={() => { releaseCamera(); setProjection(null); setWalkReturnRequest(null); if (inVR) exitVR(); else setAskVRName(true); }}

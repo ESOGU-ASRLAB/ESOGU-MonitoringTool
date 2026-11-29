@@ -49,6 +49,41 @@ export function answerGuide(question, { previousTopic = null, liveStatus = 'offl
     const action = (id, target, en, turkish) => ({ ...make(say(en, turkish)), action: { id, target } });
     const selected = ASSET_BY_ID[context.assetId];
     const cell = ASSET_CELL_BY_ID[selected?.cellId ?? context.cellId];
+    const history = context.history;
+    if (history) {
+      const robot = /\bur10e\b/.test(q) ? 'ur10e' : /\b(kawasaki|rs005l)\b/.test(q) ? 'kawasaki' : null;
+      if (/(?:return|switch|back).*\blive\b|canliya don|canli moda gec/.test(q))
+        return action('return-live', null, 'Return to the latest valid live pose.', 'Son geçerli canlı poza dön.');
+      if (/replay timeline|(?:tekrar oynatma|yeniden oynatma).*zaman cizelgesi/.test(q))
+        return action('replay-timeline', robot, 'Open the replay timeline.', 'Tekrar oynatma zaman çizelgesini aç.');
+      if (/(?:joint.*charts?|joint.*plots?|eklem.*grafik|telemetry analytics|telemetri analizi)/.test(q))
+        return action('history-analytics', robot, 'Open the joint-position charts for the selected dataset.', 'Seçili veri kümesinin eklem konumu grafiklerini aç.');
+      if (/historical (?:telemetry|data|archive)|gecmis (?:telemetri|veri|arsiv)/.test(q)) {
+        if (/why|unavailable|neden|yok/.test(q)) return make(say(
+          'The readable MongoDB source exposed a latest-state document. An archive could not be verified. Replay can use a local recording, an imported file, or the labeled synthetic demonstration.',
+          'Okunabilir MongoDB kaynağında son durum belgesi bulundu. Bir arşiv doğrulanamadı. Yerel kayıt, içe aktarılan dosya veya etiketli sentetik gösterim tekrar oynatılabilir.'));
+        return action('replay-timeline', robot,
+          history.count ? 'The selected dataset has ' + history.count + ' samples. Open the replay timeline.' : 'Open the replay timeline to see recording sources. The production archive is unavailable.',
+          history.count ? 'Seçili veri kümesinde ' + history.count + ' örnek var. Tekrar oynatma zaman çizelgesini aç.' : 'Kayıt kaynakları için tekrar oynatma zaman çizelgesini aç. Üretim arşivi kullanılamıyor.');
+      }
+      if (/data mode|veri modu/.test(q)) return make(say('Current data mode', 'Geçerli veri modu') + ' · ' + telemetryLabel(history.mode, language));
+      if (/(?:latest|last).*telemetry event|(?:son|en yeni).*telemetri olayi/.test(q)) {
+        const result = action('history-events', robot,
+          history.latestEventLabel || 'The workspace has no observed events yet.',
+          history.latestEventLabel || 'Çalışma alanında henüz gözlenen olay yok.');
+        if (history.latestEvent) result.extra = new Date(history.latestEvent.timestamp).toISOString();
+        return result;
+      }
+      if (/data quality|recording quality|veri kalitesi|kayit kalitesi/.test(q)) {
+        const quality = history.recordingQuality;
+        return action('history-quality', robot,
+          quality ? 'Local recording: ' + quality.accepted + ' accepted, ' + quality.rejected + ' rejected, ' + quality.gaps + ' gaps.' : 'Open the quality panel for metric definitions and observed counts.',
+          quality ? 'Yerel kayıt: ' + quality.accepted + ' kabul, ' + quality.rejected + ' ret, ' + quality.gaps + ' boşluk.' : 'Ölçüt tanımları ve gözlenen sayılar için veri kalitesi panelini aç.');
+      }
+      if (/measured.*calculated|calculated.*measured|olculen.*hesaplanan|hesaplanan.*olculen/.test(q)) return make(say(
+        'The incoming joint and rail samples contain the observed source measurements. Source age and update intervals are calculated from timestamps. The tool path is calculated from model geometry and joint positions.',
+        'Gelen eklem ve ray örnekleri kaynak ölçümlerini içerir. Kaynak yaşı ve güncelleme aralıkları zaman damgalarından hesaplanır. Takım ucu izi model geometrisi ve eklem konumlarından hesaplanır.'));
+    }
     if (/(?:factory map|minimap|fabrika haritasi)/.test(q))
       return action('map', null, 'Open the factory map.', 'Fabrika haritasını aç.');
     if (/(?:engineering view|muhendislik gorunumu)/.test(q))

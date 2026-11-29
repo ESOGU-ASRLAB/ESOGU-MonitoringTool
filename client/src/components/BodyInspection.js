@@ -174,7 +174,7 @@ export default function BodyInspection({ active }) {
     [],
   );
   const defectGroup = useRef(null);
-  const run = useRef({ covered: new Set(), nextFind: 6, completedAt: null, elapsed: 0, lastFrame: null });
+  const run = useRef({ covered: new Set(), nextFind: 6, completedAt: null, elapsed: 0, lastFrame: null, scanStartedAt: 0 });
   const random = useMemo(() => makeRandom(20260927), []);
 
 
@@ -210,6 +210,7 @@ export default function BodyInspection({ active }) {
       inspection.status = 'COMPLETE';
       if (now - state.completedAt > HOLD_COMPLETE) {
         state.completedAt = null;
+        state.scanStartedAt = now;
         state.covered.clear();
         state.nextFind = now + 4;
         defectGroup.current?.clear();
@@ -294,6 +295,8 @@ export default function BodyInspection({ active }) {
       inspection.progress = state.covered.size / BINS;
       if (state.covered.size >= BINS) {
         state.completedAt = now;
+        inspection.completedCycles += 1;
+        inspection.lastScanSeconds = now - state.scanStartedAt;
         inspection.status = 'COMPLETE';
       } else {
         inspection.status = 'SCANNING';

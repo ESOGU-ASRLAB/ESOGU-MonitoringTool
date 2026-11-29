@@ -90,6 +90,7 @@ export default function App() {
   // One telemetry stream per page, for the navbar's badge on every page and
   // for the twin's arms (telemetryStream.js).
   const liveStatus = useTelemetryStream(onGuide ? GUIDE_STREAM_MS : TWIN_STREAM_MS); // 'connecting' | 'live' | 'offline'
+  const [workspaceDataMode, setWorkspaceDataMode] = useState(null);
   const [ambientSoundEnabled, setAmbientSoundEnabled] = useState(readAmbientSoundEnabled);
   const [ambientSoundDucked, setAmbientSoundDucked] = useState(false);
 
@@ -101,7 +102,7 @@ export default function App() {
     <LanguageProvider>
     <div className={onGuide ? "app-shell" : "app-shell app-shell--workspace"}>
       <Navbar
-        liveStatus={liveStatus}
+        liveStatus={onGuide ? liveStatus : workspaceDataMode || liveStatus}
         workspace={!onGuide}
         ambientSoundEnabled={ambientSoundEnabled}
         onToggleAmbientSound={() => setAmbientSoundEnabled((enabled) => !enabled)}
@@ -110,7 +111,7 @@ export default function App() {
       <main className="app-main">
         {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : (
           <Suspense fallback={<SceneLoading />}>
-            <DigitalTwin liveStatus={liveStatus} onBackgroundAudioDucked={setAmbientSoundDucked} />
+            <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode} onBackgroundAudioDucked={setAmbientSoundDucked} />
           </Suspense>
         )}
       </main>
