@@ -103,9 +103,9 @@ function useCutoutsWithoutCoverage(multisampling) {
       }
     });
     sweep();
-    const timer = setInterval(sweep, 2000);
+    const timers = [setTimeout(sweep, 1500), setTimeout(sweep, 4500), setTimeout(sweep, 12000)];
     return () => {
-      clearInterval(timer);
+      timers.forEach(clearTimeout);
       changed.forEach((material) => {
         material.alphaToCoverage = true;
         material.needsUpdate = true;

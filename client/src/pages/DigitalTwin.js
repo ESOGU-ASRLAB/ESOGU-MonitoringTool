@@ -19,7 +19,7 @@ import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
 import { DEFAULT_AUDIO_MIX, LIGHTING_PRESETS } from "../components/factoryGraphics";
 import { AdaptiveResolution, CameraRestore, CaptureFrame, FactoryAnimationClock, FactoryExposure } from "../components/FactoryRenderLifecycle";
-import { RealismContext } from "../components/realismContext";
+import { ClearcoatContext, RealismContext } from "../components/realismContext";
 import { Workwear } from "../components/CeilingServices";
 import Factory from "../components/Factory";
 import Bus from "../components/Bus";
@@ -1120,6 +1120,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     fog range (18-40 m) would haze the Otokar meshes away, so
                     push fog out while the cell is on. */}
                 <RealismContext.Provider value={realistic}>
+                <ClearcoatContext.Provider value={realistic && Boolean(qualityProfile.clearcoat)}>
                 <Scene
                   showGrid={!showFactory}
                   interior={showFactory}
@@ -1129,6 +1130,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   softShadows={headsetShading && VR_OPTIONS.shadows === "soft"}
                   castShadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
                   realism={realistic}
+                  areaLights={Boolean(qualityProfile.areaLights)}
                   shadowResolution={qualityProfile.shadows}
                   shadowHz={qualityProfile.shadowHz}
                   lighting={lighting}
@@ -1270,6 +1272,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     </Suspense>
                   )}
                 </Scene>
+                </ClearcoatContext.Provider>
                 </RealismContext.Provider>
                 {/* Subscribe after the robot task components have mounted.
                     A camera outside this Suspense subscribed before them and

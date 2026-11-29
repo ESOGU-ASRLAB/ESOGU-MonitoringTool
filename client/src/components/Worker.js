@@ -35,6 +35,9 @@ export const WORKER_URL = process.env.PUBLIC_URL + '/assets/worker/walking_femal
  * source scene; the transparent check makes it a no-op after that.
  */
 const SOFT_ALPHA_MATERIALS = new Set(['Hairmat']);
+// Core silhouette meshes retain dynamic shadows; tiny accessories (eyelashes,
+// eyewear, gloves, shoes, hat) sit inside that silhouette and skip shadow draws.
+const WORKER_SHADOW_PARTS = new Set(['Body', 'Tops', 'Bottoms']);
 
 export function settleMaterials(scene) {
   scene.traverse((object) => {
@@ -60,9 +63,8 @@ export function useWorkerShadows(figure) {
   const desktop = useRealism();
   useEffect(() => {
     figure.traverse((part) => {
-      // Omit the soft cutout hair cards from the worker's shadow silhouette.
       if (!part.isSkinnedMesh) return;
-      part.castShadow = desktop && !SOFT_ALPHA_MATERIALS.has(part.material.name);
+      part.castShadow = desktop && WORKER_SHADOW_PARTS.has(part.name) && !SOFT_ALPHA_MATERIALS.has(part.material.name);
       part.receiveShadow = desktop;
     });
   }, [desktop, figure]);
@@ -208,6 +210,7 @@ function WorkerModel({ stations, seed = 1, modes, assistTargetRef, assistActiveR
   const chains = useMemo(() => workerChains(clone), [clone]);
   const random = useMemo(() => seededRandom(seed), [seed]);
   const plan = useRef(null);
+  const settledPose = useRef({ mode: null, yaw: NaN, x: NaN, z: NaN });
   const assist = useMemo(() => ({ target: new THREE.Vector3(), hand: new THREE.Vector3(), rest: new THREE.Vector3(), pole: new THREE.Vector3(), blend: 0 }), []);
   const spine = useMemo(() => clone.getObjectByName('mixamorigSpine1'), [clone]);
   const carry = useMemo(() => ({
@@ -273,6 +276,11 @@ function WorkerModel({ stations, seed = 1, modes, assistTargetRef, assistActiveR
           solveTwoBone(...arm, carry.hand, carry.pole);
         }
       }
+      settledPose.current.mode = null;
+      if (footprintRef.current) {
+        footprintRef.current.position.set(group.position.x, 0, group.position.z);
+        footprintRef.current.rotation.y = group.rotation.y;
+      }
       return;
     }
 
@@ -297,6 +305,11 @@ function WorkerModel({ stations, seed = 1, modes, assistTargetRef, assistActiveR
         assist.hand.lerpVectors(assist.rest, assist.hand, assist.blend);
         group.localToWorld(assist.pole.set(sign * 0.45, 1.05, -0.25));
         solveTwoBone(...arm, assist.hand, assist.pole);
+      }
+      settledPose.current.mode = null;
+      if (footprintRef.current) {
+        footprintRef.current.position.set(group.position.x, 0, group.position.z);
+        footprintRef.current.rotation.y = group.rotation.y;
       }
       return;
     }
@@ -350,7 +363,12 @@ function WorkerModel({ stations, seed = 1, modes, assistTargetRef, assistActiveR
         actionRef.current.timeScale = motion.speed / WALK_CLIP_SPEED;
       }
       if (pendantRef.current) pendantRef.current.visible = false;
+      settledPose.current.mode = null;
       walkPose(group, chains, motion.distance, p.length - motion.distance);
+      if (footprintRef.current) {
+        footprintRef.current.position.set(group.position.x, 0, group.position.z);
+        footprintRef.current.rotation.y = group.rotation.y;
+      }
       return;
     }
 
@@ -365,15 +383,18 @@ function WorkerModel({ stations, seed = 1, modes, assistTargetRef, assistActiveR
     group.rotation.y = yaw;
     if (actionRef.current) actionRef.current.paused = true;
     if (pendantRef.current) pendantRef.current.visible = p.mode === 'pendant';
-    holdPose(group, chains, p.mode);
-  });
-
-  useFrame(() => {
-    const worker = groupRef.current;
-    const footprint = footprintRef.current;
-    if (!worker || !footprint) return;
-    footprint.position.set(worker.position.x, 0, worker.position.z);
-    footprint.rotation.y = worker.rotation.y;
+    const prev = settledPose.current;
+    if (prev.mode !== p.mode || Math.abs(prev.yaw - yaw) > 1e-4 || prev.x !== station.at[0] || prev.z !== station.at[1]) {
+      holdPose(group, chains, p.mode);
+      prev.mode = p.mode;
+      prev.yaw = yaw;
+      prev.x = station.at[0];
+      prev.z = station.at[1];
+    }
+    if (footprintRef.current) {
+      footprintRef.current.position.set(group.position.x, 0, group.position.z);
+      footprintRef.current.rotation.y = group.rotation.y;
+    }
   });
 
   return (

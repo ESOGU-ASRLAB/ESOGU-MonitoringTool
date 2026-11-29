@@ -4,7 +4,7 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import * as THREE from 'three';
 import { PAINT, ACCENT, METAL, SURFACE_FINISH } from './scenePalette';
 import { publishTelemetry } from './robotTelemetry';
-import { useRealism } from './realismContext';
+import { useClearcoat } from './realismContext';
 
 /*
  * UR10e Robot Visualizer using actual STL meshes from the
@@ -42,9 +42,9 @@ const GRIPPER_MAT = { ...METAL.machined };
 const FLANGE_OFFSET = [-1.106132, -0.502789, -0.727752];
 const GRIPPER_FINGER_TRAVEL = 0.02; // metres of additional opening travel
 
-function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = SILVER }) {
+function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = SILVER, castShadow = true }) {
   const geometry = useLoader(STLLoader, url);
-  const realistic = useRealism();
+  const clearcoat = useClearcoat();
   const preparedGeometry = useMemo(() => {
     // STLLoader usually provides normals. Only compute if they're missing.
     if (!geometry.userData.__stlPrepared) {
@@ -57,10 +57,9 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
   }, [geometry]);
 
   return (
-    <mesh geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow receiveShadow>
-      {realistic && material.metalness < 0.2
-        // Realistic: robot enamel is semi-gloss -- a clear coat that catches
-        // the hall's lamps along each link. Bare metal keeps its own finish.
+    <mesh geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow={castShadow} receiveShadow>
+      {clearcoat && material.metalness < 0.2
+        // High/Ultra: robot enamel clear coat catches lamps along each link.
         ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
         : <meshStandardMaterial color={material.color} metalness={material.metalness} roughness={material.roughness} side={THREE.DoubleSide} />}
     </mesh>
@@ -369,6 +368,7 @@ export default function UR10eRobot({
                                             url={`${MESH_BASE}/sick_camera_mo.stl`}
                                             position={[-1.02433, -0.5466, -0.730752]}
                                             material={accent}
+                                            castShadow={false}
                                           />
                                         </group>}
 
@@ -389,6 +389,7 @@ export default function UR10eRobot({
                                             url={`${MESH_BASE}/gripper_lower_1.stl`}
                                             position={FLANGE_OFFSET}
                                             material={GRIPPER_MAT}
+                                            castShadow={false}
                                           />
                                         </group>
                                         <group ref={upperFinger}>
@@ -396,6 +397,7 @@ export default function UR10eRobot({
                                             url={`${MESH_BASE}/gripper_upper_1.stl`}
                                             position={FLANGE_OFFSET}
                                             material={GRIPPER_MAT}
+                                            castShadow={false}
                                           />
                                         </group>
                                         {/* Fingertip centre, measured off the finger meshes
@@ -410,6 +412,7 @@ export default function UR10eRobot({
                                           url={`${MESH_BASE}/cable_channel_flange.stl`}
                                           position={[-1.078132, -0.537789, -0.707752]}
                                           material={DARK_METAL}
+                                          castShadow={false}
                                         />
                                         {/* Cable channel (fixed from cable_channel_flange) */}
                                         <group position={[0.0, -0.051, -0.038]}>
@@ -417,6 +420,7 @@ export default function UR10eRobot({
                                             url={`${MESH_BASE}/cable_channel.stl`}
                                             position={[-1.078132, -0.486789, -0.669752]}
                                             material={DARK_METAL}
+                                            castShadow={false}
                                           />
                                         </group>
                                       </group>

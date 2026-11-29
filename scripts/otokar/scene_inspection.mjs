@@ -56,6 +56,7 @@ export function createInspector(overrides = {}) {
     useRef: (current) => ({ current }),
     useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
     useEffect: () => {},
+    useLayoutEffect: () => {},
     createContext: (value) => ({ value, Provider: ({ children }) => children }),
     useContext: (context) => context.value,
     /*
@@ -106,8 +107,13 @@ export function createInspector(overrides = {}) {
     const { type, props } = element;
     if (typeof type === 'function') { mount(type(props), parent); return; }
     let object = parent;
-    if (type === 'group' || type === 'mesh') {
-      object = type === 'mesh' ? new THREE.Mesh(props.geometry || new THREE.BufferGeometry()) : new THREE.Group();
+    if (type === 'group' || type === 'mesh' || type === 'instancedMesh') {
+      if (type === 'instancedMesh') {
+        const [geo, mat, count = 0] = props.args || [];
+        object = new THREE.InstancedMesh(geo || new THREE.BufferGeometry(), mat, count);
+      } else {
+        object = type === 'mesh' ? new THREE.Mesh(props.geometry || new THREE.BufferGeometry()) : new THREE.Group();
+      }
       if (props.position) object.position.fromArray(props.position);
       if (props.rotation) object.rotation.fromArray(props.rotation);
       if (props.scale) object.scale.fromArray(Array.isArray(props.scale) ? props.scale : [props.scale, props.scale, props.scale]);

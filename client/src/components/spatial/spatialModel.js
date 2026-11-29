@@ -57,13 +57,13 @@ export function orthographicPose(view, aspect, box) {
 }
 
 export const QUALITY_PRESETS = Object.freeze({
-  performance: { label: ['Performance', 'Performans'], dpr: [0.65, 0.7], shadows: 1024, shadowHz: 24, inspectionLod: 'vr',
-    ao: false, post: false, reflections: 0, shafts: false, compactFixtures: true, anisotropy: 4 },
-  balanced: { label: ['Balanced', 'Dengeli'], dpr: [0.75, 1], shadows: 1536, shadowHz: 30, inspectionLod: 'desktop',
-    ao: 'low', post: true, bloom: false, reflections: 0, shafts: true, compactFixtures: true, anisotropy: 8 },
-  high: { label: ['High', 'Yüksek'], dpr: [1, 1.75], shadows: 2048, ao: 'high', post: true, reflections: 256, shafts: true, compactFixtures: true, anisotropy: 12 },
-  ultra: { label: ['Ultra', 'Ultra'], dpr: [1, 2], shadows: 4096, ao: 'high', post: true, reflections: 256, shafts: true, compactFixtures: true, anisotropy: 16 },
-  vr: { label: ['VR optimized', 'VR için optimize'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false, reflections: 0, shafts: false, anisotropy: 4 },
+  performance: { label: ['Performance', 'Performans'], dpr: [0.65, 0.7], shadows: 1024, shadowHz: 20, inspectionLod: 'vr',
+    ao: false, post: false, areaLights: false, clearcoat: false, reflections: 0, shafts: false, compactFixtures: true, anisotropy: 4 },
+  balanced: { label: ['Balanced', 'Dengeli'], dpr: [0.75, 1], shadows: 1536, shadowHz: 24, inspectionLod: 'desktop',
+    ao: 'low', post: true, bloom: false, areaLights: false, clearcoat: false, reflections: 0, shafts: true, compactFixtures: true, anisotropy: 8 },
+  high: { label: ['High', 'Yüksek'], dpr: [1, 1.75], shadows: 2048, ao: 'high', post: true, areaLights: false, clearcoat: true, reflections: 256, shafts: true, compactFixtures: true, anisotropy: 12 },
+  ultra: { label: ['Ultra', 'Ultra'], dpr: [1, 2], shadows: 4096, ao: 'high', post: true, areaLights: false, clearcoat: true, reflections: 256, shafts: true, compactFixtures: false, anisotropy: 16 },
+  vr: { label: ['VR optimized', 'VR için optimize'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false, areaLights: false, clearcoat: false, reflections: 0, shafts: false, anisotropy: 4 },
 });
 export const QUALITY_STORAGE_KEY = 'matisse-render-quality';
 

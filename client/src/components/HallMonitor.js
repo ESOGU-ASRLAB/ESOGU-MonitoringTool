@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { METAL, SURFACE_FINISH } from './scenePalette';
-import { useRealism } from './realismContext';
+import { useClearcoat } from './realismContext';
 import { inspection, ifarlab } from './inspectionState';
 import { runWhileVisible } from './pageActivity';
 
@@ -15,6 +15,9 @@ const BEZEL = 0.035;
 const DEPTH = 0.075;
 const PX_W = 960;
 const PX_H = 540;
+const TEX_W = 512;
+const TEX_H = 288;
+const UPDATE_MS = 2000;
 const FONT = 'system-ui, sans-serif';
 const EDGE = 36;
 const BG = '#0b1720';
@@ -93,14 +96,17 @@ function drawCounters(ctx) {
 }
 
 function WorkcellDisplay({ page, centre }) {
-  const desktop = useRealism();
+  const clearcoat = useClearcoat();
   const { canvas, texture } = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = PX_W;
-    canvas.height = PX_H;
+    canvas.width = TEX_W;
+    canvas.height = TEX_H;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    // Skip NPOT mipmap generation on periodic updates to avoid D3D11 GPU stalls.
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
     return { canvas, texture };
   }, []);
 
@@ -109,18 +115,20 @@ function WorkcellDisplay({ page, centre }) {
     const draw = page === 'hall' ? drawOverview : drawCounters;
     let displayed;
     const paint = () => {
+      const pct = Math.round(THREE.MathUtils.clamp(inspection.progress, 0, 1) * 50) * 2;
       const values = page === 'hall' ? [inspection.status, ifarlab.ur, ifarlab.kawasaki] :
-        [Math.round(THREE.MathUtils.clamp(inspection.progress, 0, 1) * 100), inspection.cycle, inspection.defects,
+        [pct, inspection.cycle, inspection.defects,
           ifarlab.picks, ifarlab.scans, ifarlab.findings];
       if (displayed && values.every((value, index) => value === displayed[index])) return;
       displayed = values;
+      ctx.setTransform(TEX_W / PX_W, 0, 0, TEX_H / PX_H, 0, 0);
       draw(ctx);
       texture.needsUpdate = true;
     };
     let timer;
     const stop = runWhileVisible(() => {
       paint();
-      timer = setInterval(paint, 1000);
+      timer = setInterval(paint, UPDATE_MS);
     }, () => clearInterval(timer));
     return () => {
       stop();
@@ -136,10 +144,10 @@ function WorkcellDisplay({ page, centre }) {
       </mesh>
       <mesh position={[0, 0, DEPTH / 2 + 0.006]}>
         <planeGeometry args={[WIDTH, HEIGHT]} />
-        {desktop
+        {clearcoat
           ? <meshPhysicalMaterial {...SURFACE_FINISH.displayGlass} color="#08111b"
               emissive="#ffffff" emissiveMap={texture} emissiveIntensity={SURFACE_FINISH.displayEmission} />
-          : <meshStandardMaterial color="#08111b" roughness={0.58}
+          : <meshStandardMaterial color="#08111b" roughness={0.38}
               emissive="#ffffff" emissiveMap={texture} emissiveIntensity={SURFACE_FINISH.displayEmission} />}
       </mesh>
       {[-0.9, 0.9].map((x) => (

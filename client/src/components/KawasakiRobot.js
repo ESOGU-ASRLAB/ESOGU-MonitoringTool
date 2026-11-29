@@ -4,7 +4,7 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import * as THREE from 'three';
 import { PAINT, ACCENT, METAL, SURFACE_FINISH } from './scenePalette';
 import { publishTelemetry } from './robotTelemetry';
-import { useRealism } from './realismContext';
+import { useClearcoat } from './realismContext';
 
 /*
  * Kawasaki RS005L Robot (6-DOF) from ESOGU-HILTest-DualRobot-2.
@@ -58,7 +58,7 @@ function InspectionCameraTool({ toolRef }) {
 
 function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = WHITE_BODY }) {
   const geometry = useLoader(STLLoader, url);
-  const realistic = useRealism();
+  const clearcoat = useClearcoat();
   const preparedGeometry = useMemo(() => {
     // STLLoader usually provides normals. Only compute if they're missing.
     if (!geometry.userData.__stlPrepared) {
@@ -72,9 +72,7 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
 
   return (
     <mesh geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow receiveShadow>
-      {realistic && material.metalness < 0.2
-        // Realistic: robot enamel is semi-gloss -- a clear coat that catches
-        // the hall's lamps along each link. Bare metal keeps its own finish.
+      {clearcoat && material.metalness < 0.2
         ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
         : <meshStandardMaterial color={material.color} metalness={material.metalness} roughness={material.roughness} side={THREE.DoubleSide} />}
     </mesh>

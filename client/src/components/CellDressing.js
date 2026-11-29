@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils';
 import { useRealism } from './realismContext';
 import { ACCENT } from './scenePalette';
 
@@ -25,6 +26,42 @@ const FENCE_FEET = Object.freeze([
 ]);
 const FOOT_PLATE = new THREE.BoxGeometry(0.14, 0.014, 0.14);
 const FOOT_BOLT = new THREE.CylinderGeometry(0.007, 0.007, 0.006, 8);
+const CONDUIT_GEO = (() => {
+  const h = new THREE.BoxGeometry(2.78, 0.024, 0.024).translate(0.31, 0.074, 1.075);
+  const v = new THREE.BoxGeometry(0.024, 0.81, 0.024).translate(1.7, 0.49, 1.075);
+  const merged = mergeGeometries([h, v], false);
+  h.dispose();
+  v.dispose();
+  return merged;
+})();
+const SENSOR_CASE_GEO = new THREE.BoxGeometry(0.115, 0.14, 0.065);
+const SENSOR_FACE_GEO = new THREE.BoxGeometry(0.087, 0.106, 0.012);
+const SENSOR_LED_GEO = new THREE.BoxGeometry(0.035, 0.014, 0.004);
+const SIGN_GEO = new THREE.PlaneGeometry(SIGN.width, SIGN.height);
+const STACK_POLE_GEO = new THREE.CylinderGeometry(0.012, 0.012, 0.18, 10);
+const STACK_LENS_GEO = new THREE.CylinderGeometry(0.034, 0.034, 0.058, 16);
+const STACK_CAP_GEO = new THREE.CylinderGeometry(0.03, 0.034, 0.03, 16);
+const HAZARD_TAPE_GEO = (() => {
+  const { x0, x1, z0, z1, width, tile } = TAPE;
+  const strip = (length, [px, py, pz], yaw) => {
+    const geometry = new THREE.PlaneGeometry(length, width);
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i += 1) uv.setX(i, uv.getX(i) * (length / tile));
+    geometry.rotateX(-Math.PI / 2);
+    if (yaw) geometry.rotateY(yaw);
+    geometry.translate(px, py, pz);
+    return geometry;
+  };
+  const parts = [
+    strip(x1 - x0 + width, [(x0 + x1) / 2, TAPE.y, z0], 0),
+    strip(x1 - x0 + width, [(x0 + x1) / 2, TAPE.y, z1], 0),
+    strip(z1 - z0 - width, [x0, TAPE.y, (z0 + z1) / 2], Math.PI / 2),
+    strip(z1 - z0 - width, [x1, TAPE.y, (z0 + z1) / 2], Math.PI / 2),
+  ];
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
+})();
 
 function stripes() {
   const canvas = document.createElement('canvas');
@@ -127,12 +164,16 @@ function FenceFootings() {
       }
     });
     plateRef.current.instanceMatrix.needsUpdate = true;
+    plateRef.current.computeBoundingBox();
+    plateRef.current.computeBoundingSphere();
     boltRef.current.instanceMatrix.needsUpdate = true;
+    boltRef.current.computeBoundingBox();
+    boltRef.current.computeBoundingSphere();
   }, []);
   return (
     <>
-      <instancedMesh ref={plateRef} args={[FOOT_PLATE, footing, FENCE_FEET.length]} frustumCulled={false} receiveShadow dispose={null} />
-      <instancedMesh ref={boltRef} args={[FOOT_BOLT, bolt, FENCE_FEET.length * 4]} frustumCulled={false} dispose={null} />
+      <instancedMesh ref={plateRef} args={[FOOT_PLATE, footing, FENCE_FEET.length]} receiveShadow dispose={null} />
+      <instancedMesh ref={boltRef} args={[FOOT_BOLT, bolt, FENCE_FEET.length * 4]} dispose={null} />
     </>
   );
 }
@@ -144,22 +185,11 @@ function GuardSensor({ running }) {
   const { sensorCase, sensorFace, conduit, sensorGreen, sensorAmber } = materials();
   return (
     <group>
-      <mesh material={conduit} position={[0.31, 0.074, 1.075]} receiveShadow>
-        <boxGeometry args={[2.78, 0.024, 0.024]} />
-      </mesh>
-      <mesh material={conduit} position={[1.7, 0.49, 1.075]} receiveShadow>
-        <boxGeometry args={[0.024, 0.81, 0.024]} />
-      </mesh>
+      <mesh geometry={CONDUIT_GEO} material={conduit} receiveShadow dispose={null} />
       <group position={[1.7, 0.9, 1.1]}>
-        <mesh material={sensorCase} castShadow>
-          <boxGeometry args={[0.115, 0.14, 0.065]} />
-        </mesh>
-        <mesh material={sensorFace} position={[0, 0, 0.038]}>
-          <boxGeometry args={[0.087, 0.106, 0.012]} />
-        </mesh>
-        <mesh material={running ? sensorGreen : sensorAmber} position={[0, 0.027, 0.045]}>
-          <boxGeometry args={[0.035, 0.014, 0.004]} />
-        </mesh>
+        <mesh geometry={SENSOR_CASE_GEO} material={sensorCase} dispose={null} />
+        <mesh geometry={SENSOR_FACE_GEO} material={sensorFace} position={[0, 0, 0.038]} dispose={null} />
+        <mesh geometry={SENSOR_LED_GEO} material={running ? sensorGreen : sensorAmber} position={[0, 0.027, 0.045]} dispose={null} />
       </group>
     </group>
   );
@@ -167,25 +197,7 @@ function GuardSensor({ running }) {
 
 function HazardTape() {
   const { tapeMaterial } = materials();
-  // Each side its own strip; the stripes run along it.
-  const sides = useMemo(() => {
-    const { x0, x1, z0, z1, width, tile } = TAPE;
-    const strip = (length, position, yaw) => {
-      const geometry = new THREE.PlaneGeometry(length, width);
-      const uv = geometry.getAttribute('uv');
-      for (let i = 0; i < uv.count; i += 1) uv.setX(i, uv.getX(i) * (length / tile));
-      return { geometry, position, yaw };
-    };
-    return [
-      strip(x1 - x0 + width, [(x0 + x1) / 2, TAPE.y, z0], 0),
-      strip(x1 - x0 + width, [(x0 + x1) / 2, TAPE.y, z1], 0),
-      strip(z1 - z0 - width, [x0, TAPE.y, (z0 + z1) / 2], Math.PI / 2),
-      strip(z1 - z0 - width, [x1, TAPE.y, (z0 + z1) / 2], Math.PI / 2),
-    ];
-  }, []);
-  return sides.map(({ geometry, position, yaw }, i) => (
-    <mesh key={i} geometry={geometry} material={tapeMaterial} position={position} rotation={[-Math.PI / 2, 0, yaw]} receiveShadow />
-  ));
+  return <mesh geometry={HAZARD_TAPE_GEO} material={tapeMaterial} receiveShadow dispose={null} />;
 }
 
 /*
@@ -202,12 +214,9 @@ function StackLight({ running }) {
   const [x, y, z] = CABINET_TOP;
   return (
     <group position={[x + 0.14, y, z - 0.1]}>
-      <mesh material={pole} position={[0, 0.09, 0]} castShadow>
-        <cylinderGeometry args={[0.012, 0.012, 0.18, 12]} />
-      </mesh>
+      <mesh geometry={STACK_POLE_GEO} material={pole} position={[0, 0.09, 0]} dispose={null} />
       {lenses.map(({ color, lit }, i) => (
-        <mesh key={color} position={[0, 0.21 + (2 - i) * 0.062, 0]} castShadow>
-          <cylinderGeometry args={[0.034, 0.034, 0.058, 20]} />
+        <mesh key={color} geometry={STACK_LENS_GEO} position={[0, 0.21 + (2 - i) * 0.062, 0]} dispose={null}>
           <meshStandardMaterial
             color={color}
             emissive={color}
@@ -219,9 +228,7 @@ function StackLight({ running }) {
           />
         </mesh>
       ))}
-      <mesh material={cap} position={[0, 0.21 + 3 * 0.062 - 0.012, 0]}>
-        <cylinderGeometry args={[0.03, 0.034, 0.03, 20]} />
-      </mesh>
+      <mesh geometry={STACK_CAP_GEO} material={cap} position={[0, 0.21 + 3 * 0.062 - 0.012, 0]} dispose={null} />
     </group>
   );
 }
@@ -236,9 +243,7 @@ export default function CellDressing({ running }) {
       <FenceFootings />
       <StackLight running={running} />
       <GuardSensor running={running} />
-      <mesh material={sign} position={SIGN.position}>
-        <planeGeometry args={[SIGN.width, SIGN.height]} />
-      </mesh>
+      <mesh geometry={SIGN_GEO} material={sign} position={SIGN.position} dispose={null} />
     </group>
   );
 }

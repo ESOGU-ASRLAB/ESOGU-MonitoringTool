@@ -88,6 +88,7 @@ export default function MeshFence({ panels }) {
   const gl = useThree((state) => state.gl);
   const posts = useRef(null);
   const rails = useRef(null);
+  const infills = useRef(null);
   const material = useMemo(() => {
     wires ??= wireMaterial(gl.capabilities.getMaxAnisotropy());
     return wires;
@@ -107,7 +108,7 @@ export default function MeshFence({ panels }) {
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D();
     for (const [index, { x, y, angle }] of poses.entries()) {
-      dummy.rotation.z = angle;
+      dummy.rotation.set(0, 0, angle, 'XYZ');
       const dx = Math.cos(angle) * (LENGTH - POST) / 2;
       const dy = Math.sin(angle) * (LENGTH - POST) / 2;
       for (let i = 0; i < 2; i += 1) {
@@ -119,8 +120,12 @@ export default function MeshFence({ panels }) {
         dummy.updateMatrix();
         rails.current.setMatrixAt(index * 2 + i, dummy.matrix);
       }
+      dummy.position.set(x, y, GAP + MESH_H / 2);
+      dummy.rotation.set(Math.PI / 2, 0, angle, 'ZYX');
+      dummy.updateMatrix();
+      infills.current.setMatrixAt(index, dummy.matrix);
     }
-    for (const batch of [posts.current, rails.current]) {
+    for (const batch of [posts.current, rails.current, infills.current]) {
       batch.instanceMatrix.needsUpdate = true;
       batch.computeBoundingBox();
       batch.computeBoundingSphere();
@@ -131,11 +136,7 @@ export default function MeshFence({ panels }) {
     <group name="cell-guarding">
       <instancedMesh name="guard-posts" ref={posts} args={[postGeometry, upright, poses.length * 2]} castShadow receiveShadow />
       <instancedMesh name="guard-rails" ref={rails} args={[railGeometry, crossbar, poses.length * 2]} castShadow receiveShadow />
-      {/* Keep each transparent infill separately sortable. */}
-      {poses.map(({ x, y, angle }) => (
-        <mesh key={x + ',' + y} name="guard-infill" geometry={meshGeometry} material={material}
-          position={[x, y, GAP + MESH_H / 2]} rotation={[Math.PI / 2, 0, angle, 'ZYX']} />
-      ))}
+      <instancedMesh name="guard-infill" ref={infills} args={[meshGeometry, material, poses.length]} />
     </group>
   );
 }

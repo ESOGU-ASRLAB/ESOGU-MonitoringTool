@@ -1,9 +1,9 @@
-import React, { useMemo, Suspense } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, Suspense } from 'react';
 import { useLoader } from '@react-three/fiber';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import * as THREE from 'three';
 import { ACCENT, METAL, POLYMER, SURFACE_FINISH } from './scenePalette';
-import { useRealism } from './realismContext';
+import { useClearcoat } from './realismContext';
 
 /*
  * OTA mobile base (AGV) that carries the Kawasaki RS005L arm.
@@ -30,9 +30,18 @@ const WHEEL = { ...POLYMER.rubber };
 // Sarhoş Tekerlek (Caster) Donanımı: Galvanizli/Döküm çelik
 const CASTER = { ...METAL.machined };
 
+const CASTER_GEO = new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12);
+const CASTER_MAT = new THREE.MeshStandardMaterial({ color: CASTER.color, metalness: CASTER.metalness, roughness: CASTER.roughness });
+const CASTER_POSITIONS = [
+  [0.37, -0.22, -0.048],
+  [0.37, 0.22, -0.048],
+  [-0.37, -0.22, -0.048],
+  [-0.37, 0.22, -0.048],
+];
+
 function StlMesh({ url, position, rotation, material, castShadow = true, receiveShadow = true }) {
   const geometry = useLoader(STLLoader, url);
-  const desktop = useRealism();
+  const clearcoat = useClearcoat();
   const prepared = useMemo(() => {
     if (!geometry.userData.__stlPrepared) {
       if (!geometry.attributes?.normal) geometry.computeVertexNormals();
@@ -50,20 +59,27 @@ function StlMesh({ url, position, rotation, material, castShadow = true, receive
       castShadow={castShadow}
       receiveShadow={receiveShadow}
     >
-      {desktop && material === BODY
+      {clearcoat && material === BODY
         ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
         : <meshStandardMaterial {...material} side={THREE.DoubleSide} />}
     </mesh>
   );
 }
 
-function Caster({ position }) {
-  return (
-    <mesh position={position} receiveShadow>
-      <cylinderGeometry args={[0.05, 0.05, 0.07, 16]} />
-      <meshStandardMaterial color={CASTER.color} metalness={CASTER.metalness} roughness={CASTER.roughness} />
-    </mesh>
-  );
+function Casters() {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const matrix = new THREE.Matrix4();
+    CASTER_POSITIONS.forEach(([x, y, z], i) => {
+      matrix.makeTranslation(x, y, z);
+      ref.current.setMatrixAt(i, matrix);
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.computeBoundingBox();
+    ref.current.computeBoundingSphere();
+  }, []);
+  return <instancedMesh ref={ref} args={[CASTER_GEO, CASTER_MAT, CASTER_POSITIONS.length]} receiveShadow dispose={null} />;
 }
 
 export default function AGVBase() {
@@ -71,13 +87,10 @@ export default function AGVBase() {
     <group rotation={[-Math.PI / 2, 0, 0]}>
       <Suspense fallback={null}>
         <StlMesh url={`${BASE}/OTA-v0.7.stl`} position={[-0.1, 0, -0.1625]} material={BODY} />
-        <StlMesh url={`${BASE}/AnaTeker.stl`} position={[0, -0.3, -0.06]} rotation={[0, 0, Math.PI / 2]} material={WHEEL} />
-        <StlMesh url={`${BASE}/AnaTeker.stl`} position={[0, 0.3, -0.06]} rotation={[0, 0, Math.PI / 2]} material={WHEEL} />
+        <StlMesh url={`${BASE}/AnaTeker.stl`} position={[0, -0.3, -0.06]} rotation={[0, 0, Math.PI / 2]} material={WHEEL} castShadow={false} />
+        <StlMesh url={`${BASE}/AnaTeker.stl`} position={[0, 0.3, -0.06]} rotation={[0, 0, Math.PI / 2]} material={WHEEL} castShadow={false} />
       </Suspense>
-      <Caster position={[0.37, -0.22, -0.048]} />
-      <Caster position={[0.37, 0.22, -0.048]} />
-      <Caster position={[-0.37, -0.22, -0.048]} />
-      <Caster position={[-0.37, 0.22, -0.048]} />
+      <Casters />
     </group>
   );
 }

@@ -6,6 +6,7 @@ import { ROOM, LIGHTING, RENDER_FINISH } from './scenePalette';
 import { HallEnvironment } from './Realism';
 import { LIGHTING_PRESETS } from './factoryGraphics';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment';
+import HallDaylight from './HallDaylight';
 
 const TILE_METERS = 10; // matches the bold section line spacing
 const CELL_METERS = 1;
@@ -121,6 +122,7 @@ export default function Scene({
   headset = false,
   // Desktop adds the local work-bay fixtures to the shared lighting rig.
   realism = false,
+  areaLights = false,
   shadowResolution = null,
   shadowHz,
   lighting = LIGHTING_PRESETS.standard,
@@ -129,7 +131,7 @@ export default function Scene({
 }) {
   const gridTexture = useGridTexture();
   const floorSize = floorSizeProp || 80;
-  const fixtureBanks = interior && realism;
+  const fixtureBanks = interior && realism && areaLights;
   const shadow = RENDER_FINISH.shadow;
   const shadowSize = headset ? shadow.headsetSize : shadowResolution ?? shadow.desktopSize;
   const shadowKey = useRef(null);
@@ -202,15 +204,22 @@ export default function Scene({
       />
       {/* Sky bounce above, floor bounce below. The lower colour is the floor's
           own tone, so light coming back up off the concrete carries it. */}
-      <hemisphereLight color={ROOM.skyBounce} groundColor={ROOM.groundBounce} intensity={interior ? LIGHTING.hemisphere * lighting.fill : 0.4} />
+      <hemisphereLight color={ROOM.skyBounce} groundColor={ROOM.groundBounce}
+        intensity={interior ? LIGHTING.hemisphere * (fixtureBanks ? 1 : 1.45) * lighting.fill : 0.4} />
       {interior && (
         <directionalLight color={lighting.daylightColor ?? ROOM.daylight} position={[16, 13, -6]}
-          intensity={(fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight) * lighting.daylight} />
+          intensity={(fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight * 1.15) * lighting.daylight} />
       )}
-      {fixtureBanks && (
+      {interior && realism && !fixtureBanks && (
+        <directionalLight color={ROOM.lamp} position={[-14, 11, 8]}
+          intensity={0.28 * lighting.fixtures} />
+      )}
+      {fixtureBanks ? (
         <Suspense fallback={null}>
           <FactoryFixtureBanks lighting={lighting} shafts={shafts} compact={compactFixtures} />
         </Suspense>
+      ) : (
+        interior && realism && shafts && <HallDaylight lighting={lighting} shafts={shafts} areaLights={false} />
       )}
 
       {showGrid && (

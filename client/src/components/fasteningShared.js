@@ -47,7 +47,7 @@ const INTO_DOOR = new THREE.Vector3(1, 0, 0);
  * CATCH_UP the cell simply runs late.
  */
 export const SUB_STEP = 1 / 30;
-export const CATCH_UP = 0.5;
+export const CATCH_UP = 0.12;
 export function subSteps(dt, step) {
   let remaining = Math.min(dt, CATCH_UP);
   do {
@@ -57,15 +57,25 @@ export function subSteps(dt, step) {
   } while (remaining > 1e-9);
 }
 
+const armJointPool = new WeakMap();
 // `upAxis`/`up`, when given, hold the tool's roll too (see solveIK).
 export function driveArm(arm, joints, target, aim, axis, upAxis = null, up = null, iterations = undefined) {
   const objects = arm.jointsRef.current;
   if (!objects || objects.length < 6 || objects.some((o) => !o) || !arm.toolRef.current) return;
+  let descriptors = armJointPool.get(arm);
+  if (!descriptors || descriptors.length !== joints.length) {
+    descriptors = joints.map((j, i) => ({ ...j, object: objects[i] }));
+    armJointPool.set(arm, descriptors);
+  } else {
+    for (let i = 0; i < joints.length; i += 1) descriptors[i].object = objects[i];
+  }
   solveIK({
-    joints: joints.map((j, i) => ({ ...j, object: objects[i] })), tool: arm.toolRef.current,
+    joints: descriptors, tool: arm.toolRef.current,
     localAxis: axis, target, aim, upAxis, up, ...(iterations ? { iterations } : {}),
   });
-  arm.driveRef.current = joints.map((j, i) => j.toDeg(objects[i].rotation[j.axis]));
+  const out = Array.isArray(arm.driveRef.current) && arm.driveRef.current.length === joints.length
+    ? arm.driveRef.current : (arm.driveRef.current = new Array(joints.length));
+  for (let i = 0; i < joints.length; i += 1) out[i] = joints[i].toDeg(objects[i].rotation[joints[i].axis]);
 }
 
 /*
@@ -99,17 +109,18 @@ export function setOpacity(object, opacity) {
 export const SCREW_HEAD = 0.012;
 export const SINK = 0.012;
 
+const SCREW_HEAD_GEO = new THREE.CylinderGeometry(0.012, 0.012, SCREW_HEAD, 10);
+const SCREW_SLOT_GEO = new THREE.BoxGeometry(0.016, 0.002, 0.003);
+
 // A screw head with its drive slot; `spinRef` turns about its own axis (local y).
 export function ScrewHead({ objectRef, spinRef, position, rotation, transparent = false, visible = false }) {
   return (
     <group ref={objectRef} position={position} rotation={rotation} visible={visible}>
       <group ref={spinRef}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.012, 0.012, SCREW_HEAD, 12]} />
+        <mesh geometry={SCREW_HEAD_GEO} dispose={null}>
           <meshStandardMaterial color="#b9c4cb" metalness={0.8} roughness={0.25} transparent={transparent} />
         </mesh>
-        <mesh position={[0, SCREW_HEAD / 2 + 0.001, 0]}>
-          <boxGeometry args={[0.016, 0.002, 0.003]} />
+        <mesh geometry={SCREW_SLOT_GEO} position={[0, SCREW_HEAD / 2 + 0.001, 0]} dispose={null}>
           <meshStandardMaterial color="#313e47" metalness={0.7} roughness={0.3} transparent={transparent} />
         </mesh>
       </group>

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils';
 import { PAINT, POLYMER } from './scenePalette';
 import { decorativeDetail } from './factoryGraphics';
 
@@ -16,6 +17,30 @@ import { decorativeDetail } from './factoryGraphics';
  */
 const BEZEL = '#3a424a';
 const LED_COLORS = ['#35e07a', '#35e07a', '#35e07a', '#3aa0ff', '#ffb020'];
+const CABINET_MAT = new THREE.MeshStandardMaterial({ ...PAINT.cabinet });
+const PLINTH_MAT = new THREE.MeshStandardMaterial({ color: '#111417', roughness: 0.7 });
+const RACK_UNIT_MAT = new THREE.MeshStandardMaterial({ ...PAINT.rackUnit, emissive: '#102536', emissiveIntensity: 0.24 });
+const BEZEL_MAT = new THREE.MeshStandardMaterial({ color: BEZEL, roughness: 0.4, metalness: 0.08 });
+const LED_MAT = new THREE.MeshBasicMaterial({ toneMapped: false });
+const STRIP_MAT = new THREE.MeshBasicMaterial({ color: '#8fd0ff', toneMapped: false });
+const GLASS_MAT = new THREE.MeshStandardMaterial({ ...POLYMER.cabinetGlass, transparent: true, opacity: 0.14, depthWrite: false });
+const HANDLE_MAT = new THREE.MeshStandardMaterial({ color: '#9aa1a8', roughness: 0.3, metalness: 0.9 });
+const CABLE_BLACK_MAT = new THREE.MeshStandardMaterial({ color: '#15181b', roughness: 0.7 });
+const CABLE_BLUE_MAT = new THREE.MeshStandardMaterial({ color: '#2060cd', roughness: 0.7 });
+
+function buildCabinetFrame(width, height, depth) {
+  const parts = [
+    new THREE.BoxGeometry(width, height, 0.02).translate(0, height / 2, -depth / 2 + 0.01),
+    new THREE.BoxGeometry(0.02, height, depth).translate(-(width / 2 - 0.01), height / 2, 0),
+    new THREE.BoxGeometry(0.02, height, depth).translate(width / 2 - 0.01, height / 2, 0),
+    new THREE.BoxGeometry(width, 0.04, depth).translate(0, height - 0.02, 0),
+    new THREE.BoxGeometry(width, 0.03, 0.012).translate(0, height - 0.03, depth / 2 + 0.005),
+    new THREE.BoxGeometry(width, 0.03, 0.012).translate(0, 0.12, depth / 2 + 0.005),
+  ];
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
 
 function Cabinet({ width, height, depth, units, seed = 1 }) {
   const ledRef = useRef(null);
@@ -68,8 +93,13 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
       mesh.setColorAt(i, led.color);
     });
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [leds, units, inner.h, inner.w, inner.d, unitH]);
+
+  const frameGeometry = useMemo(() => buildCabinetFrame(width, height, depth), [width, height, depth]);
+  useEffect(() => () => frameGeometry.dispose(), [frameGeometry]);
 
   const off = useMemo(() => new THREE.Color('#0d1a12'), []);
   const tick = useRef(0);
@@ -92,66 +122,36 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
 
   return (
     <group>
-      {/* Frame: back, sides, roof and plinth; the front is the glass door. */}
-      <mesh position={[0, height / 2, -depth / 2 + 0.01]} castShadow receiveShadow>
-        <boxGeometry args={[width, height, 0.02]} />
-        <meshStandardMaterial {...PAINT.cabinet} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * (width / 2 - 0.01), height / 2, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.02, height, depth]} />
-          <meshStandardMaterial {...PAINT.cabinet} />
-        </mesh>
-      ))}
-      <mesh position={[0, height - 0.02, 0]} castShadow>
-        <boxGeometry args={[width, 0.04, depth]} />
-        <meshStandardMaterial {...PAINT.cabinet} />
-      </mesh>
-      <mesh position={[0, 0.05, 0]}>
+      {/* Merged steel frame (back, sides, roof and door trim) -> 1 draw + 1 shadow draw. */}
+      <mesh geometry={frameGeometry} material={CABINET_MAT} castShadow receiveShadow />
+      <mesh position={[0, 0.05, 0]} material={PLINTH_MAT}>
         <boxGeometry args={[width, 0.1, depth]} />
-        <meshStandardMaterial color="#111417" roughness={0.7} />
       </mesh>
 
       {/* Servers: a stack of units, each with a bezel stripe across its face. */}
       <group position={[0, 0.1 + inner.h / 2 + 0.02, -0.02]}>
-        <instancedMesh name="cabinet-server-units" ref={unitRef} args={[null, null, units]}>
+        <instancedMesh name="cabinet-server-units" ref={unitRef} args={[null, RACK_UNIT_MAT, units]}>
           <boxGeometry args={[inner.w, unitH * 0.9, inner.d]} />
-          <meshStandardMaterial {...PAINT.rackUnit} />
         </instancedMesh>
-        <instancedMesh name="cabinet-server-bezels" ref={bezelRef} args={[null, null, units]}>
+        <instancedMesh name="cabinet-server-bezels" ref={bezelRef} args={[null, BEZEL_MAT, units]}>
           <planeGeometry args={[inner.w * 0.6, unitH * 0.35]} />
-          <meshStandardMaterial color={BEZEL} roughness={0.4} metalness={0.08} />
         </instancedMesh>
-        <instancedMesh ref={ledRef} args={[null, null, leds.length]} frustumCulled={false}>
+        <instancedMesh ref={ledRef} args={[null, LED_MAT, leds.length]}>
           <boxGeometry args={[0.012, 0.008, 0.004]} />
-          <meshBasicMaterial toneMapped={false} />
         </instancedMesh>
       </group>
 
-      {/* Light strip under the roof, lighting the rack from inside. */}
-      <mesh position={[0, height - 0.06, depth / 2 - 0.06]}>
+      {/* Emissive strip under the roof (no dynamic pointLight so forward PBR avoids 7 extra per-pixel point lights). */}
+      <mesh position={[0, height - 0.06, depth / 2 - 0.06]} material={STRIP_MAT}>
         <boxGeometry args={[width - 0.08, 0.015, 0.02]} />
-        <meshBasicMaterial color="#8fd0ff" toneMapped={false} />
       </mesh>
-      <pointLight position={[0, height - 0.15, depth / 2 - 0.1]} color="#8fd0ff" intensity={0.6} distance={Math.max(height, 1.2)} decay={2} />
 
-      {/* Glass door with a thin frame and a handle. */}
-      <mesh position={[0, height / 2, depth / 2]}>
+      {/* Glass door and handle. */}
+      <mesh position={[0, height / 2, depth / 2]} material={GLASS_MAT}>
         <planeGeometry args={[width - 0.04, height - 0.04]} />
-        <meshStandardMaterial {...POLYMER.cabinetGlass} transparent opacity={0.14} depthWrite={false} />
       </mesh>
-      {[
-        [0, height - 0.03, width, 0.03],
-        [0, 0.12, width, 0.03],
-      ].map(([x, y, w, h]) => (
-        <mesh key={y} position={[x, y, depth / 2 + 0.005]}>
-          <boxGeometry args={[w, h, 0.012]} />
-          <meshStandardMaterial {...PAINT.cabinet} roughness={0.5} />
-        </mesh>
-      ))}
-      <mesh position={[width / 2 - 0.05, height / 2, depth / 2 + 0.02]}>
+      <mesh position={[width / 2 - 0.05, height / 2, depth / 2 + 0.02]} material={HANDLE_MAT}>
         <boxGeometry args={[0.015, Math.min(0.3, height * 0.2), 0.02]} />
-        <meshStandardMaterial color="#9aa1a8" roughness={0.3} metalness={0.9} />
       </mesh>
     </group>
   );
@@ -196,13 +196,21 @@ function floorCable(points, radius) {
 export function IfarlabCabinet() {
   const cables = useMemo(() => {
     const back = MINI.y + MINI.depth / 2 - 0.02; // leave from the cabinet's back
+    const blackParts = [
+      floorCable([[MINI.x + 0.08, back], [MINI.x + 0.4, back + 0.25], [-0.6, -0.55], [-0.25, -0.12], [-0.25, 0.02]], 0.018),
+      floorCable([[MINI.x - 0.08, back], [MINI.x - 0.4, back + 0.3], [-2.05, -0.62], [-2.3, -0.5]], 0.018),
+    ];
+    const blueParts = [
+      floorCable([[MINI.x + 0.12, back], [MINI.x + 0.45, back + 0.2], [-0.58, -0.6], [-0.2, -0.16], [-0.2, 0.02]], 0.01),
+      floorCable([[MINI.x - 0.12, back], [MINI.x - 0.45, back + 0.25], [-2.1, -0.66], [-2.36, -0.5]], 0.01),
+    ];
+    const black = mergeGeometries(blackParts, false);
+    const blue = mergeGeometries(blueParts, false);
+    blackParts.forEach((g) => g.dispose());
+    blueParts.forEach((g) => g.dispose());
     return [
-      // UR10e: across behind the fence line to its rail's start.
-      { geometry: floorCable([[MINI.x + 0.08, back], [MINI.x + 0.4, back + 0.25], [-0.6, -0.55], [-0.25, -0.12], [-0.25, 0.02]], 0.018), color: '#15181b' },
-      { geometry: floorCable([[MINI.x + 0.12, back], [MINI.x + 0.45, back + 0.2], [-0.58, -0.6], [-0.2, -0.16], [-0.2, 0.02]], 0.01), color: '#2060cd' },
-      // Kawasaki: out the other way to the AGV rail's start.
-      { geometry: floorCable([[MINI.x - 0.08, back], [MINI.x - 0.4, back + 0.3], [-2.05, -0.62], [-2.3, -0.5]], 0.018), color: '#15181b' },
-      { geometry: floorCable([[MINI.x - 0.12, back], [MINI.x - 0.45, back + 0.25], [-2.1, -0.66], [-2.36, -0.5]], 0.01), color: '#2060cd' },
+      { geometry: black, material: CABLE_BLACK_MAT },
+      { geometry: blue, material: CABLE_BLUE_MAT },
     ];
   }, []);
   useEffect(() => () => cables.forEach((c) => c.geometry.dispose()), [cables]);
@@ -212,10 +220,8 @@ export function IfarlabCabinet() {
       <group position={[MINI.x, 0, -MINI.y]}>
         <Cabinet width={MINI.width} height={MINI.height} depth={MINI.depth} units={7} seed={11} />
       </group>
-      {cables.map(({ geometry, color }, i) => (
-        <mesh key={i} geometry={geometry} receiveShadow>
-          <meshStandardMaterial color={color} roughness={0.7} />
-        </mesh>
+      {cables.map(({ geometry, material }, i) => (
+        <mesh key={i} geometry={geometry} material={material} receiveShadow />
       ))}
     </group>
   );

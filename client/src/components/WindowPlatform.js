@@ -3,7 +3,7 @@ import { useLoader } from '@react-three/fiber';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils';
 import * as THREE from 'three';
-import { useRealism } from './realismContext';
+import { useClearcoat } from './realismContext';
 import { SURFACE_FINISH } from './scenePalette';
 
 const ROOT = process.env.PUBLIC_URL + '/new_usecase';
@@ -25,18 +25,17 @@ function smoothPanel(source) {
 
 function Part({ file, color, metalness = 0.55, roughness = 0.42, door = false }) {
   const source = useLoader(STLLoader, `${ROOT}/${file}`);
-  const realistic = useRealism();
+  const clearcoat = useClearcoat();
   const geometry = useMemo(() => door ? smoothPanel(source) : source, [door, source]);
   return (
     // A door leaf is tagged so the inspection cameras (DualDoorInspectionTasks)
     // can find its real surface.
-    <mesh geometry={geometry} castShadow receiveShadow userData={door ? { doorSurface: true } : undefined}>
-      {door && realistic
-        // Realistic: a painted body panel -- white basecoat under a clear
-        // lacquer, so the hall's lamps run along the door's curves as they do
-        // on a car on the line.
+    <mesh geometry={geometry} castShadow={door} receiveShadow userData={door ? { doorSurface: true } : undefined}>
+      {door && clearcoat
         ? <meshPhysicalMaterial {...SURFACE_FINISH.stampedPanel} side={THREE.DoubleSide} />
-        : <meshStandardMaterial color={color} metalness={metalness} roughness={roughness} side={THREE.DoubleSide} />}
+        : <meshStandardMaterial color={door ? SURFACE_FINISH.stampedPanel.color : color}
+            metalness={door ? SURFACE_FINISH.stampedPanel.metalness : metalness}
+            roughness={door ? SURFACE_FINISH.stampedPanel.roughness : roughness} side={THREE.DoubleSide} />}
     </mesh>
   );
 }

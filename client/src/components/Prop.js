@@ -21,7 +21,7 @@ export const PROP_BASE = process.env.PUBLIC_URL + '/assets/props/';
  * `yaw` turns the model inside that frame, for files whose front does not
  * already face +z.
  */
-export function fitted(scene, height, anchor, yaw) {
+export function fitted(scene, height, anchor, yaw, castShadow = true) {
   const clone = scene.clone(true);
   clone.rotation.y = yaw;
   clone.updateMatrixWorld(true);
@@ -37,15 +37,15 @@ export function fitted(scene, height, anchor, yaw) {
   holder.scale.setScalar(scale);
   holder.traverse((child) => {
     if (!child.isMesh) return;
-    child.castShadow = true;
+    child.castShadow = castShadow;
     child.receiveShadow = true;
   });
   return holder;
 }
 
-function PropModel({ url, height, anchor = 'floor', yaw = 0, ...props }) {
+function PropModel({ url, height, anchor = 'floor', yaw = 0, castShadow = true, ...props }) {
   const { scene } = useGLTF(url);
-  const object = useMemo(() => fitted(scene, height, anchor, yaw), [scene, height, anchor, yaw]);
+  const object = useMemo(() => fitted(scene, height, anchor, yaw, castShadow), [scene, height, anchor, yaw, castShadow]);
   return (
     <group {...props}>
       <primitive object={object} />

@@ -43,88 +43,97 @@ const rod = new THREE.MeshStandardMaterial({ color: '#7d8488', metalness: 0.8, r
 const cable = new THREE.MeshStandardMaterial({ color: '#1d2125', metalness: 0, roughness: 0.6 });
 const junction = new THREE.MeshStandardMaterial({ color: '#c9ccc9', metalness: 0.05, roughness: 0.5 });
 
-function Rungs({ z }) {
-  const ref = useRef(null);
-  const count = Math.floor((TRAY.x1 - TRAY.x0) / TRAY.rung);
-  useLayoutEffect(() => {
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < count; i += 1) {
-      dummy.position.set(TRAY.x0 + (i + 0.5) * TRAY.rung, TRAY.height - TRAY.side / 2 + 0.012, z);
-      dummy.updateMatrix();
-      ref.current.setMatrixAt(i, dummy.matrix);
-    }
-    ref.current.instanceMatrix.needsUpdate = true;
-  }, [count, z]);
-  return (
-    <instancedMesh ref={ref} args={[null, galvanised, count]} castShadow>
-      <boxGeometry args={[0.025, 0.012, TRAY.width]} />
-    </instancedMesh>
-  );
-}
-
-function Tray({ z }) {
-  const length = TRAY.x1 - TRAY.x0;
-  const cx = (TRAY.x0 + TRAY.x1) / 2;
-  const hangers = useMemo(() => {
-    const out = [];
-    for (let x = TRAY.x0 + 0.6; x < TRAY.x1; x += 2.4) out.push(x);
-    return out;
-  }, []);
-  return (
-    <group>
-      {[-1, 1].map((side) => (
-        <mesh key={side} material={galvanised} position={[cx, TRAY.height, z + side * TRAY.width / 2]} castShadow>
-          <boxGeometry args={[length, TRAY.side, 0.012]} />
-        </mesh>
-      ))}
-      <Rungs z={z} />
-      {hangers.map((x) => {
-        const top = roofAt(x);
-        const length2 = top - TRAY.height;
-        return (
-          <group key={x}>
-            {[-1, 1].map((side) => (
-              <mesh key={side} material={rod} position={[x, TRAY.height + length2 / 2, z + side * (TRAY.width / 2 + 0.03)]}>
-                <cylinderGeometry args={[0.006, 0.006, length2, 6]} />
-              </mesh>
-            ))}
-            {/* The trapeze bar the tray sits on. */}
-            <mesh material={rod} position={[x, TRAY.height - TRAY.side / 2 - 0.02, z]}>
-              <boxGeometry args={[0.04, 0.04, TRAY.width + 0.12]} />
-            </mesh>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-function Drop({ offset }) {
-  const x = offset[0] + CABINET.x;
-  const z = offset[2] + CABINET.z;
-  const length = TRAY.height - TRAY.side / 2 - CABINET.top;
-  return (
-    <group>
-      {/* A bundle of three cables down to the cabinet's roof, and the gland box. */}
-      {[-0.025, 0, 0.025].map((dx) => (
-        <mesh key={dx} material={cable} position={[x + dx, CABINET.top + length / 2, z - 0.05]} castShadow>
-          <cylinderGeometry args={[0.012, 0.012, length, 8]} />
-        </mesh>
-      ))}
-      <mesh material={junction} position={[x, CABINET.top + 0.06, z - 0.05]} castShadow>
-        <boxGeometry args={[0.16, 0.12, 0.1]} />
-      </mesh>
-    </group>
-  );
-}
+const UNIT_ROD_GEO = new THREE.CylinderGeometry(0.006, 0.006, 1, 6);
+const TRAPEZE_GEO = new THREE.BoxGeometry(0.04, 0.04, TRAY.width + 0.12);
+const RUNG_GEO = new THREE.BoxGeometry(0.025, 0.012, TRAY.width);
+const RAIL_GEO = new THREE.BoxGeometry(TRAY.x1 - TRAY.x0, TRAY.side, 0.012);
+const DROP_CABLE_GEO = new THREE.CylinderGeometry(0.012, 0.012, TRAY.height - TRAY.side / 2 - CABINET.top, 8);
+const JUNCTION_GEO = new THREE.BoxGeometry(0.16, 0.12, 0.1);
 
 export function CableTrays() {
   const realistic = useRealism();
+  const railRef = useRef(null);
+  const rungRef = useRef(null);
+  const rodRef = useRef(null);
+  const trapezeRef = useRef(null);
+  const cableRef = useRef(null);
+  const junctionRef = useRef(null);
+
+  const layout = useMemo(() => {
+    const rows = ROWS.map((z) => z - 0.05);
+    const rungCountPerRow = Math.floor((TRAY.x1 - TRAY.x0) / TRAY.rung);
+    const hangerXs = [];
+    for (let x = TRAY.x0 + 0.6; x < TRAY.x1; x += 2.4) hangerXs.push(x);
+    return { rows, rungCountPerRow, hangerXs };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!realistic) return;
+    const dummy = new THREE.Object3D();
+    const cx = (TRAY.x0 + TRAY.x1) / 2;
+    let railIdx = 0;
+    let rungIdx = 0;
+    let rodIdx = 0;
+    let trapIdx = 0;
+    for (const z of layout.rows) {
+      dummy.scale.set(1, 1, 1);
+      for (const side of [-1, 1]) {
+        dummy.position.set(cx, TRAY.height, z + side * TRAY.width / 2);
+        dummy.updateMatrix();
+        railRef.current.setMatrixAt(railIdx++, dummy.matrix);
+      }
+      for (let i = 0; i < layout.rungCountPerRow; i += 1) {
+        dummy.position.set(TRAY.x0 + (i + 0.5) * TRAY.rung, TRAY.height - TRAY.side / 2 + 0.012, z);
+        dummy.updateMatrix();
+        rungRef.current.setMatrixAt(rungIdx++, dummy.matrix);
+      }
+      for (const x of layout.hangerXs) {
+        const len = roofAt(x) - TRAY.height;
+        dummy.scale.set(1, len, 1);
+        for (const side of [-1, 1]) {
+          dummy.position.set(x, TRAY.height + len / 2, z + side * (TRAY.width / 2 + 0.03));
+          dummy.updateMatrix();
+          rodRef.current.setMatrixAt(rodIdx++, dummy.matrix);
+        }
+        dummy.scale.set(1, 1, 1);
+        dummy.position.set(x, TRAY.height - TRAY.side / 2 - 0.02, z);
+        dummy.updateMatrix();
+        trapezeRef.current.setMatrixAt(trapIdx++, dummy.matrix);
+      }
+    }
+    const dropLen = TRAY.height - TRAY.side / 2 - CABINET.top;
+    let cableIdx = 0;
+    let juncIdx = 0;
+    dummy.scale.set(1, 1, 1);
+    for (const offset of CELLS) {
+      const x = offset[0] + CABINET.x;
+      const z = offset[2] + CABINET.z;
+      for (const dx of [-0.025, 0, 0.025]) {
+        dummy.position.set(x + dx, CABINET.top + dropLen / 2, z - 0.05);
+        dummy.updateMatrix();
+        cableRef.current.setMatrixAt(cableIdx++, dummy.matrix);
+      }
+      dummy.position.set(x, CABINET.top + 0.06, z - 0.05);
+      dummy.updateMatrix();
+      junctionRef.current.setMatrixAt(juncIdx++, dummy.matrix);
+    }
+    for (const mesh of [railRef.current, rungRef.current, rodRef.current, trapezeRef.current, cableRef.current, junctionRef.current]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingBox();
+      mesh.computeBoundingSphere();
+    }
+  }, [realistic, layout]);
+
   if (!realistic) return null;
+  const rowCount = layout.rows.length;
   return (
     <group>
-      {ROWS.map((z) => <Tray key={z} z={z - 0.05} />)}
-      {CELLS.map((offset) => <Drop key={offset.join(':')} offset={offset} />)}
+      <instancedMesh ref={railRef} args={[RAIL_GEO, galvanised, rowCount * 2]} dispose={null} />
+      <instancedMesh ref={rungRef} args={[RUNG_GEO, galvanised, rowCount * layout.rungCountPerRow]} dispose={null} />
+      <instancedMesh ref={rodRef} args={[UNIT_ROD_GEO, rod, rowCount * layout.hangerXs.length * 2]} dispose={null} />
+      <instancedMesh ref={trapezeRef} args={[TRAPEZE_GEO, rod, rowCount * layout.hangerXs.length]} dispose={null} />
+      <instancedMesh ref={cableRef} args={[DROP_CABLE_GEO, cable, CELLS.length * 3]} dispose={null} />
+      <instancedMesh ref={junctionRef} args={[JUNCTION_GEO, junction, CELLS.length]} dispose={null} />
     </group>
   );
 }

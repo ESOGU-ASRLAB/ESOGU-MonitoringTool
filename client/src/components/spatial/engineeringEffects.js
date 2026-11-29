@@ -60,6 +60,8 @@ export function applyEngineering({ scene, renderer, settings, cells, assets, pro
         copy.opacity = Math.min(material.opacity, settings.opacity);
         copy.depthWrite = false;
         copy.alphaToCoverage = false;
+        // Front-face-only X-Ray halves transparent fragment overdraw on DoubleSide STLs.
+        copy.side = 0; // THREE.FrontSide
       }
       modifiedMaterials.set(material, copy);
     }
@@ -72,17 +74,19 @@ export function applyEngineering({ scene, renderer, settings, cells, assets, pro
     const hide = underAny(object, blocked) || (isolated?.length && !keepOnIsolation && !underAny(object, isolated));
     const style = !hide && inCell && (clipping || settings.xray || settings.wireframe);
     if (!hide && !style) return;
-    const original = { mask: object.layers.mask, material: object.material };
+    const original = { mask: object.layers.mask, material: object.material, castShadow: object.castShadow };
     originals.set(object, original);
     if (hide) object.layers.mask = 0;
     if (style) {
       original.override = Array.isArray(object.material) ? object.material.map(alterMaterial) : alterMaterial(object.material);
       object.material = original.override;
+      if (settings.xray) object.castShadow = false;
     }
   });
   return () => {
     for (const [object, original] of originals) {
       object.layers.mask = original.mask;
+      object.castShadow = original.castShadow;
       if (original.override === object.material) object.material = original.material;
     }
     modifiedMaterials.forEach((material) => material.dispose());

@@ -175,7 +175,7 @@ function useDiagnostics(enabled, store) {
     elapsed.current += delta;
     const render = { ...gl.info.render };
     gl.info.reset();
-    if (elapsed.current < 1 || !frames.current.length) return;
+    if (elapsed.current < 1 || !frames.current.length || !render.calls) return;
     const samples = frames.current.sort((a, b) => a - b);
     const mean = samples.reduce((sum, sample) => sum + sample, 0) / samples.length;
     const percentile = (p) => samples[Math.ceil(samples.length * p) - 1];

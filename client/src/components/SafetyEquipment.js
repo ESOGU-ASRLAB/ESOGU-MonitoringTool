@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import Prop, { PROP_BASE } from './Prop';
+import Prop, { fitted, PROP_BASE } from './Prop';
 
 /*
  * The hall's fire and first-aid equipment, where a real shed would keep it:
@@ -106,6 +107,81 @@ function proud(x, z, facing, distance) {
   return [x + Math.sin(yaw) * distance, z + Math.cos(yaw) * distance];
 }
 
+const SIGN_GEO = new THREE.PlaneGeometry(SIGN_SIZE, SIGN_SIZE);
+
+function InstancedExtinguishers() {
+  const { scene } = useGLTF(PROP_BASE + 'extinguisher.glb');
+  const parts = useMemo(() => {
+    const prototype = fitted(scene, EXTINGUISHER_HEIGHT, 'wall', 0, false);
+    prototype.updateMatrixWorld(true);
+    const list = [];
+    prototype.traverse((child) => {
+      if (!child.isMesh) return;
+      list.push({
+        name: child.name,
+        geometry: child.geometry,
+        material: child.material,
+        localMatrix: child.matrixWorld.clone(),
+      });
+    });
+    return list;
+  }, [scene]);
+  const meshRefs = useRef([]);
+
+  useLayoutEffect(() => {
+    const base = new THREE.Object3D();
+    const combined = new THREE.Matrix4();
+    parts.forEach((part, partIndex) => {
+      const inst = meshRefs.current[partIndex];
+      if (!inst) return;
+      WALL_EXTINGUISHERS.forEach(([x, z, facing], i) => {
+        base.position.set(x, EXTINGUISHER_MOUNT_Y, z);
+        base.rotation.set(0, FACING[facing], 0);
+        base.updateMatrix();
+        combined.multiplyMatrices(base.matrix, part.localMatrix);
+        inst.setMatrixAt(i, combined);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingBox();
+      inst.computeBoundingSphere();
+    });
+  }, [parts]);
+
+  return parts.map((part, i) => (
+    <instancedMesh
+      key={part.name || i}
+      ref={(node) => { meshRefs.current[i] = node; }}
+      name={part.name}
+      args={[part.geometry, part.material, WALL_EXTINGUISHERS.length]}
+      receiveShadow
+      dispose={null}
+    />
+  ));
+}
+
+function ExtinguisherSigns({ texture }) {
+  const ref = useRef(null);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5, metalness: 0 }), [texture]);
+  useEffect(() => () => material.dispose(), [material]);
+
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const dummy = new THREE.Object3D();
+    WALL_EXTINGUISHERS.forEach(([x, z, facing], i) => {
+      const [sx, sz] = proud(x, z, facing, 0.01);
+      dummy.position.set(sx, EXTINGUISHER_MOUNT_Y + EXTINGUISHER_HEIGHT + 0.35, sz);
+      dummy.rotation.set(0, FACING[facing], 0);
+      dummy.updateMatrix();
+      ref.current.setMatrixAt(i, dummy.matrix);
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+    ref.current.computeBoundingBox();
+    ref.current.computeBoundingSphere();
+  }, []);
+
+  return <instancedMesh ref={ref} args={[SIGN_GEO, material, WALL_EXTINGUISHERS.length]} dispose={null} />;
+}
+
 export default function SafetyEquipment() {
   const signs = useMemo(() => ({
     extinguisher: paintSign(drawExtinguisherSign),
@@ -115,31 +191,15 @@ export default function SafetyEquipment() {
 
   return (
     <group>
-      {WALL_EXTINGUISHERS.map(([x, z, facing]) => {
-        const [sx, sz] = proud(x, z, facing, 0.01);
-        return (
-          <group key={`${x},${z}`}>
-            <Prop
-              url={PROP_BASE + 'extinguisher.glb'}
-              height={EXTINGUISHER_HEIGHT}
-              anchor="wall"
-              position={[x, EXTINGUISHER_MOUNT_Y, z]}
-              rotation={[0, FACING[facing], 0]}
-            />
-            <SignPlate
-              texture={signs.extinguisher}
-              position={[sx, EXTINGUISHER_MOUNT_Y + EXTINGUISHER_HEIGHT + 0.35, sz]}
-              rotation={[0, FACING[facing], 0]}
-            />
-          </group>
-        );
-      })}
+      <Suspense fallback={null}><InstancedExtinguishers /></Suspense>
+      <ExtinguisherSigns texture={signs.extinguisher} />
 
       {/* Over the pedestrian door, between its head (1.96) and the girt (2.41). */}
       <Prop
         url={PROP_BASE + 'fire_exit.glb'}
         height={0.3}
         anchor="wall"
+        castShadow={false}
         position={[-1.73, 2.04, FAR_WALL_Z]}
       />
 
@@ -148,6 +208,7 @@ export default function SafetyEquipment() {
         url={PROP_BASE + 'first_aid.glb'}
         height={0.34}
         anchor="wall"
+        castShadow={false}
         position={[-0.45, 1.15, FAR_WALL_Z]}
       />
       <SignPlate texture={signs.firstAid} position={[-0.45, 1.85, FAR_WALL_Z + 0.01]} rotation={[0, 0, 0]} />
