@@ -1,0 +1,101 @@
+=== robot1 (underbody)  55 legs
+  withdraw from home             8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance   1158 mm
+  travel to 1500 mm              4.8s+0.0s  rail   1500 mm  arm3 0->0  clearance    991 mm
+  underbody scan at 1500 mm      8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    392 mm
+  nod up                         1.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    391 mm
+  nod down                       1.4s+0.3s  rail      0 mm  arm3 1800->1800  clearance    391 mm
+  column high                    2.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    310 mm
+  column low                     2.7s+0.3s  rail      0 mm  arm3 1800->1800  clearance    310 mm
+  roll one way                   1.9s+0.2s  rail      0 mm  arm3 1800->1800  clearance    492 mm
+  roll the other                 1.7s+0.2s  rail      0 mm  arm3 1800->1800  clearance    476 mm
+  recentre                       1.2s+0.9s  rail      0 mm  arm3 1800->1800  clearance    476 mm
+  slide scan to 2700 mm          4.2s+0.4s  rail   1200 mm  arm3 1800->1800  clearance    294 mm
+  withdraw at 2700 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    336 mm
+  travel to 4500 mm              5.4s+0.0s  rail   1800 mm  arm3 0->0  clearance    932 mm
+  underbody scan at 4500 mm      8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    491 mm
+  nod up                         1.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    470 mm
+  nod down                       1.4s+0.3s  rail      0 mm  arm3 1800->1800  clearance    470 mm
+  column high                    2.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    400 mm
+  column low                     2.7s+0.3s  rail      0 mm  arm3 1800->1800  clearance    400 mm
+  roll one way                   1.9s+0.2s  rail      0 mm  arm3 1800->1800  clearance    524 mm
+  roll the other                 1.7s+0.2s  rail      0 mm  arm3 1800->1800  clearance    524 mm
+  recentre                       1.2s+0.9s  rail      0 mm  arm3 1800->1800  clearance    524 mm
+  slide scan to 5700 mm          4.2s+0.4s  rail   1200 mm  arm3 1800->1800  clearance    218 mm
+  withdraw at 5700 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    340 mm
+  travel to 7500 mm              5.4s+0.0s  rail   1800 mm  arm3 0->0  clearance    944 mm
+  underbody scan at 7500 mm      8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    330 mm
+  nod up                         1.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    271 mm
+  nod down                       1.4s+0.3s  rail      0 mm  arm3 1800->1800  clearance    271 mm
+  column high                    2.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    200 mm
+  column low                     2.7s+0.3s  rail      0 mm  arm3 1800->1800  clearance    200 mm
+  roll one way                   1.9s+0.2s  rail      0 mm  arm3 1800->1800  clearance    341 mm
+  roll the other                 1.7s+0.2s  rail      0 mm  arm3 1800->1800  clearance    341 mm
+  recentre                       1.2s+0.9s  rail      0 mm  arm3 1800->1800  clearance    341 mm
+  slide scan to 8700 mm          4.2s+0.4s  rail   1200 mm  arm3 1800->1800  clearance    300 mm
+  withdraw at 8700 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    335 mm
+  travel to 10000 mm             4.4s+0.0s  rail   1300 mm  arm3 0->0  clearance    931 mm
+  underbody scan at 10000 mm     8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    358 mm
+  nod up                         1.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    302 mm
+  nod down                       1.4s+0.3s  rail      0 mm  arm3 1800->1800  clearance    302 mm
+  column high                    2.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    198 mm
+  column low                     2.7s+0.3s  rail      0 mm  arm3 1800->1800  clearance    198 mm
+  roll one way                   1.9s+0.2s  rail      0 mm  arm3 1800->1800  clearance    358 mm
+  roll the other                 1.7s+0.2s  rail      0 mm  arm3 1800->1800  clearance    358 mm
+  recentre                       1.2s+0.9s  rail      0 mm  arm3 1800->1800  clearance    358 mm
+  slide scan to 11200 mm         4.2s+0.4s  rail   1200 mm  arm3 1800->1800  clearance    199 mm
+  withdraw at 11200 mm           8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    274 mm
+  travel to 12500 mm             4.4s+0.0s  rail   1300 mm  arm3 0->0  clearance    930 mm
+  underbody scan at 12500 mm     8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    326 mm
+  nod up                         1.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    308 mm
+  nod down                       1.4s+0.3s  rail      0 mm  arm3 1800->1800  clearance    308 mm
+  column high                    2.0s+0.3s  rail      0 mm  arm3 1800->1800  clearance    171 mm
+  column low                     2.7s+0.3s  rail      0 mm  arm3 1800->1800  clearance    171 mm
+  roll one way                   1.9s+0.2s  rail      0 mm  arm3 1800->1800  clearance    351 mm
+  roll the other                 1.7s+0.2s  rail      0 mm  arm3 1800->1800  clearance    351 mm
+  recentre                       1.2s+0.9s  rail      0 mm  arm3 1800->1800  clearance    351 mm
+  slide scan to 13700 mm         4.2s+0.4s  rail   1200 mm  arm3 1800->1800  clearance    351 mm
+  withdraw at 13700 mm           8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    813 mm
+
+=== robot2 (roof)  39 legs
+  withdraw from home             8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    802 mm
+  travel to 2750 mm              7.3s+0.0s  rail   2750 mm  arm3 0->0  clearance   1067 mm
+  roof scan at 2750 mm           8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    270 mm
+  pan left                       1.0s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  pan right                      1.4s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  pan back                       1.0s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  recentre                       0.0s+0.9s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  withdraw at 2750 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    270 mm
+  travel to 4500 mm              5.3s+0.0s  rail   1750 mm  arm3 0->0  clearance   1053 mm
+  roof scan at 4500 mm           8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    271 mm
+  nod forward                    0.6s+0.4s  rail      0 mm  arm3 1800->1800  clearance    405 mm
+  nod back                       0.8s+0.4s  rail      0 mm  arm3 1800->1800  clearance    405 mm
+  nod forward                    0.7s+0.4s  rail      0 mm  arm3 1800->1800  clearance    405 mm
+  level                          0.5s+0.4s  rail      0 mm  arm3 1800->1800  clearance    405 mm
+  recentre                       0.0s+0.9s  rail      0 mm  arm3 1800->1800  clearance    405 mm
+  withdraw at 4500 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    271 mm
+  travel to 7625 mm              8.1s+0.0s  rail   3125 mm  arm3 0->0  clearance   1053 mm
+  roof scan at 7625 mm           8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    273 mm
+  rise                           1.2s+0.4s  rail      0 mm  arm3 1800->1800  clearance    312 mm
+  hold at the roof               0.7s+0.4s  rail      0 mm  arm3 1800->1800  clearance    312 mm
+  lower                          1.7s+0.4s  rail      0 mm  arm3 1800->1800  clearance    312 mm
+  level                          1.2s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  recentre                       0.0s+0.9s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  withdraw at 7625 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    273 mm
+  travel to 9125 mm              4.8s+0.0s  rail   1500 mm  arm3 0->0  clearance   1053 mm
+  roof scan at 9125 mm           8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    201 mm
+  orbit 1                        0.9s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  orbit 2                        1.3s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  orbit 3                        0.8s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  orbit 4                        1.3s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  level                          0.9s+0.4s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  recentre                       0.0s+0.9s  rail      0 mm  arm3 1800->1800  clearance    371 mm
+  withdraw at 9125 mm            8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    201 mm
+  travel to 11875 mm             7.3s+0.0s  rail   2750 mm  arm3 0->0  clearance   1053 mm
+  roof scan at 11875 mm          8.9s+0.9s  rail      0 mm  arm3 0->1800  clearance    276 mm
+  pan left                       1.0s+0.4s  rail      0 mm  arm3 1800->1800  clearance    373 mm
+  pan right                      1.4s+0.4s  rail      0 mm  arm3 1800->1800  clearance    373 mm
+  pan back                       1.0s+0.4s  rail      0 mm  arm3 1800->1800  clearance    373 mm
+  recentre                       0.0s+0.9s  rail      0 mm  arm3 1800->1800  clearance    373 mm
+  withdraw at 11875 mm           8.9s+0.0s  rail      0 mm  arm3 1800->0  clearance    276 mm
+
+OK: rail is still on every leg that moves the arm, and every sample clears the body.

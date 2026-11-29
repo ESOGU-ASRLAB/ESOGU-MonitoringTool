@@ -1,0 +1,2708 @@
+{
+  "generatedAt": "2026-11-29T14:30:23.461Z",
+  "revisions": {
+    "phase3Baseline": "dd60883 (platform/historical-analytics)",
+    "phase4Candidate": "platform/advanced-graphics-xr (final build)"
+  },
+  "methodology": {
+    "viewport": {
+      "width": 960,
+      "height": 600
+    },
+    "lod": "vr",
+    "vrStatsOverlay": false,
+    "serviceWorkers": "blocked",
+    "telemetry": "browser-local inert EventSource fixture",
+    "hardwareRuns": "5 interleaved cold + warm runs (Phase 3 vs Phase 4 Balanced) + 5 cold runs each (Phase 4 Performance & High) on Intel Arc 140V D3D11",
+    "softwareRuns": "3 interleaved cold runs (Phase 3 vs Phase 4 Balanced) on SwiftShader Vulkan software WebGL, reported strictly separately from hardware GPU"
+  },
+  "referencePhase2SoftwareMediansMs": {
+    "originalInteractive": 17460,
+    "originalComplete": 17460,
+    "phase2Interactive": 3980,
+    "phase2Complete": 52920
+  },
+  "hardware": {
+    "phase3BalancedCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 141.9,
+        "min": 58.5,
+        "max": 223.5
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 569.4,
+        "min": 341.2,
+        "max": 784.3
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1490.4,
+        "min": 1273.5,
+        "max": 6026.8
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 3129.6,
+        "min": 2652.9,
+        "max": 35174.2
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 14982964,
+        "min": 14982964,
+        "max": 21400198
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 21408778,
+        "min": 21408778,
+        "max": 21408778
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2711,
+        "min": 2646,
+        "max": 2964
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 73,
+        "min": 72,
+        "max": 75
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 25.35,
+          "min": 15.25,
+          "max": 43.37
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 29.76,
+          "min": 17.18,
+          "max": 40.16
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 39.4,
+          "min": 23.1,
+          "max": 65.6
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 33.6,
+          "min": 24.9,
+          "max": 58.2
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 59.5,
+          "min": 25.1,
+          "max": 199.6
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 224.9,
+          "min": 100,
+          "max": 277.4
+        },
+        "calls": {
+          "n": 5,
+          "median": 1669,
+          "min": 1669,
+          "max": 1677
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2664190,
+          "min": 2664190,
+          "max": 2674263
+        },
+        "geometries": {
+          "n": 5,
+          "median": 665,
+          "min": 665,
+          "max": 679
+        },
+        "textures": {
+          "n": 5,
+          "median": 162,
+          "min": 162,
+          "max": 165
+        }
+      }
+    },
+    "phase3BalancedWarm": {
+      "cache": "warm",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 26.1,
+        "min": 19.2,
+        "max": 55.9
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 264.7,
+        "min": 229.6,
+        "max": 525.9
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1264.8,
+        "min": 1076.3,
+        "max": 2233.9
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 2562.3,
+        "min": 2499.5,
+        "max": 7305.5
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2646,
+        "min": 2646,
+        "max": 2650
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 73,
+        "min": 73,
+        "max": 75
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": null
+    },
+    "phase4BalancedCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 73.7,
+        "min": 62.4,
+        "max": 254.5
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 598.6,
+        "min": 391.7,
+        "max": 849.2
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1501.1,
+        "min": 1387.5,
+        "max": 2588.6
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 3856.4,
+        "min": 2793,
+        "max": 31431.9
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 14996048,
+        "min": 14996048,
+        "max": 21413282
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 21421862,
+        "min": 21421862,
+        "max": 21421862
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2155,
+        "min": 2151,
+        "max": 2430
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 52,
+        "min": 51,
+        "max": 55
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 28.34,
+          "min": 14.94,
+          "max": 33.03
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 30.03,
+          "min": 17.21,
+          "max": 30.12
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 35.3,
+          "min": 30.3,
+          "max": 66.9
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 33.3,
+          "min": 33.2,
+          "max": 58.1
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 52.1,
+          "min": 33.5,
+          "max": 283.5
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 151.2,
+          "min": 133.1,
+          "max": 316.5
+        },
+        "calls": {
+          "n": 5,
+          "median": 1569,
+          "min": 1568,
+          "max": 1630
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2662830,
+          "min": 2662818,
+          "max": 3200322
+        },
+        "geometries": {
+          "n": 5,
+          "median": 563,
+          "min": 563,
+          "max": 579
+        },
+        "textures": {
+          "n": 5,
+          "median": 162,
+          "min": 162,
+          "max": 165
+        }
+      }
+    },
+    "phase4BalancedWarm": {
+      "cache": "warm",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 24.1,
+        "min": 19.1,
+        "max": 85.8
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 228.2,
+        "min": 196,
+        "max": 457.5
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1130.1,
+        "min": 992.9,
+        "max": 2187.8
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 2483.5,
+        "min": 1998.6,
+        "max": 4947.7
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2209,
+        "min": 2151,
+        "max": 2318
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 52,
+        "min": 52,
+        "max": 53
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": null
+    },
+    "phase4PerformanceCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "performance",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 134.4,
+        "min": 57.8,
+        "max": 257.9
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 523.2,
+        "min": 457,
+        "max": 719.5
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1201.4,
+        "min": 1148.4,
+        "max": 6303.1
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 3380.4,
+        "min": 2547.4,
+        "max": 33762.8
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 14267780,
+        "min": 14267780,
+        "max": 20685014
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 20693594,
+        "min": 20693594,
+        "max": 20693594
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2252,
+        "min": 2205,
+        "max": 2310
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 51,
+        "min": 51,
+        "max": 52
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 25.53,
+          "min": 20,
+          "max": 30.51
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 29.76,
+          "min": 23.98,
+          "max": 30.12
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 39.2,
+          "min": 32.8,
+          "max": 50
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 33.6,
+          "min": 33.2,
+          "max": 41.7
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 99.9,
+          "min": 41.9,
+          "max": 141.1
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 191.5,
+          "min": 150.3,
+          "max": 299.7
+        },
+        "calls": {
+          "n": 5,
+          "median": 1545,
+          "min": 1540,
+          "max": 1547
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2661505,
+          "min": 2661251,
+          "max": 2668602
+        },
+        "geometries": {
+          "n": 5,
+          "median": 553,
+          "min": 549,
+          "max": 568
+        },
+        "textures": {
+          "n": 5,
+          "median": 139,
+          "min": 139,
+          "max": 141
+        }
+      }
+    },
+    "phase4HighCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "high",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 66.4,
+        "min": 58.5,
+        "max": 430.5
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 418.6,
+        "min": 333.8,
+        "max": 846.5
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1576.7,
+        "min": 1253.2,
+        "max": 7174.3
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 3742.4,
+        "min": 2534.9,
+        "max": 32171.2
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 14996048,
+        "min": 14996048,
+        "max": 21413282
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 21421862,
+        "min": 21421862,
+        "max": 21421862
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2228,
+        "min": 2209,
+        "max": 2494
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 53,
+        "min": 51,
+        "max": 54
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 26.47,
+          "min": 25.9,
+          "max": 27.59
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 29.76,
+          "min": 24.15,
+          "max": 29.94
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 37.8,
+          "min": 36.2,
+          "max": 38.6
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 33.6,
+          "min": 33.4,
+          "max": 41.4
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 50,
+          "min": 42.1,
+          "max": 50.3
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 158.2,
+          "min": 149.8,
+          "max": 167
+        },
+        "calls": {
+          "n": 5,
+          "median": 1567,
+          "min": 1529,
+          "max": 1571
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2662817,
+          "min": 2564438,
+          "max": 2666881
+        },
+        "geometries": {
+          "n": 5,
+          "median": 563,
+          "min": 561,
+          "max": 577
+        },
+        "textures": {
+          "n": 5,
+          "median": 160,
+          "min": 160,
+          "max": 163
+        }
+      }
+    }
+  },
+  "software": {
+    "phase3BalancedCold": {
+      "cache": "cold",
+      "runs": 3,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 3,
+        "median": 83,
+        "min": 75.7,
+        "max": 102.2
+      },
+      "firstGpuDrawMs": {
+        "n": 3,
+        "median": 484.3,
+        "min": 480,
+        "max": 836
+      },
+      "firstInteractiveMs": {
+        "n": 3,
+        "median": 3264.6,
+        "min": 2879.9,
+        "max": 3338.3
+      },
+      "completeFactoryMs": {
+        "n": 3,
+        "median": 51125.9,
+        "min": 50463.6,
+        "max": 51414.5
+      },
+      "initialTransferBytes": {
+        "n": 3,
+        "median": 14982964,
+        "min": 14982964,
+        "max": 14982964
+      },
+      "completeTransferBytes": {
+        "n": 3,
+        "median": 21408778,
+        "min": 21408778,
+        "max": 21408778
+      },
+      "uploadCalls": {
+        "n": 3,
+        "median": 2754,
+        "min": 2693,
+        "max": 2754
+      },
+      "linkCalls": {
+        "n": 3,
+        "median": 74,
+        "min": 74,
+        "max": 75
+      },
+      "historyResources": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 3,
+        "meanFPS": {
+          "n": 3,
+          "median": 0.12,
+          "min": 0.12,
+          "max": 0.12
+        },
+        "medianFPS": {
+          "n": 3,
+          "median": 0.12,
+          "min": 0.12,
+          "max": 0.12
+        },
+        "frameTimeMeanMs": {
+          "n": 3,
+          "median": 8494.4,
+          "min": 8411.1,
+          "max": 8608.4
+        },
+        "frameTimeP50Ms": {
+          "n": 3,
+          "median": 8475,
+          "min": 8408.4,
+          "max": 8633.5
+        },
+        "frameTimeP95Ms": {
+          "n": 3,
+          "median": 8608.3,
+          "min": 8516.6,
+          "max": 8658.3
+        },
+        "frameTimeP99Ms": {
+          "n": 3,
+          "median": 8608.3,
+          "min": 8516.6,
+          "max": 8658.3
+        },
+        "calls": {
+          "n": 3,
+          "median": 1676,
+          "min": 1676,
+          "max": 1676
+        },
+        "triangles": {
+          "n": 3,
+          "median": 2664314,
+          "min": 2664314,
+          "max": 2664314
+        },
+        "geometries": {
+          "n": 3,
+          "median": 681,
+          "min": 681,
+          "max": 681
+        },
+        "textures": {
+          "n": 3,
+          "median": 165,
+          "min": 165,
+          "max": 165
+        }
+      }
+    },
+    "phase4BalancedCold": {
+      "cache": "cold",
+      "runs": 3,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 3,
+        "median": 87.7,
+        "min": 84.7,
+        "max": 108.9
+      },
+      "firstGpuDrawMs": {
+        "n": 3,
+        "median": 471.7,
+        "min": 466,
+        "max": 550.7
+      },
+      "firstInteractiveMs": {
+        "n": 3,
+        "median": 3376,
+        "min": 3297.3,
+        "max": 3625.7
+      },
+      "completeFactoryMs": {
+        "n": 3,
+        "median": 45853.1,
+        "min": 45808.4,
+        "max": 45957.8
+      },
+      "initialTransferBytes": {
+        "n": 3,
+        "median": 14996048,
+        "min": 14996048,
+        "max": 14996048
+      },
+      "completeTransferBytes": {
+        "n": 3,
+        "median": 21421862,
+        "min": 21421862,
+        "max": 21421862
+      },
+      "uploadCalls": {
+        "n": 3,
+        "median": 2259,
+        "min": 2259,
+        "max": 2259
+      },
+      "linkCalls": {
+        "n": 3,
+        "median": 54,
+        "min": 54,
+        "max": 55
+      },
+      "historyResources": {
+        "n": 3,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 3,
+        "meanFPS": {
+          "n": 3,
+          "median": 0.11,
+          "min": 0.09,
+          "max": 0.11
+        },
+        "medianFPS": {
+          "n": 3,
+          "median": 0.11,
+          "min": 0.11,
+          "max": 0.11
+        },
+        "frameTimeMeanMs": {
+          "n": 3,
+          "median": 8897.3,
+          "min": 8747.5,
+          "max": 11763.9
+        },
+        "frameTimeP50Ms": {
+          "n": 3,
+          "median": 8933.7,
+          "min": 8766.7,
+          "max": 9108.2
+        },
+        "frameTimeP95Ms": {
+          "n": 3,
+          "median": 8941.7,
+          "min": 8900.7,
+          "max": 17257.7
+        },
+        "frameTimeP99Ms": {
+          "n": 3,
+          "median": 8941.7,
+          "min": 8900.7,
+          "max": 17257.7
+        },
+        "calls": {
+          "n": 3,
+          "median": 1684,
+          "min": 1684,
+          "max": 1711
+        },
+        "triangles": {
+          "n": 3,
+          "median": 2926154,
+          "min": 2926154,
+          "max": 2972357
+        },
+        "geometries": {
+          "n": 3,
+          "median": 591,
+          "min": 578,
+          "max": 591
+        },
+        "textures": {
+          "n": 3,
+          "median": 165,
+          "min": 165,
+          "max": 165
+        }
+      }
+    }
+  },
+  "sceneInventories": {
+    "phase3Balanced": {
+      "meshes": 1318,
+      "instancedMeshes": 16,
+      "uniqueGeometries": 809,
+      "reusedGeometryCount": 89,
+      "materialCount": 832,
+      "textureCount": 70,
+      "textureDimensions": [
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 32,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 300,
+          "height": 400,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 192,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-finish",
+          "width": 192,
+          "height": 288,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-reflection-probe",
+          "width": 768,
+          "height": 1024,
+          "colorSpace": "srgb-linear"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 485,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "FireExtText",
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Diffuse-WOMAN_WORK_1_Body_Opacity",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Normal",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Gloss",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Specular",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Diffuse-WOMAN_WORK_1_Bottom_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Diffuse-WOMAN_WORK_1_Eyewear_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Diffuse-WOMAN_WORK_1_Glove_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Diffuse-WOMAN_WORK_1_Hair_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Diffuse-WOMAN_WORK_1_Hat_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Diffuse-WOMAN_WORK_1_Shoes_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Diffuse-WOMAN_WORK_1_Top_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 64,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "PMREM.cubeUv",
+          "width": 768,
+          "height": 1024,
+          "colorSpace": "srgb-linear"
+        }
+      ],
+      "shadowCasters": 633,
+      "transparentMeshes": 203,
+      "geometryArrayBytes": 38912714,
+      "estimatedTextureRGBA8Bytes": 226026496,
+      "camera": [
+        14.639999999999997,
+        1.75,
+        17.369999999999997
+      ],
+      "dpr": 1
+    },
+    "phase4Balanced": {
+      "meshes": 1202,
+      "instancedMeshes": 31,
+      "uniqueGeometries": 693,
+      "reusedGeometryCount": 89,
+      "materialCount": 716,
+      "textureCount": 70,
+      "textureDimensions": [
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 32,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 300,
+          "height": 400,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 192,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-finish",
+          "width": 192,
+          "height": 288,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-reflection-probe",
+          "width": 384,
+          "height": 512,
+          "colorSpace": "srgb-linear"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 485,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "FireExtText",
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Diffuse-WOMAN_WORK_1_Body_Opacity",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Normal",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Gloss",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Specular",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Diffuse-WOMAN_WORK_1_Bottom_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Diffuse-WOMAN_WORK_1_Eyewear_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Diffuse-WOMAN_WORK_1_Glove_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Diffuse-WOMAN_WORK_1_Hair_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Diffuse-WOMAN_WORK_1_Hat_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Diffuse-WOMAN_WORK_1_Shoes_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Diffuse-WOMAN_WORK_1_Top_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 64,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "PMREM.cubeUv",
+          "width": 768,
+          "height": 1024,
+          "colorSpace": "srgb-linear"
+        }
+      ],
+      "shadowCasters": 633,
+      "transparentMeshes": 199,
+      "geometryArrayBytes": 38857274,
+      "estimatedTextureRGBA8Bytes": 223667200,
+      "camera": [
+        14.639999999999997,
+        1.75,
+        17.369999999999997
+      ],
+      "dpr": 1
+    },
+    "phase4Performance": {
+      "meshes": 1199,
+      "instancedMeshes": 31,
+      "uniqueGeometries": 690,
+      "reusedGeometryCount": 89,
+      "materialCount": 713,
+      "textureCount": 69,
+      "textureDimensions": [
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 32,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 300,
+          "height": 400,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 192,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-finish",
+          "width": 192,
+          "height": 288,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 485,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "FireExtText",
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Diffuse-WOMAN_WORK_1_Body_Opacity",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Normal",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Gloss",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Specular",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Diffuse-WOMAN_WORK_1_Bottom_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Diffuse-WOMAN_WORK_1_Eyewear_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Diffuse-WOMAN_WORK_1_Glove_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Diffuse-WOMAN_WORK_1_Hair_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Diffuse-WOMAN_WORK_1_Hat_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Diffuse-WOMAN_WORK_1_Shoes_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Diffuse-WOMAN_WORK_1_Top_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 64,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "PMREM.cubeUv",
+          "width": 768,
+          "height": 1024,
+          "colorSpace": "srgb-linear"
+        }
+      ],
+      "shadowCasters": 633,
+      "transparentMeshes": 196,
+      "geometryArrayBytes": 38810042,
+      "estimatedTextureRGBA8Bytes": 185132032,
+      "camera": [
+        14.639999999999997,
+        1.75,
+        17.369999999999997
+      ],
+      "dpr": 1
+    },
+    "phase4High": {
+      "meshes": 1202,
+      "instancedMeshes": 31,
+      "uniqueGeometries": 693,
+      "reusedGeometryCount": 89,
+      "materialCount": 717,
+      "textureCount": 70,
+      "textureDimensions": [
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 32,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 300,
+          "height": 400,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 192,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 2048,
+          "height": 2048,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-finish",
+          "width": 192,
+          "height": 288,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "hall-floor-reflection-probe",
+          "width": 768,
+          "height": 1024,
+          "colorSpace": "srgb-linear"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 485,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1536,
+          "height": 457,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 960,
+          "height": 540,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "FireExtText",
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Diffuse-WOMAN_WORK_1_Body_Opacity",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Normal",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Gloss",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Body_Specular",
+          "width": 1024,
+          "height": 1024,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Diffuse-WOMAN_WORK_1_Bottom_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Bottom_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Diffuse-WOMAN_WORK_1_Eyewear_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Eyewear_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Diffuse-WOMAN_WORK_1_Glove_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Glove_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Diffuse-WOMAN_WORK_1_Hair_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hair_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Diffuse-WOMAN_WORK_1_Hat_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Hat_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Diffuse-WOMAN_WORK_1_Shoes_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Gloss",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Shoes_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Diffuse-WOMAN_WORK_1_Top_Opacity",
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Normal",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": "WOMAN_WORK_1_Top_Specular",
+          "width": 512,
+          "height": 512,
+          "colorSpace": ""
+        },
+        {
+          "name": null,
+          "width": 64,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 512,
+          "height": 512,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 1024,
+          "height": 256,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 170,
+          "colorSpace": "srgb"
+        },
+        {
+          "name": "PMREM.cubeUv",
+          "width": 768,
+          "height": 1024,
+          "colorSpace": "srgb-linear"
+        }
+      ],
+      "shadowCasters": 633,
+      "transparentMeshes": 199,
+      "geometryArrayBytes": 38857274,
+      "estimatedTextureRGBA8Bytes": 226026496,
+      "camera": [
+        14.639999999999997,
+        1.75,
+        17.369999999999997
+      ],
+      "dpr": 1
+    }
+  },
+  "limitations": [
+    "Hardware benchmarks were executed on a single local Intel Arc 140V Windows laptop; results do not generalize to discrete GPUs or standalone VR headsets.",
+    "SwiftShader software-rendering runs are strictly separated from hardware GPU numbers and reflect headless CPU rasterization only.",
+    "First cold run in a fresh Chromium launch includes GPU driver shader cache warm-up; median, min, and max are reported across all runs.",
+    "On SwiftShader, deferring the 6-face floor reflection cubemap capture until after matisse:full-factory shifts reflection capture into the immediate post-complete frames, which raises the 3-frame SwiftShader post-complete call count relative to steady-state 60-frame hardware runs.",
+    "Physical Meta Quest headset performance, live MongoDB historical archives, physical robot telemetry timestamps, and physical TCP calibration remain unverified."
+  ]
+}

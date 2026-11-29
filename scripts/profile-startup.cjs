@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const os = require('node:os');
 const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
 
 const out = path.resolve(process.env.PLATFORM_ARTIFACTS || 'artifacts/platform-phase-2');
@@ -9,7 +10,9 @@ const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': '
 const runs = Math.max(1, Number(process.env.PLATFORM_RUNS) || 5);
 const startIndex = Math.max(1, Number(process.env.PLATFORM_START) || 1);
 const modes = process.env.PLATFORM_COLD_ONLY === '1' ? ['cold'] : ['cold', 'warm'];
+const quality = process.env.PLATFORM_QUALITY || 'balanced';
 const revisions = process.argv.slice(2);
+const frameSamples = hardware ? 60 : 3;
 
 function serve(root) {
   return new Promise((resolve, reject) => {
@@ -37,7 +40,9 @@ async function sample(browser, server, revision, index) {
     const page = await context.newPage();
     // URL routing disables HTTP caching. Use a browser-local EventSource fixture
     // and Chromium hostname rules so reloads can exercise the real asset cache.
-    await page.addInitScript(() => {
+    await page.addInitScript((preset) => {
+      performance.setResourceTimingBufferSize?.(1000);
+      try { if (preset && preset !== 'balanced') window.localStorage.setItem('matisse-render-quality', preset); } catch {}
       const roots = new Set();
       const metrics = { shellMs: null, reactCommitMs: null, firstGpuDrawMs: null, renderedFactoryMs: null, linkCalls: 0, linkCpuMs: 0,
         uploadCalls: 0, uploadCpuMs: 0, lastUploadMs: null };
@@ -85,7 +90,7 @@ async function sample(browser, server, revision, index) {
         const draw = prototype[key];
         prototype[key] = function (...args) { metrics.firstGpuDrawMs ??= performance.now(); return draw.apply(this, args); };
       }
-    });
+    }, quality);
     const cdp = await context.newCDPSession(page);
     await cdp.send('Performance.enable');
     for (const cache of modes) {
@@ -126,8 +131,8 @@ async function sample(browser, server, revision, index) {
       const cpu = Object.fromEntries(measures.metrics.filter(metric => ['ScriptDuration', 'TaskDuration'].includes(metric.name)).map(metric => [metric.name, Math.round(1000 * metric.value)]));
       let fullMs = stats.renderedFactoryMs;
       let completeTransferBytes = stats.totalTransferBytes;
-      if (/^phase[23]/.test(revision)) {
-        await page.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { polling: 200, timeout: 190000 });
+      if (/^phase[234]/.test(revision)) {
+        await page.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { polling: 200, timeout: 300000 });
         const complete = await page.evaluate(() => ({
           fullMs: performance.getEntriesByName('matisse:full-factory')[0].startTime,
           completeTransferBytes: performance.getEntriesByType('resource').reduce((sum, item) => sum + item.transferSize, 0),
@@ -144,7 +149,7 @@ async function sample(browser, server, revision, index) {
       }
       // Sample steady-state natural rendering performance on each cold run (3 consecutive rAF intervals)
       // with gl.info.autoReset temporarily disabled across one frame to capture true full-frame draws and triangles.
-      const runtime = cache === 'cold' ? await page.evaluate(() => new Promise((resolve) => {
+      const runtime = cache === 'cold' ? await page.evaluate((frameCount) => new Promise((resolve) => {
         const deltas = [];
         let last = null;
         const state = window.__phaseScene?.();
@@ -169,22 +174,62 @@ async function sample(browser, server, revision, index) {
             info.autoReset = false;
             info.reset();
           }
-          if (deltas.length < 3) { requestAnimationFrame(tick); return; }
+          if (deltas.length < frameCount) { requestAnimationFrame(tick); return; }
           if (info && prevAuto != null) info.autoReset = prevAuto;
           const sorted = [...deltas].sort((a, b) => a - b);
           const mean = deltas.reduce((s, v) => s + v, 0) / deltas.length;
           const pct = (p) => sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * p) - 1)];
           resolve({
             fps: Number((1000 / mean).toFixed(2)),
+            medianFPS: Number((1000 / pct(0.5)).toFixed(2)), samples: deltas.length,
             frameTimeMeanMs: Number(mean.toFixed(1)),
             frameTimeP50Ms: Number(pct(0.5).toFixed(1)),
             frameTimeP95Ms: Number(pct(0.95).toFixed(1)),
+            frameTimeP99Ms: Number(pct(0.99).toFixed(1)),
             ...(captured || { calls: null, triangles: null, geometries: null, textures: null }),
           });
         };
         requestAnimationFrame(tick);
-      })) : null;
-      const result = { revision, index, cache, renderer, ...stats, fullMs, completeTransferBytes, cpu, ...(runtime ? { runtime } : {}) };
+      }), frameSamples) : null;
+      const inventory = cache === 'cold' && index === startIndex ? await page.evaluate(() => {
+        const state = window.__phaseScene?.();
+        if (!state) return null;
+        const geometries = new Set(), geometriesByUse = new Map(), materials = new Set(), textures = new Set(), buffers = new Set();
+        let meshes = 0, instancedMeshes = 0, compiledTextureBytes = 0, transparentMeshes = 0, shadowCasters = 0;
+        state.scene.traverse((object) => {
+          if (!object.isMesh) return;
+          meshes++;
+          instancedMeshes += Number(Boolean(object.isInstancedMesh));
+          shadowCasters += Number(object.castShadow);
+          geometries.add(object.geometry);
+          geometriesByUse.set(object.geometry, (geometriesByUse.get(object.geometry) || 0) + 1);
+          const slots = Array.isArray(object.material) ? object.material : [object.material];
+          transparentMeshes += Number(slots.some((slot) => slot?.transparent));
+          for (const material of slots.filter(Boolean)) {
+            materials.add(material);
+            for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+          }
+        });
+        for (const geo of geometries) {
+          for (const attribute of [...Object.values(geo.attributes), geo.index].filter(Boolean)) {
+            const array = attribute.array || attribute.data?.array;
+            if (array?.buffer) buffers.add(array.buffer);
+          }
+        }
+        if (state.scene.environment) textures.add(state.scene.environment);
+        const textureDimensions = [...textures].map((tex) => {
+          const { width, height } = tex.image || {};
+          compiledTextureBytes += (width || 0) * (height || 0) * 4 * (tex.generateMipmaps ? 4 / 3 : 1);
+          return { name: tex.name || null, width: width || null, height: height || null, colorSpace: tex.colorSpace };
+        });
+        return { meshes, instancedMeshes, uniqueGeometries: geometries.size, reusedGeometryCount: [...geometriesByUse.values()].filter(n => n > 1).length,
+          materialCount: materials.size, textureCount: textures.size, textureDimensions, shadowCasters, transparentMeshes,
+          geometryArrayBytes: [...buffers].reduce((sum, buffer) => sum + buffer.byteLength, 0), estimatedTextureRGBA8Bytes: Math.round(compiledTextureBytes),
+          camera: state.camera.position.toArray(), dpr: state.gl.getPixelRatio() };
+      }) : null;
+      if (inventory) await fs.promises.writeFile(path.join(out, revision + '-inventory.json'), JSON.stringify(inventory, null, 2) + '\n');
+      const result = { revision, index, cache, renderer, browser: browser.version(), os: `${os.type()} ${os.release()}`, viewport: page.viewportSize(),
+        quality, lod: 'vr', ...stats, fullMs, completeTransferBytes, cpu, ...(runtime ? { runtime } : {}) };
       await fs.promises.appendFile(path.join(out, revision + '-startup.jsonl'), JSON.stringify(result) + '\n');
       console.log(revision, index, cache, 'interactive:', Math.round(result.renderedFactoryMs), 'ms | full:', Math.round(fullMs), 'ms' + (runtime ? ` | fps: ${runtime.fps} | calls: ${runtime.calls} | tris: ${runtime.triangles}` : ''));
     }

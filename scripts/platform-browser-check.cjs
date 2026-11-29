@@ -7,9 +7,12 @@ const baseline = process.argv.includes('baseline');
 const mobile = process.argv.includes('mobile');
 const xr = process.argv.includes('xr');
 const spatial = process.argv.includes('spatial');
-const phase3 = process.argv.includes('phase3');
+const phase4 = process.argv.includes('phase4');
+const phase4Baseline = process.argv.includes('phase4-baseline');
+const phase3 = process.argv.includes('phase3') || phase4 || phase4Baseline;
 const historyOnly = phase3 && process.argv.includes('history-only');
 const { checkHistory, openDemo } = require('./platform-history-check.cjs');
+const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs');
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLATFORM_BROWSER, args: ['--no-sandbox',
     ...(process.env.PLATFORM_HARDWARE === '1' ? ['--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
@@ -24,7 +27,7 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
     page.on('response', (response) => { if (response.url().startsWith(origin) && response.status() >= 400) localFailures.push(response.status() + ' ' + response.url()); });
     page.on('requestfailed', (request) => { if (request.url().startsWith(origin)) localFailures.push(request.url() + ' ' + request.failure().errorText); });
     await page.route(url => url.origin !== origin, route => route.abort());
-    await page.addInitScript((earlyFreeze) => {
+    await page.addInitScript(({ earlyFreeze, fixedComparison }) => {
       const roots = new Set();
       let id = 0;
       window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
@@ -57,7 +60,7 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
         state.setFrameloop('never');
         state.clock.autoStart = false;
         state.clock.stop();
-        state.clock.elapsedTime = elapsed;
+        state.clock.elapsedTime = fixedComparison ? 0 : elapsed;
         state.set({ setFrameloop: () => {} });
         clearInterval(freeze);
         if (!earlyFreeze) return;
@@ -67,12 +70,12 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
           const postRender = composer?.render;
           state.gl.render = () => {};
           if (composer) composer.render = () => {};
-          try { state.advance(state.clock.elapsedTime + .02, false); }
+          try { state.advance(fixedComparison ? 0 : state.clock.elapsedTime + .02, false); }
           finally { state.gl.render = render; if (composer) composer.render = postRender; }
           if (performance.getEntriesByName('matisse:full-factory').length) clearInterval(drain);
         }, 30);
       }, 20);
-    }, phase3);
+    }, { earlyFreeze: phase3, fixedComparison: phase4 || phase4Baseline });
     await page.goto(origin + '/?lod=vr&vrstats=0' + (xr ? '&vremu=1' : ''), { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => {
       const { state, composer } = window.__platform();
@@ -92,17 +95,17 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
       throw error;
     });
     // Advance the actual scene deterministically without submitting intermediate frames.
-    const step = (render = false, count) => page.evaluate(({ render, count }) => {
+    const step = (render = false, count, fixed = false) => page.evaluate(({ render, count, fixed }) => {
       const { state, composer } = window.__platform();
       const info = state.gl.info;
       const auto = info.autoReset, draw = state.gl.render, post = composer?.render;
-      if (!state.scene.getObjectByName('hall-floor').material.envMap && render) state.advance(state.clock.elapsedTime + .04, false);
+      if (!state.scene.getObjectByName('hall-floor').material.envMap && render) state.advance(fixed ? 0 : state.clock.elapsedTime + .04, false);
       if (!render) { state.gl.render = () => {}; if (composer) composer.render = () => {}; }
       info.autoReset = false;
       info.reset();
       const t0 = performance.now();
       const frames = count ?? (render ? 1 : 35);
-      for (let i = 0; i < frames; i++) state.advance(state.clock.elapsedTime + .06, false);
+      for (let i = 0; i < frames; i++) state.advance(fixed ? 0 : state.clock.elapsedTime + .06, false);
       if (render) state.gl.getContext().finish();
       const submissionMs = performance.now() - t0;
       info.autoReset = auto; state.gl.render = draw; if (composer) composer.render = post;
@@ -110,19 +113,25 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
       return { eye: state.camera.position.toArray(), calls: info.render.calls, triangles: info.render.triangles,
         geometries: info.memory.geometries, textures: info.memory.textures, submissionMs,
         transferBytes: assets.reduce((sum, entry) => sum + entry.transferSize, 0), readyMs: performance.now() };
-    }, { render, count });
-    await step(true);
+    }, { render, count, fixed });
+    await step(true, 1, phase4 || phase4Baseline);
     await page.locator('.scene-loading').waitFor({ state: 'hidden' });
-    const opening = await step(true);
+    const opening = await step(true, 1, phase4 || phase4Baseline);
     console.log(JSON.stringify({ label: baseline ? 'baseline' : mobile ? 'mobile' : xr ? 'xr' : 'updated', ...opening }));
-    const folder = phase3 ? path.resolve('artifacts/platform-phase-3')
+    const folder = phase4 || phase4Baseline ? path.resolve('artifacts/platform-phase-4') : phase3 ? path.resolve('artifacts/platform-phase-3')
       : path.resolve(__dirname, spatial ? '../artifacts/platform-phase-2' : '../artifacts/platform-first-phase');
     fs.mkdirSync(folder, { recursive: true });
-    if (!xr) await page.screenshot({ path: path.join(folder, baseline ? 'baseline.png' : mobile ? 'mobile.png' : 'desktop.png'), timeout: 120000 });
-    if (baseline) return;
+    if (!xr) await page.screenshot({ path: path.join(folder, phase4Baseline ? (mobile ? 'before-mobile.png' : 'before-desktop.png')
+      : baseline ? 'baseline.png' : mobile ? 'mobile.png' : 'desktop.png'), timeout: 120000 });
+    if (baseline || phase4Baseline) return;
     const btn = name => page.getByRole('button', { name, exact: true });
     assert.equal(await btn('Walk').getAttribute('aria-pressed'), 'true');
     assert(Math.abs(opening.eye[1] - 1.75) < .01);
+    if (phase4 && process.argv.includes('graphics-only')) {
+      await checkGraphics({ page, step, folder, mobile });
+      assert.deepEqual(errors, []);
+      return;
+    }
     if (historyOnly) {
       await checkHistory({ page, step, folder, mobile });
       assert.deepEqual(errors, []);
@@ -131,6 +140,13 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
     }
     if (xr) {
       const replayTime = phase3 ? await openDemo(page) : null;
+      if (phase4) {
+        const panel = await openGraphics(page);
+        await panel.getByText('Factory audio and XR', { exact: true }).click();
+        await panel.getByLabel('VR performance display').check();
+        await panel.getByLabel('Slow VR walking').check();
+        await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      }
       const beforeVR = await page.evaluate(() => {
         let count = 0;
         window.__platform().state.scene.traverse(() => { count++; });
@@ -209,6 +225,10 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
         if (phase3) {
           assert.equal(await page.locator('.history-timeline').count(), 0, 'Desktop replay panel must hide inside XR');
           assert.equal(await page.locator('.live-badge').getAttribute('data-status'), 'simulation');
+        }
+        if (phase4) {
+          assert(await page.evaluate(() => Boolean(window.__platform().state.scene.getObjectByName('xr-performance-hud'))));
+          xrState.performanceHudMounted = true;
         }
         // Test clean XR exit via session.end().
         await page.evaluate(async () => {
@@ -403,6 +423,7 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
       const yawAfter = await page.evaluate(() => window.__platform().state.camera.rotation.y);
       assert.notEqual(yawBefore, yawAfter, 'Viewport drag should rotate Walk view on mobile');
       if (phase3) await checkHistory({ page, step, folder, mobile });
+      if (phase4) await checkGraphics({ page, step, folder, mobile });
       assert.deepEqual(errors, []);
       console.log('Mobile minimap, workcell focus, spatial measurement, layout, touch and i18n passed');
       return;
@@ -548,6 +569,7 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
     await step();
     await page.locator('.guide-tour').getByRole('button', { name: /close/i }).click();
     if (phase3) await checkHistory({ page, step, folder, mobile });
+    if (phase4) await checkGraphics({ page, step, folder, mobile });
 
     // Verify no desktop horizontal overflow or console/page errors.
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -555,9 +577,11 @@ const { checkHistory, openDemo } = require('./platform-history-check.cjs');
     await page.goto(origin + '/docs/', { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Assets and telemetry' }).waitFor();
     assert.match(await page.locator('.doc-content').textContent(), /Engineering view/);
+    assert.match(await page.locator('.doc-content').textContent(), /simulated lighting presets/i);
     await btn('Türkçe').click();
     await page.getByRole('heading', { name: 'Varlıklar ve telemetri' }).waitFor();
     assert.match(await page.locator('.doc-content').textContent(), /kesit düzlemi/);
+    assert.match(await page.locator('.doc-content').textContent(), /simüle aydınlatma koşulu/i);
     assert.deepEqual(errors, []);
     console.log('Desktop spatial validation passed: Walk, minimap, measurement, isolation, xray, wireframe, frames, layers, section, restoration, diagnostics, quality, assistant, i18n, docs, and guide');
   } finally { await browser.close(); }

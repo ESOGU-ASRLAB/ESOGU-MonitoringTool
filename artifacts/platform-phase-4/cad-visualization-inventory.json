@@ -1,0 +1,47 @@
+{
+  "scope": "Displayed GLB assets, transformed by glTF scene nodes, geometry in model metres",
+  "files": 76,
+  "invalid": 0,
+  "exactRepeatedGeometryGroups": 0,
+  "tiers": {
+    "hi": {
+      "meshes": 26,
+      "bytes": 24215472,
+      "triangles": 8237781,
+      "vertices": 4145306,
+      "duplicatePositions": 730060,
+      "degenerateTriangles": 955926,
+      "draco": 25,
+      "withNormals": 0,
+      "invalidNormalVectors": 0,
+      "embeddedMaterials": 0,
+      "nonIdentityNodeTransforms": 0
+    },
+    "lo": {
+      "meshes": 26,
+      "bytes": 7063172,
+      "triangles": 1468297,
+      "vertices": 776696,
+      "duplicatePositions": 116761,
+      "degenerateTriangles": 25872,
+      "draco": 25,
+      "withNormals": 0,
+      "invalidNormalVectors": 0,
+      "embeddedMaterials": 0,
+      "nonIdentityNodeTransforms": 0
+    },
+    "vr": {
+      "meshes": 24,
+      "bytes": 832428,
+      "triangles": 322819,
+      "vertices": 206381,
+      "duplicatePositions": 66616,
+      "degenerateTriangles": 2760,
+      "draco": 24,
+      "withNormals": 0,
+      "invalidNormalVectors": 0,
+      "embeddedMaterials": 0,
+      "nonIdentityNodeTransforms": 0
+    }
+  }
+}

@@ -1,0 +1,195 @@
+=== carriage and chain, over the whole of axis 1 (both robots at the same station)
+  a1=    0  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1=    0  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1=    0  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1=    0  robot1  axis4  vs  axis1                     >=20 mm
+  a1=    0  robot1  camera  vs  axis1                    >=20 mm
+  a1=    0  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1=    0  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1=    0  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1=    0  robot2  axis4  vs  axis1                     >=20 mm
+  a1=    0  robot2  camera  vs  axis1                    >=20 mm
+  a1=  200  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1=  200  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1=  200  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1=  200  robot1  axis4  vs  axis1                     >=20 mm
+  a1=  200  robot1  camera  vs  axis1                    >=20 mm
+  a1=  200  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1=  200  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1=  200  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1=  200  robot2  axis4  vs  axis1                     >=20 mm
+  a1=  200  robot2  camera  vs  axis1                    >=20 mm
+  a1=  500  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1=  500  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1=  500  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1=  500  robot1  axis4  vs  axis1                     >=20 mm
+  a1=  500  robot1  camera  vs  axis1                    >=20 mm
+  a1=  500  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1=  500  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1=  500  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1=  500  robot2  axis4  vs  axis1                     >=20 mm
+  a1=  500  robot2  camera  vs  axis1                    >=20 mm
+  a1= 1000  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 1000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1= 1000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1= 1000  robot1  axis4  vs  axis1                     >=20 mm
+  a1= 1000  robot1  camera  vs  axis1                    >=20 mm
+  a1= 1000  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 1000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1= 1000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1= 1000  robot2  axis4  vs  axis1                     >=20 mm
+  a1= 1000  robot2  camera  vs  axis1                    >=20 mm
+  a1= 2000  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 2000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1= 2000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1= 2000  robot1  axis4  vs  axis1                     >=20 mm
+  a1= 2000  robot1  camera  vs  axis1                    >=20 mm
+  a1= 2000  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 2000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1= 2000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1= 2000  robot2  axis4  vs  axis1                     >=20 mm
+  a1= 2000  robot2  camera  vs  axis1                    >=20 mm
+  a1= 4000  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 4000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1= 4000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1= 4000  robot1  axis4  vs  axis1                     >=20 mm
+  a1= 4000  robot1  camera  vs  axis1                    >=20 mm
+  a1= 4000  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 4000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1= 4000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1= 4000  robot2  axis4  vs  axis1                     >=20 mm
+  a1= 4000  robot2  camera  vs  axis1                    >=20 mm
+  a1= 6000  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 6000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1= 6000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1= 6000  robot1  axis4  vs  axis1                     >=20 mm
+  a1= 6000  robot1  camera  vs  axis1                    >=20 mm
+  a1= 6000  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 6000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1= 6000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1= 6000  robot2  axis4  vs  axis1                     >=20 mm
+  a1= 6000  robot2  camera  vs  axis1                    >=20 mm
+  a1= 8000  robot1  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 8000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1= 8000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1= 8000  robot1  axis4  vs  axis1                     >=20 mm
+  a1= 8000  robot1  camera  vs  axis1                    >=20 mm
+  a1= 8000  robot2  axis1_carriage  vs  axis1_chain          0 mm   <<< TOUCHING
+  a1= 8000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1= 8000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1= 8000  robot2  axis4  vs  axis1                     >=20 mm
+  a1= 8000  robot2  camera  vs  axis1                    >=20 mm
+  a1=10000  robot1  axis1_carriage  vs  axis1_chain      >=20 mm
+  a1=10000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1=10000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1=10000  robot1  axis4  vs  axis1                     >=20 mm
+  a1=10000  robot1  camera  vs  axis1                    >=20 mm
+  a1=10000  robot2  axis1_carriage  vs  axis1_chain      >=20 mm
+  a1=10000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1=10000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1=10000  robot2  axis4  vs  axis1                     >=20 mm
+  a1=10000  robot2  camera  vs  axis1                    >=20 mm
+  a1=12000  robot1  axis1_carriage  vs  axis1_chain      >=20 mm
+  a1=12000  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1=12000  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1=12000  robot1  axis4  vs  axis1                     >=20 mm
+  a1=12000  robot1  camera  vs  axis1                    >=20 mm
+  a1=12000  robot2  axis1_carriage  vs  axis1_chain      >=20 mm
+  a1=12000  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1=12000  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1=12000  robot2  axis4  vs  axis1                     >=20 mm
+  a1=12000  robot2  camera  vs  axis1                    >=20 mm
+  a1=15247  robot1  axis1_carriage  vs  axis1_chain      >=20 mm
+  a1=15247  robot1  axis2  vs  axis1_chain               >=20 mm
+  a1=15247  robot1  axis3_outer  vs  axis1               >=20 mm
+  a1=15247  robot1  axis4  vs  axis1                     >=20 mm
+  a1=15247  robot1  camera  vs  axis1                    >=20 mm
+  a1=15247  robot2  axis1_carriage  vs  axis1_chain      >=20 mm
+  a1=15247  robot2  axis2  vs  axis1_chain               >=20 mm
+  a1=15247  robot2  axis3_outer  vs  axis1               >=20 mm
+  a1=15247  robot2  axis4  vs  axis1                     >=20 mm
+  a1=15247  robot2  camera  vs  axis1                    >=20 mm
+
+=== the two arms against each other, both fully extended at the same station
+  a1= 1500  robot1 axis3_outer  vs  robot2 axis3_outer   >=20 mm
+  a1= 1500  robot1 axis3_outer  vs  robot2 axis4         >=20 mm
+  a1= 1500  robot1 axis3_outer  vs  robot2 axis5         >=20 mm
+  a1= 1500  robot1 axis3_outer  vs  robot2 camera        >=20 mm
+  a1= 1500  robot1 axis4  vs  robot2 axis3_outer         >=20 mm
+  a1= 1500  robot1 axis4  vs  robot2 axis4               >=20 mm
+  a1= 1500  robot1 axis4  vs  robot2 axis5               >=20 mm
+  a1= 1500  robot1 axis4  vs  robot2 camera              >=20 mm
+  a1= 1500  robot1 axis5  vs  robot2 axis3_outer         >=20 mm
+  a1= 1500  robot1 axis5  vs  robot2 axis4               >=20 mm
+  a1= 1500  robot1 axis5  vs  robot2 axis5               >=20 mm
+  a1= 1500  robot1 axis5  vs  robot2 camera              >=20 mm
+  a1= 1500  robot1 camera  vs  robot2 axis3_outer        >=20 mm
+  a1= 1500  robot1 camera  vs  robot2 axis4              >=20 mm
+  a1= 1500  robot1 camera  vs  robot2 axis5              >=20 mm
+  a1= 1500  robot1 camera  vs  robot2 camera             >=20 mm
+  a1= 4500  robot1 axis3_outer  vs  robot2 axis3_outer   >=20 mm
+  a1= 4500  robot1 axis3_outer  vs  robot2 axis4         >=20 mm
+  a1= 4500  robot1 axis3_outer  vs  robot2 axis5         >=20 mm
+  a1= 4500  robot1 axis3_outer  vs  robot2 camera        >=20 mm
+  a1= 4500  robot1 axis4  vs  robot2 axis3_outer         >=20 mm
+  a1= 4500  robot1 axis4  vs  robot2 axis4               >=20 mm
+  a1= 4500  robot1 axis4  vs  robot2 axis5               >=20 mm
+  a1= 4500  robot1 axis4  vs  robot2 camera              >=20 mm
+  a1= 4500  robot1 axis5  vs  robot2 axis3_outer         >=20 mm
+  a1= 4500  robot1 axis5  vs  robot2 axis4               >=20 mm
+  a1= 4500  robot1 axis5  vs  robot2 axis5               >=20 mm
+  a1= 4500  robot1 axis5  vs  robot2 camera              >=20 mm
+  a1= 4500  robot1 camera  vs  robot2 axis3_outer        >=20 mm
+  a1= 4500  robot1 camera  vs  robot2 axis4              >=20 mm
+  a1= 4500  robot1 camera  vs  robot2 axis5              >=20 mm
+  a1= 4500  robot1 camera  vs  robot2 camera             >=20 mm
+  a1= 7500  robot1 axis3_outer  vs  robot2 axis3_outer   >=20 mm
+  a1= 7500  robot1 axis3_outer  vs  robot2 axis4         >=20 mm
+  a1= 7500  robot1 axis3_outer  vs  robot2 axis5         >=20 mm
+  a1= 7500  robot1 axis3_outer  vs  robot2 camera        >=20 mm
+  a1= 7500  robot1 axis4  vs  robot2 axis3_outer         >=20 mm
+  a1= 7500  robot1 axis4  vs  robot2 axis4               >=20 mm
+  a1= 7500  robot1 axis4  vs  robot2 axis5               >=20 mm
+  a1= 7500  robot1 axis4  vs  robot2 camera              >=20 mm
+  a1= 7500  robot1 axis5  vs  robot2 axis3_outer         >=20 mm
+  a1= 7500  robot1 axis5  vs  robot2 axis4               >=20 mm
+  a1= 7500  robot1 axis5  vs  robot2 axis5               >=20 mm
+  a1= 7500  robot1 axis5  vs  robot2 camera              >=20 mm
+  a1= 7500  robot1 camera  vs  robot2 axis3_outer        >=20 mm
+  a1= 7500  robot1 camera  vs  robot2 axis4              >=20 mm
+  a1= 7500  robot1 camera  vs  robot2 axis5              >=20 mm
+  a1= 7500  robot1 camera  vs  robot2 camera             >=20 mm
+  a1=10000  robot1 axis3_outer  vs  robot2 axis3_outer   >=20 mm
+  a1=10000  robot1 axis3_outer  vs  robot2 axis4         >=20 mm
+  a1=10000  robot1 axis3_outer  vs  robot2 axis5         >=20 mm
+  a1=10000  robot1 axis3_outer  vs  robot2 camera        >=20 mm
+  a1=10000  robot1 axis4  vs  robot2 axis3_outer         >=20 mm
+  a1=10000  robot1 axis4  vs  robot2 axis4               >=20 mm
+  a1=10000  robot1 axis4  vs  robot2 axis5               >=20 mm
+  a1=10000  robot1 axis4  vs  robot2 camera              >=20 mm
+  a1=10000  robot1 axis5  vs  robot2 axis3_outer         >=20 mm
+  a1=10000  robot1 axis5  vs  robot2 axis4               >=20 mm
+  a1=10000  robot1 axis5  vs  robot2 axis5               >=20 mm
+  a1=10000  robot1 axis5  vs  robot2 camera              >=20 mm
+  a1=10000  robot1 camera  vs  robot2 axis3_outer        >=20 mm
+  a1=10000  robot1 camera  vs  robot2 axis4              >=20 mm
+  a1=10000  robot1 camera  vs  robot2 axis5              >=20 mm
+  a1=10000  robot1 camera  vs  robot2 camera             >=20 mm
+  a1=12500  robot1 axis3_outer  vs  robot2 axis3_outer   >=20 mm
+  a1=12500  robot1 axis3_outer  vs  robot2 axis4         >=20 mm
+  a1=12500  robot1 axis3_outer  vs  robot2 axis5         >=20 mm
+  a1=12500  robot1 axis3_outer  vs  robot2 camera        >=20 mm
+  a1=12500  robot1 axis4  vs  robot2 axis3_outer         >=20 mm
+  a1=12500  robot1 axis4  vs  robot2 axis4               >=20 mm
+  a1=12500  robot1 axis4  vs  robot2 axis5               >=20 mm
+  a1=12500  robot1 axis4  vs  robot2 camera              >=20 mm
+  a1=12500  robot1 axis5  vs  robot2 axis3_outer         >=20 mm
+  a1=12500  robot1 axis5  vs  robot2 axis4               >=20 mm
+  a1=12500  robot1 axis5  vs  robot2 axis5               >=20 mm
+  a1=12500  robot1 axis5  vs  robot2 camera              >=20 mm
+  a1=12500  robot1 camera  vs  robot2 axis3_outer        >=20 mm
+  a1=12500  robot1 camera  vs  robot2 axis4              >=20 mm
+  a1=12500  robot1 camera  vs  robot2 axis5              >=20 mm
+  a1=12500  robot1 camera  vs  robot2 camera             >=20 mm
+
+FAILED: 16 pair/pose combination(s) closer than 20 mm

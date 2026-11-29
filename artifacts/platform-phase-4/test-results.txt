@@ -1,0 +1,327 @@
+=== Client Jest Suite ===
+> monitoring-tool-client@1.0.0 test
+> react-scripts test --watchAll=false --runInBand
+
+
+PASS src/components/factoryGraphics.test.js
+PASS src/components/Navbar.test.js
+PASS src/components/PresentationPanel.test.js
+PASS src/components/spatial/SpatialWorkspace.test.js
+PASS src/components/guide/useGuideTour.test.js
+PASS src/components/history/historyCore.test.js
+PASS src/components/guide/VRGuide.test.js
+PASS src/components/guide/GuideCamera.test.js
+PASS src/components/AmbientSound.test.js
+PASS src/components/spatial/engineeringEffects.test.js
+PASS src/components/spatial/spatialModel.test.js
+PASS src/components/assetRegistry.test.js
+PASS src/components/telemetryStream.test.js
+PASS src/components/useFactoryCamera.test.js
+PASS src/components/Worker.test.js
+
+Test Suites: 15 passed, 15 total
+Tests:       87 passed, 87 total
+Snapshots:   0 total
+Time:        12.028 s
+Ran all test suites.
+EXIT=0
+=== API Node Test Suite ===
+
+> ifarlab-mongo-joint-monitor@1.0.0 test
+> node --test
+
+✔ preserves the source time, converts radians to degrees and keeps rails in metres (7.3605ms)
+✔ retains a valid robot when its peer is invalid (0.3898ms)
+✔ rejects bad source times, incomplete samples, nonfinite values and sparse arrays (0.6394ms)
+✔ keeps monotonic source time and fills a missing peer at the same timestamp (1.2682ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 246.7189
+EXIT=0
+=== Guide Suite ===
+(node:23528) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/burak/Desktop/esogu/ESOGU-MonitoringTool/client/src/components/guide/guideAnswers.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\burak\Desktop\esogu\ESOGU-MonitoringTool\client\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ history assistant emits only workspace actions and describes observations in both languages (14.4403ms)
+✔ the visitor tour contains only four use cases plus bus inspection (9.4886ms)
+✔ chat answers the named robot and remembers it for a follow-up (19.5872ms)
+✔ pick-and-place close-up chooses the held box rather than an old box on the table (1.9006ms)
+✔ live connection and demo mode are described independently (1.0068ms)
+✔ assistant uses the selected asset, perceived sample age and registered camera action (3.9796ms)
+✔ engineering assistant emits only known visual actions with registered targets (4.6079ms)
+✔ visitor material and both recorded tours omit the manufacturer (10.136ms)
+✔ camera shots fit their subjects on desktop, tablet and portrait phone, below the roof (84.7375ms)
+✔ area transfers lift above machinery, establish the display, and arrive at the actual material (3.8576ms)
+✔ opposite close-up angles go around the material instead of flying through its centre (0.9014ms)
+✔ close-ups tightly frame small equipment above subtitles on desktop and mobile (4.5487ms)
+✔ a nearby obstruction changes the preferred close-up angle (1.6224ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 545.1861
+EXIT=0
+=== Inspection Motion Suite ===
+
+> monitoring-tool-client@1.0.0 inspection:test-motion
+> node --test ../scripts/otokar/motion.test.mjs
+
+(node:364) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/burak/Desktop/esogu/ESOGU-MonitoringTool/client/src/components/otokarMotion.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\burak\Desktop\esogu\ESOGU-MonitoringTool\client\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ long Z travel uses the supplied acceleration, cruise and deceleration (4.7363ms)
+✔ short negative move is triangular and handles asymmetric rates (3.047ms)
+✔ profile is continuous across phase boundaries and handles zero distance (1.0964ms)
+✔ coordinated axes reach their targets without exceeding table rates (2.0582ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 208.576
+EXIT=0
+=== Cable Chain Suite ===
+(node:17196) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/Users/burak/Desktop/esogu/ESOGU-MonitoringTool/client/src/components/otokarCableChain.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\C:\Users\burak\Desktop\esogu\ESOGU-MonitoringTool\client\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the chain is long enough for every carriage position (1.6597ms)
+✔ Otokar put the anchor where the geometry requires it (0.2723ms)
+✔ the towed end lands on the carriage at every position (0.3453ms)
+✔ the anchored end never moves (0.2426ms)
+✔ the path is continuous -- no link jumps a gap (20.5409ms)
+✔ the chain stays between its two runs (3.7169ms)
+✔ the cable system supports very nearly the whole declared stroke (0.6319ms)
+✔ the loop sits between the anchor and the far end of the chain (4.4132ms)
+✔ the column chain reaches over the whole of axis 2 (0.6597ms)
+✔ nothing jumps as the carriage drives the length of the rail (7.0412ms)
+✔ a chain sits on its own centre line, whichever way it folds (1.624ms)
+✔ the mesh maps onto the chain, end to end (0.7883ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 301.9612
+EXIT=0
+=== Inspection Layout Check ===
+
+> monitoring-tool-client@1.0.0 inspection:check-layout
+> node ../scripts/otokar/verify_cell_fit.mjs
+
+placed in facility coords (x, y, z), hi-res mesh bounds:
+  axis1              min(  -7.48   -0.13   -9.26)  max(  -6.68    0.78    6.75)
+  axis1_carriage     min(  -7.46    0.37    5.56)  max(  -6.71    4.87    6.66)
+  axis2              min(  -7.14    1.26    6.12)  max(  -6.67    1.96    6.92)
+  axis3              min(  -6.10    1.11    6.32)  max(  -4.47    2.15    6.83)
+  axis4              min(  -5.09    1.32    6.60)  max(  -4.87    1.63    6.80)
+  axis5              min(  -5.06    1.12    6.48)  max(  -4.86    1.33    6.82)
+  camera             min(  -5.09    1.02    6.63)  max(  -4.80    1.14    6.92)
+  axis1              min(  -0.88   -0.13   -9.27)  max(  -0.08    0.78    6.75)
+  axis1_carriage     min(  -0.86    0.37    5.56)  max(  -0.11    4.87    6.67)
+  axis2              min(  -0.90    4.01    6.12)  max(  -0.43    4.71    6.92)
+  axis3              min(  -3.09    3.86    6.32)  max(  -1.46    4.90    6.83)
+  axis4              min(  -2.70    4.07    6.60)  max(  -2.47    4.38    6.80)
+  axis5              min(  -2.65    3.88    6.48)  max(  -2.45    4.09    6.82)
+  camera             min(  -2.74    3.77    6.63)  max(  -2.44    3.89    6.92)
+  bus                min(  -5.18    1.51   -8.23)  max(  -2.66    4.36    3.74)
+
+CELL UNION   min(  -7.48   -0.13   -9.27)  max(  -0.08    4.90    6.92)
+BUILDING     min( -16.39   -0.16  -24.73)  max(  16.39   10.17   24.73)
+  x: margin low 8.91 m, high 16.47 m  OK
+  y: margin low 0.03 m, high 5.27 m  OK  (below-floor 0.13 m: embedded anchors + chain trench, expected)
+  z: margin low 15.46 m, high 17.81 m  OK
+  roof beams at 5.31 m: clearance 0.41 m OK
+
+IFARLAB UNION min(   2.90   -0.03    7.36) max(   7.93    2.24   12.13)
+  workcell overlap: none
+  minimum workcell clearance: 3.01 m (x 2.98, y 0.00, z 0.43)
+
+RESULT: cell fits inside the shell and clears the IFARLAB workcell.
+EXIT=0
+=== Inspection Palette Check ===
+
+> monitoring-tool-client@1.0.0 inspection:check-palette
+> node ../scripts/otokar/verify_palette.mjs
+
+
+Rule 1 -- paint, polymer and concrete must be dielectric (metalness <= 0.05)
+  ok   ARCHITECTURE.floor metalness 0
+  ok   ARCHITECTURE.roof metalness 0.04
+  ok   ARCHITECTURE.wall metalness 0
+  ok   ARCHITECTURE.steel metalness 0.12
+  ok   ARCHITECTURE.details metalness 0
+  ok   PAINT.shell metalness 0.05
+  ok   PAINT.body metalness 0.05
+  ok   PAINT.structure metalness 0.05
+  ok   PAINT.dark metalness 0.05
+  ok   PAINT.mid metalness 0.05
+  ok   PAINT.cabinet metalness 0.05
+  ok   PAINT.rackUnit metalness 0.04
+  ok   ACCENT.signalRed metalness 0.05
+  ok   ACCENT.hazardAmber metalness 0.05
+  ok   ACCENT.guardYellow metalness 0.03
+  ok   ACCENT.brandBlue metalness 0.05
+  ok   POLYMER.chain metalness 0
+  ok   POLYMER.rubber metalness 0
+  ok   POLYMER.glass metalness 0
+  ok   POLYMER.cabinetGlass metalness 0
+  ok   MARKING.bay metalness 0
+
+Rule 1b -- bare metal must actually be metallic (metalness >= 0.7)
+  ok   METAL.aluminium metalness 0.83
+  ok   METAL.machined metalness 0.9
+  ok   METAL.galvanised metalness 0.8
+  ok   METAL.worn metalness 0.82
+
+Rule 3 -- neighbouring surfaces at least 1.25:1 apart in luminance
+  ok   floor / wall                 2.23:1
+  ok   wall / steel                 5.87:1
+  ok   floor / steel                2.63:1
+  ok   floor / machine shell        2.62:1
+  ok   floor / machine structure    3.50:1
+  ok   shell / body                 2.23:1
+  ok   body / structure             2.98:1
+  ok   structure / dark             1.33:1
+  ok   shell / brand blue           1.80:1
+  ok   structure / signal red       1.77:1
+  ok   structure / hazard amber     3.32:1
+  ok   floor / bay marking          1.28:1
+  ok   structure / chain            1.43:1
+  ok   machined metal / structure   3.57:1
+
+Rule 2 -- only the ACCENT group may be saturated (others < 0.20)
+  ok   ARCHITECTURE.floor        saturation 0.03
+  ok   ARCHITECTURE.roof         saturation 0.04
+  ok   ARCHITECTURE.wall         saturation 0.00
+  ok   ARCHITECTURE.steel        saturation 0.09
+  ok   ARCHITECTURE.details      saturation 0.07
+  ok   PAINT.shell        saturation 0.02
+  ok   PAINT.body         saturation 0.06
+  ok   PAINT.structure    saturation 0.14
+  ok   PAINT.dark         saturation 0.16
+  ok   PAINT.mid          saturation 0.11
+  ok   PAINT.cabinet      saturation 0.16
+  ok   PAINT.rackUnit     saturation 0.15
+  ok   METAL.aluminium    saturation 0.06
+  ok   METAL.machined     saturation 0.04
+  ok   METAL.galvanised   saturation 0.06
+  ok   METAL.worn         saturation 0.14
+  ok   POLYMER.chain        saturation 0.06
+  ok   POLYMER.rubber       saturation 0.14
+  ok   POLYMER.glass        saturation 0.93
+  ok   POLYMER.cabinetGlass saturation 0.20
+
+Rule 2 -- the inspection body is one primed colour, not a part-coded rainbow
+  ok   BODY_IN_WHITE hue spread 6.3 deg
+  ok   BODY_IN_WHITE.roof         saturation 0.21
+  ok   BODY_IN_WHITE.upper        saturation 0.23
+  ok   BODY_IN_WHITE.crossMember  saturation 0.25
+  ok   BODY_IN_WHITE.pillar       saturation 0.28
+  ok   BODY_IN_WHITE.inner        saturation 0.30
+  ok   BODY_IN_WHITE.sill         saturation 0.31
+
+Rule 3 -- the body-in-white value order must stay monotonic
+  ok   roof         luminance 0.334
+  ok   upper        luminance 0.268
+  ok   crossMember  luminance 0.211
+  ok   pillar       luminance 0.164
+  ok   inner        luminance 0.123
+  ok   sill         luminance 0.086
+  ok   roof-to-sill spread 2.82:1
+
+Rule 3 -- parked buses must separate from the floor and from each other
+  ok   sand      vs floor        1.72:1
+  ok   sand      vs own chassis  3.05:1
+  ok   forest    vs floor        1.39:1
+  ok   forest    vs own chassis  1.72:1
+  ok   graphite  vs floor        2.65:1
+  ok   graphite  vs own chassis  1.48:1
+  ok   sand vs forest    2.40:1
+  ok   sand vs graphite  4.57:1
+  ok   forest vs graphite  1.90:1
+
+Rule 4 -- large surfaces must not clip after tone mapping
+  ok   architecture.floor   renders at 0.47
+  ok   architecture.wall    renders at 0.68
+  ok   architecture.steel   renders at 0.21
+  ok   paint.shell          renders at 0.21
+  ok   body roof            renders at 0.49
+  ok   bus sand             renders at 0.62
+  ok   bus forest           renders at 0.38
+  ok   bus graphite         renders at 0.20
+
+Rule 4 -- the parked buses must separate in rendered value
+  ok   sand 0.62 vs forest 0.38  gap 0.24
+  ok   sand 0.62 vs graphite 0.20  gap 0.41
+  ok   forest 0.38 vs graphite 0.20  gap 0.17
+
+All palette rules hold.
+EXIT=0
+=== Client Production Build ===
+
+> monitoring-tool-client@1.0.0 build
+> react-scripts build
+
+Creating an optimized production build...
+Compiled successfully.
+
+File sizes after gzip:
+
+  715.35 kB          build\static\js\708.380cbacc.chunk.js
+  516.52 kB          build\static\js\544.719a5eb9.chunk.js
+  456.52 kB          build\static\js\121.09af8d75.chunk.js
+  351.24 kB          build\static\js\482.9cc61dd5.chunk.js
+  199.44 kB          build\static\js\455.d68643a9.chunk.js
+  151.86 kB (+23 B)  build\static\js\930.d74e0ecf.chunk.js
+  142.67 kB          build\static\js\101.796b0cbe.chunk.js
+  101 kB             build\static\js\248.19682881.chunk.js
+  71.42 kB (+719 B)  build\static\js\main.d6510fe1.js
+  37.52 kB           build\static\js\127.fa62d1fd.chunk.js
+  13.18 kB           build\static\js\history-workspace.8722e76b.chunk.js
+  9.18 kB            build\static\js\343.230bcf92.chunk.js
+  7.09 kB            build\static\css\930.9572e1e9.chunk.css
+  5.11 kB            build\static\js\312.b695b9fa.chunk.js
+  4.89 kB            build\static\js\391.7208fba1.chunk.js
+  4.5 kB             build\static\css\main.ea9a8375.css
+  2.9 kB             build\static\js\560.3bb10832.chunk.js
+  2.47 kB            build\static\js\history-trajectory.06df0ccd.chunk.js
+  1.85 kB            build\static\js\535.86178038.chunk.js
+  1.67 kB            build\static\css\history-workspace.ea6dcc0e.chunk.css
+  1.53 kB            build\static\js\history-charts.9734e52d.chunk.js
+  1.37 kB            build\static\css\312.ce3bc9a7.chunk.css
+  746 B (+14 B)      build\static\css\560.6f96a505.chunk.css
+  539 B              build\static\js\history-demo.706eef38.chunk.js
+
+The project was built assuming it is hosted at /.
+You can control this with the homepage field in your package.json.
+
+The build folder is ready to be deployed.
+You may serve it with a static server:
+
+  npm install -g serve
+  serve -s build
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+
+
+> monitoring-tool-client@1.0.0 postbuild
+> node -e "const fs=require('fs');for(const p of ['docs','vr']){fs.mkdirSync('build/'+p,{recursive:true});fs.copyFileSync('build/index.html','build/'+p+'/index.html')}fs.copyFileSync('build/index.html','build/404.html');for(const f of ['windowdoor.stl','windowlessdoor.stl'])fs.rmSync('build/new_usecase/'+f,{force:true})"
+
+EXIT=0
