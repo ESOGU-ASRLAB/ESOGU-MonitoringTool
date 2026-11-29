@@ -1,0 +1,612 @@
+{
+  "generatedAt": "2026-11-29T16:17:51.565Z",
+  "revisions": {
+    "phase4Baseline": "2603f22 (platform/advanced-graphics-xr)",
+    "phase5Candidate": "platform/industrial-ai-intelligence"
+  },
+  "methodology": {
+    "viewport": {
+      "width": 960,
+      "height": 600
+    },
+    "lod": "vr",
+    "quality": "balanced",
+    "vrStatsOverlay": false,
+    "serviceWorkers": "blocked",
+    "telemetry": "browser-local inert EventSource fixture",
+    "hardwareRuns": "5 cold + warm runs (Phase 5 AI panel closed) and 5 cold runs (Phase 5 AI panel opened after full load + live query) on Intel Arc 140V D3D11, compared against Phase 4 reference hardware runs on the identical machine/GPU",
+    "aiLatencyMeasurement": "Measured separately from 3D rendering: (a) 26-case deterministic Node evaluation suite latency and (b) browser end-to-end lazy docs-index load + query render latency on Intel Arc 140V Chromium",
+    "actualExternalLlmInference": "pending (no local LLM runtime or authorized API credentials configured in this environment)"
+  },
+  "phase4ReferenceHardware": {
+    "balancedCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 73.7,
+        "min": 62.4,
+        "max": 254.5
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 598.6,
+        "min": 391.7,
+        "max": 849.2
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1501.1,
+        "min": 1387.5,
+        "max": 2588.6
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 3856.4,
+        "min": 2793,
+        "max": 31431.9
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 14996048,
+        "min": 14996048,
+        "max": 21413282
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 21421862,
+        "min": 21421862,
+        "max": 21421862
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2155,
+        "min": 2151,
+        "max": 2430
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 52,
+        "min": 51,
+        "max": 55
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 28.34,
+          "min": 14.94,
+          "max": 33.03
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 30.03,
+          "min": 17.21,
+          "max": 30.12
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 35.3,
+          "min": 30.3,
+          "max": 66.9
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 33.3,
+          "min": 33.2,
+          "max": 58.1
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 52.1,
+          "min": 33.5,
+          "max": 283.5
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 151.2,
+          "min": 133.1,
+          "max": 316.5
+        },
+        "calls": {
+          "n": 5,
+          "median": 1569,
+          "min": 1568,
+          "max": 1630
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2662830,
+          "min": 2662818,
+          "max": 3200322
+        },
+        "geometries": {
+          "n": 5,
+          "median": 563,
+          "min": 563,
+          "max": 579
+        },
+        "textures": {
+          "n": 5,
+          "median": 162,
+          "min": 162,
+          "max": 165
+        }
+      }
+    },
+    "balancedWarm": {
+      "cache": "warm",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 24.1,
+        "min": 19.1,
+        "max": 85.8
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 228.2,
+        "min": 196,
+        "max": 457.5
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1130.1,
+        "min": 992.9,
+        "max": 2187.8
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 2483.5,
+        "min": 1998.6,
+        "max": 4947.7
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2209,
+        "min": 2151,
+        "max": 2318
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 52,
+        "min": 52,
+        "max": 53
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": null
+    }
+  },
+  "phase5Hardware": {
+    "copilotClosedCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 99.3,
+        "min": 57.9,
+        "max": 198.3
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 452.3,
+        "min": 285.3,
+        "max": 898.9
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1293.3,
+        "min": 1118.5,
+        "max": 6456
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 2438.8,
+        "min": 2358.3,
+        "max": 30890.2
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 15097786,
+        "min": 15097786,
+        "max": 21515020
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 21523600,
+        "min": 21523600,
+        "max": 21523600
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2203,
+        "min": 2145,
+        "max": 2224
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 51,
+        "min": 50,
+        "max": 54
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "copilotResourcesAtStartup": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 32.28,
+          "min": 24.74,
+          "max": 43.63
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 39.84,
+          "min": 24.15,
+          "max": 40.16
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 31,
+          "min": 22.9,
+          "max": 40.4
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 25.1,
+          "min": 24.9,
+          "max": 41.4
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 35.9,
+          "min": 25.2,
+          "max": 58.4
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 141.6,
+          "min": 108.3,
+          "max": 183.2
+        },
+        "calls": {
+          "n": 5,
+          "median": 1569,
+          "min": 1563,
+          "max": 1640
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2662830,
+          "min": 2662742,
+          "max": 3159641
+        },
+        "geometries": {
+          "n": 5,
+          "median": 562,
+          "min": 559,
+          "max": 577
+        },
+        "textures": {
+          "n": 5,
+          "median": 162,
+          "min": 162,
+          "max": 165
+        }
+      },
+      "copilotBrowserMetrics": null
+    },
+    "copilotClosedWarm": {
+      "cache": "warm",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 23.2,
+        "min": 21.1,
+        "max": 31
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 216,
+        "min": 185.2,
+        "max": 256.2
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 989.8,
+        "min": 957.2,
+        "max": 1821.8
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 2121,
+        "min": 1969.9,
+        "max": 2979.2
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2260,
+        "min": 2151,
+        "max": 2260
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 53,
+        "min": 52,
+        "max": 53
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "copilotResourcesAtStartup": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": null,
+      "copilotBrowserMetrics": null
+    },
+    "copilotOpenCold": {
+      "cache": "cold",
+      "runs": 5,
+      "quality": "balanced",
+      "lod": "vr",
+      "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "browser": "158.0.8127.37",
+      "os": "Windows_NT 10.0.26300",
+      "viewport": {
+        "width": 960,
+        "height": 600
+      },
+      "shellMs": {
+        "n": 5,
+        "median": 89.1,
+        "min": 71.7,
+        "max": 161.6
+      },
+      "firstGpuDrawMs": {
+        "n": 5,
+        "median": 520.2,
+        "min": 481.4,
+        "max": 645.4
+      },
+      "firstInteractiveMs": {
+        "n": 5,
+        "median": 1567.7,
+        "min": 1483,
+        "max": 8354.4
+      },
+      "completeFactoryMs": {
+        "n": 5,
+        "median": 3626.4,
+        "min": 2792,
+        "max": 32780.2
+      },
+      "initialTransferBytes": {
+        "n": 5,
+        "median": 15097786,
+        "min": 14194334,
+        "max": 21515020
+      },
+      "completeTransferBytes": {
+        "n": 5,
+        "median": 21523600,
+        "min": 21523600,
+        "max": 21523600
+      },
+      "uploadCalls": {
+        "n": 5,
+        "median": 2209,
+        "min": 2093,
+        "max": 2318
+      },
+      "linkCalls": {
+        "n": 5,
+        "median": 52,
+        "min": 51,
+        "max": 57
+      },
+      "historyResources": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "copilotResourcesAtStartup": {
+        "n": 5,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "runtime": {
+        "samplesPerRun": 60,
+        "meanFPS": {
+          "n": 5,
+          "median": 23.01,
+          "min": 19.11,
+          "max": 33.02
+        },
+        "medianFPS": {
+          "n": 5,
+          "median": 29.94,
+          "min": 23.98,
+          "max": 39.84
+        },
+        "frameTimeMeanMs": {
+          "n": 5,
+          "median": 43.5,
+          "min": 30.3,
+          "max": 52.3
+        },
+        "frameTimeP50Ms": {
+          "n": 5,
+          "median": 33.4,
+          "min": 25.1,
+          "max": 41.7
+        },
+        "frameTimeP95Ms": {
+          "n": 5,
+          "median": 141.7,
+          "min": 41.7,
+          "max": 158.8
+        },
+        "frameTimeP99Ms": {
+          "n": 5,
+          "median": 250.2,
+          "min": 150.1,
+          "max": 308.4
+        },
+        "calls": {
+          "n": 5,
+          "median": 1568,
+          "min": 1526,
+          "max": 1570
+        },
+        "triangles": {
+          "n": 5,
+          "median": 2662818,
+          "min": 2526959,
+          "max": 2662866
+        },
+        "geometries": {
+          "n": 5,
+          "median": 565,
+          "min": 563,
+          "max": 581
+        },
+        "textures": {
+          "n": 5,
+          "median": 162,
+          "min": 162,
+          "max": 165
+        }
+      },
+      "copilotBrowserMetrics": {
+        "docsIndexLazyLoadMs": {
+          "n": 5,
+          "median": 374,
+          "min": 237,
+          "max": 1580
+        },
+        "queryEndToEndBrowserMs": {
+          "n": 5,
+          "median": 179,
+          "min": 139,
+          "max": 295
+        }
+      }
+    }
+  },
+  "aiLatencySeparate": {
+    "deterministicEval26CasesMs": {
+      "n": 26,
+      "medianMs": 0.22,
+      "minMs": 0.02,
+      "maxMs": 3.68
+    },
+    "browserCopilotOpenMetrics": {
+      "docsIndexLazyLoadMs": {
+        "n": 5,
+        "median": 374,
+        "min": 237,
+        "max": 1580
+      },
+      "queryEndToEndBrowserMs": {
+        "n": 5,
+        "median": 179,
+        "min": 139,
+        "max": 295
+      }
+    },
+    "mockedProviderOverheadNote": "Mocked provider latency reflects local in-memory stub execution only; actual external/local LLM inference latency is pending."
+  },
+  "rawRunCounts": {
+    "phase5Closed": 10,
+    "phase5Open": 5
+  }
+}

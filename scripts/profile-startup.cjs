@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_
 
 const out = path.resolve(process.env.PLATFORM_ARTIFACTS || 'artifacts/platform-phase-2');
 const hardware = process.env.PLATFORM_HARDWARE === '1';
-const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const runs = Math.max(1, Number(process.env.PLATFORM_RUNS) || 5);
 const startIndex = Math.max(1, Number(process.env.PLATFORM_START) || 1);
 const modes = process.env.PLATFORM_COLD_ONLY === '1' ? ['cold'] : ['cold', 'warm'];
@@ -125,13 +125,14 @@ async function sample(browser, server, revision, index) {
         const totalTransferBytes = resources.reduce((sum, item) => sum + item.transferSize, 0);
         return { ...window.__phaseTiming, htmlMs: milliseconds(nav.responseEnd), domContentLoadedMs: milliseconds(nav.domContentLoadedEventEnd),
           totalTransferBytes, historyResources: resources.filter((item) => /\/history-(?:workspace|charts|trajectory|demo)\./.test(new URL(item.name).pathname)).length,
+          copilotResources: resources.filter((item) => /docs-index\.json|\/copilot\//.test(new URL(item.name).pathname)).length,
           marks: Object.fromEntries(performance.getEntriesByType('mark').filter(mark => mark.name.startsWith('matisse:')).map(mark => [mark.name, milliseconds(mark.startTime)])), groups };
       });
       const measures = await cdp.send('Performance.getMetrics');
       const cpu = Object.fromEntries(measures.metrics.filter(metric => ['ScriptDuration', 'TaskDuration'].includes(metric.name)).map(metric => [metric.name, Math.round(1000 * metric.value)]));
       let fullMs = stats.renderedFactoryMs;
       let completeTransferBytes = stats.totalTransferBytes;
-      if (/^phase[234]/.test(revision)) {
+      if (/^phase[2345]/.test(revision)) {
         await page.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { polling: 200, timeout: 300000 });
         const complete = await page.evaluate(() => ({
           fullMs: performance.getEntriesByName('matisse:full-factory')[0].startTime,
@@ -142,10 +143,30 @@ async function sample(browser, server, revision, index) {
           linkCalls: window.__phaseTiming.linkCalls,
           linkCpuMs: window.__phaseTiming.linkCpuMs,
           historyResources: performance.getEntriesByType('resource').filter((item) => /\/history-(?:workspace|charts|trajectory|demo)\./.test(new URL(item.name).pathname)).length,
+          copilotResources: performance.getEntriesByType('resource').filter((item) => /docs-index\.json|\/copilot\//.test(new URL(item.name).pathname)).length,
         }));
         fullMs = complete.fullMs;
         completeTransferBytes = complete.completeTransferBytes;
         await fs.promises.appendFile(path.join(out, revision + '-complete.jsonl'), JSON.stringify({ index, cache, renderer, ...complete }) + '\n');
+      }
+      // Optional AI-panel-open steady-state benchmark (opens Copilot after full factory load, runs a query, then measures rendering).
+      let copilotMetrics = null;
+      if (cache === 'cold' && revision.includes('open')) {
+        const openStart = Date.now();
+        await page.getByRole('button', { name: 'Digital Twin Assistant', exact: true }).click();
+        await page.locator('#asrlab-guide-panel').waitFor();
+        await page.waitForFunction(
+          () => performance.getEntriesByType('resource').some((item) => /docs-index\.json/.test(item.name)),
+          null,
+          { timeout: 15000 },
+        );
+        const indexLoadedMs = Date.now() - openStart;
+        const queryStart = Date.now();
+        await page.locator('#guide-question').fill('What performance improvements were achieved in Phase 4?');
+        await page.locator('.guide-form button[type="submit"]').click();
+        await page.locator('.copilot-evidence-card').last().waitFor();
+        const queryEndToEndMs = Date.now() - queryStart;
+        copilotMetrics = { indexLoadedMs, queryEndToEndMs };
       }
       // Sample steady-state natural rendering performance on each cold run (3 consecutive rAF intervals)
       // with gl.info.autoReset temporarily disabled across one frame to capture true full-frame draws and triangles.
@@ -229,7 +250,7 @@ async function sample(browser, server, revision, index) {
       }) : null;
       if (inventory) await fs.promises.writeFile(path.join(out, revision + '-inventory.json'), JSON.stringify(inventory, null, 2) + '\n');
       const result = { revision, index, cache, renderer, browser: browser.version(), os: `${os.type()} ${os.release()}`, viewport: page.viewportSize(),
-        quality, lod: 'vr', ...stats, fullMs, completeTransferBytes, cpu, ...(runtime ? { runtime } : {}) };
+        quality, lod: 'vr', ...stats, fullMs, completeTransferBytes, cpu, ...(copilotMetrics ? { copilotMetrics } : {}), ...(runtime ? { runtime } : {}) };
       await fs.promises.appendFile(path.join(out, revision + '-startup.jsonl'), JSON.stringify(result) + '\n');
       console.log(revision, index, cache, 'interactive:', Math.round(result.renderedFactoryMs), 'ms | full:', Math.round(fullMs), 'ms' + (runtime ? ` | fps: ${runtime.fps} | calls: ${runtime.calls} | tris: ${runtime.triangles}` : ''));
     }

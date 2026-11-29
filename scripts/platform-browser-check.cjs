@@ -7,12 +7,15 @@ const baseline = process.argv.includes('baseline');
 const mobile = process.argv.includes('mobile');
 const xr = process.argv.includes('xr');
 const spatial = process.argv.includes('spatial');
-const phase4 = process.argv.includes('phase4');
+const phase5 = process.argv.includes('phase5');
+const phase4 = process.argv.includes('phase4') || phase5;
 const phase4Baseline = process.argv.includes('phase4-baseline');
 const phase3 = process.argv.includes('phase3') || phase4 || phase4Baseline;
 const historyOnly = phase3 && process.argv.includes('history-only');
+const copilotOnly = phase5 && process.argv.includes('copilot-only');
 const { checkHistory, openDemo } = require('./platform-history-check.cjs');
 const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs');
+const { checkCopilot } = require('./platform-copilot-check.cjs');
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLATFORM_BROWSER, args: ['--no-sandbox',
     ...(process.env.PLATFORM_HARDWARE === '1' ? ['--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
@@ -118,7 +121,8 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
     await page.locator('.scene-loading').waitFor({ state: 'hidden' });
     const opening = await step(true, 1, phase4 || phase4Baseline);
     console.log(JSON.stringify({ label: baseline ? 'baseline' : mobile ? 'mobile' : xr ? 'xr' : 'updated', ...opening }));
-    const folder = phase4 || phase4Baseline ? path.resolve('artifacts/platform-phase-4') : phase3 ? path.resolve('artifacts/platform-phase-3')
+    const folder = phase5 ? path.resolve('artifacts/platform-phase-5')
+      : phase4 || phase4Baseline ? path.resolve('artifacts/platform-phase-4') : phase3 ? path.resolve('artifacts/platform-phase-3')
       : path.resolve(__dirname, spatial ? '../artifacts/platform-phase-2' : '../artifacts/platform-first-phase');
     fs.mkdirSync(folder, { recursive: true });
     if (!xr) await page.screenshot({ path: path.join(folder, phase4Baseline ? (mobile ? 'before-mobile.png' : 'before-desktop.png')
@@ -127,6 +131,12 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
     const btn = name => page.getByRole('button', { name, exact: true });
     assert.equal(await btn('Walk').getAttribute('aria-pressed'), 'true');
     assert(Math.abs(opening.eye[1] - 1.75) < .01);
+    if (copilotOnly) {
+      await checkCopilot({ page, step, folder, mobile });
+      assert.deepEqual(errors, []);
+      console.log('Copilot validation passed');
+      return;
+    }
     if (phase4 && process.argv.includes('graphics-only')) {
       await checkGraphics({ page, step, folder, mobile });
       assert.deepEqual(errors, []);
@@ -424,6 +434,7 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
       assert.notEqual(yawBefore, yawAfter, 'Viewport drag should rotate Walk view on mobile');
       if (phase3) await checkHistory({ page, step, folder, mobile });
       if (phase4) await checkGraphics({ page, step, folder, mobile });
+      if (phase5) await checkCopilot({ page, step, folder, mobile, expectFreshPrefetch: true });
       assert.deepEqual(errors, []);
       console.log('Mobile minimap, workcell focus, spatial measurement, layout, touch and i18n passed');
       return;
@@ -508,7 +519,8 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
 
     await btn('Camera controls').click();
     await btn('Walk start').click();
-    await step();
+    await page.waitForTimeout(100);
+    await step(false, 60);
     await page.waitForFunction(() => document.querySelector('.view-walk').getAttribute('aria-pressed') === 'true');
     const walkBack = await page.evaluate(() => window.__platform().state.camera.position.toArray());
     assert(Math.abs(walkBack[1] - 1.75) < 0.02, 'Walk start must restore 1.75 m eye height');
@@ -544,6 +556,12 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
     await diagnostics.getByRole('button', { name: 'Close diagnostics' }).click();
 
     // Digital Twin Assistant integration (EN + TR) and Language switching.
+    if (phase5) {
+      const preDocsIndex = await page.evaluate(() =>
+        performance.getEntriesByType('resource').filter((e) => /docs-index\.json/.test(e.name)).length
+      );
+      assert.equal(preDocsIndex, 0, 'docs-index.json must NOT load before assistant opens');
+    }
     await btn('Digital Twin Assistant').click();
     await page.locator('#guide-question').fill('Show the factory map');
     await page.locator('.guide-form button[type="submit"]').click();
@@ -570,6 +588,7 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
     await page.locator('.guide-tour').getByRole('button', { name: /close/i }).click();
     if (phase3) await checkHistory({ page, step, folder, mobile });
     if (phase4) await checkGraphics({ page, step, folder, mobile });
+    if (phase5) await checkCopilot({ page, step, folder, mobile, expectFreshPrefetch: false });
 
     // Verify no desktop horizontal overflow or console/page errors.
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -578,10 +597,12 @@ const { checkGraphics, openGraphics } = require('./platform-graphics-check.cjs')
     await page.getByRole('heading', { name: 'Assets and telemetry' }).waitFor();
     assert.match(await page.locator('.doc-content').textContent(), /Engineering view/);
     assert.match(await page.locator('.doc-content').textContent(), /simulated lighting presets/i);
+    if (phase5) assert.match(await page.locator('.doc-content').textContent(), /Industrial AI Copilot/i);
     await btn('Türkçe').click();
     await page.getByRole('heading', { name: 'Varlıklar ve telemetri' }).waitFor();
     assert.match(await page.locator('.doc-content').textContent(), /kesit düzlemi/);
     assert.match(await page.locator('.doc-content').textContent(), /simüle aydınlatma koşulu/i);
+    if (phase5) assert.match(await page.locator('.doc-content').textContent(), /Endüstriyel AI Asistanı/i);
     assert.deepEqual(errors, []);
     console.log('Desktop spatial validation passed: Walk, minimap, measurement, isolation, xray, wireframe, frames, layers, section, restoration, diagnostics, quality, assistant, i18n, docs, and guide');
   } finally { await browser.close(); }
