@@ -1,0 +1,681 @@
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { gzipSync } = require('node:zlib');
+const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
+
+const [build, output, ...experiments] = process.argv.slice(2);
+const sizes = (process.env.RUNTIME_SIZES || '1920x1080,2250x958').split(',');
+const repetitions = Number(process.env.RUNTIME_RUNS || 2);
+const duration = Number(process.env.RUNTIME_SECONDS || 30) * 1000;
+const record = process.env.RUNTIME_VIDEO === '1';
+const trace = process.env.RUNTIME_TRACE === '1';
+const isolation = process.env.RUNTIME_ISOLATION?.split(',').filter(Boolean);
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm' };
+
+function serve(root) {
+  return http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    const route = /^\/(?:docs\/?|vr\/?)?$/.test(url.pathname) ? '/index.html' : url.pathname;
+    const file = path.resolve(root, '.' + decodeURIComponent(route));
+    const stat = file.startsWith(root + path.sep) && fs.statSync(file, { throwIfNoEntry: false });
+    if (!stat?.isFile()) return response.writeHead(404).end();
+    response.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream',
+      'Content-Length': stat.size, 'Cache-Control': 'public, max-age=3600' });
+    fs.createReadStream(file).pipe(response);
+  });
+}
+
+// Instrument the production build from the browser. The app owns the only
+// rendering loop. No synchronous readbacks or waits are used for GPU timing.
+function instrument() {
+  const roots = new Set();
+  const counters = { commits: 0, canvasCommits: 0, tasks: [], longFrames: [] };
+  let id = 0;
+  let canvasRoot;
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    supportsFiber: true,
+    inject: () => ++id,
+    onCommitFiberRoot(_, root) {
+      roots.add(root);
+      counters.commits++;
+      if (root === canvasRoot) counters.canvasCommits++;
+    },
+    onCommitFiberUnmount() {},
+  };
+  window.runtimeState = () => {
+    let state, composer;
+    function visit(fiber, root) {
+      if (!fiber) return;
+      if (fiber.memoizedProps?.value?.composer?.inputBuffer) composer = fiber.memoizedProps.value.composer;
+      const node = fiber.stateNode;
+      if (node?.name === 'cell-monitoring') {
+        state = node.__r3f?.root?.getState() || state;
+        canvasRoot = root;
+      }
+      visit(fiber.child, root);
+      visit(fiber.sibling, root);
+    }
+    for (const root of roots) visit(root.current, root);
+    return { state, composer };
+  };
+  for (const [type, key] of [['longtask', 'tasks'], ['long-animation-frame', 'longFrames']]) {
+    if (!PerformanceObserver.supportedEntryTypes.includes(type)) continue;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) counters[key].push({ start: entry.startTime, duration: entry.duration,
+        blockingDuration: entry.blockingDuration, scripts: Array.from(entry.scripts || [],
+          ({ duration, invoker, sourceFunctionName }) => ({ duration, invoker, sourceFunctionName })) });
+    });
+    observer.observe({ type, buffered: true });
+  }
+  counters.visibility = [];
+  document.addEventListener('visibilitychange', () => counters.visibility.push([performance.now(), document.visibilityState]));
+  window.runtimeCounters = counters;
+}
+
+async function measure({ duration, experiment, startup = false }) {
+  const { state, composer } = window.runtimeState();
+  const { gl, scene, camera, internal } = state;
+  const context = gl.getContext();
+  const timer = context.getExtension('EXT_disjoint_timer_query_webgl2');
+  const debug = context.getExtension('WEBGL_debug_renderer_info');
+  const counters = window.runtimeCounters;
+  const passes = composer?.passes || [];
+  const originalRender = gl.render;
+  const originalShadow = gl.shadowMap.render;
+  const originalComposer = composer?.render;
+  const originalAutoReset = gl.info.autoReset;
+  const disabled = [];
+  const passMethods = [];
+  const restore = [];
+  let start, commits;
+  const samples = [];
+  const timings = [];
+  const memory = [];
+  const pending = [];
+  let lastStart, stats, query, sequence = 0, disjoint = 0;
+  const inventory = {};
+  let currentPass = 'other';
+  const draw = gl.renderBufferDirect;
+  const time = (key, callback) => {
+    if (!stats) return callback();
+    const previous = currentPass;
+    const begin = performance.now(), calls = gl.info.render.calls, triangles = gl.info.render.triangles;
+    currentPass = key;
+    try { return callback(); }
+    finally {
+      currentPass = previous;
+      const pass = stats.passes[key] ||= { cpuMs: 0, calls: 0, triangles: 0 };
+      pass.cpuMs += performance.now() - begin;
+      pass.calls += gl.info.render.calls - calls;
+      pass.triangles += gl.info.render.triangles - triangles;
+    }
+  };
+  gl.info.autoReset = false;
+  gl.render = function (targetScene, targetCamera) {
+    return targetScene === scene ? time(targetCamera === state.get().camera ? 'main+shadow' : 'secondary scene',
+      () => originalRender.call(this, targetScene, targetCamera)) : originalRender.call(this, targetScene, targetCamera);
+  };
+  gl.shadowMap.render = function (...args) {
+    return time('shadow', () => originalShadow.apply(this, args));
+  };
+  for (const [number, pass] of passes.entries()) {
+    const render = pass.render;
+    const label = pass.setQualityMode ? 'N8AO' :
+      pass.effects?.map((effect) => effect.name).join(', ') || pass.name || pass.constructor.name;
+    passMethods.push([pass, render]);
+    pass.render = function (...args) { return time(number + ': ' + label, () => render.apply(this, args)); };
+    if (experiment === 'no-ao' && /N8AO/i.test(label)) {
+      disabled.push(label);
+      restore.push(() => { pass.enabled = true; });
+      pass.enabled = false;
+    }
+    if (experiment === 'no-bloom' && pass.effects) {
+      for (const effect of pass.effects.filter((effect) => /bloom/i.test(effect.name))) {
+        disabled.push(effect.name);
+        const { update } = effect;
+        const opacity = effect.blendMode.opacity.value;
+        restore.push(() => { effect.update = update; effect.blendMode.opacity.value = opacity; });
+        effect.update = () => {};
+        effect.blendMode.opacity.value = 0;
+      }
+    }
+  }
+  if (experiment === 'no-shadows') {
+    const { enabled } = gl.shadowMap;
+    restore.push(() => { gl.shadowMap.enabled = enabled; });
+    gl.shadowMap.enabled = false;
+    disabled.push('shadow map');
+  }
+  if (experiment === 'cached-shadows') {
+    const { autoUpdate } = gl.shadowMap;
+    restore.push(() => { gl.shadowMap.autoUpdate = autoUpdate; });
+    gl.shadowMap.autoUpdate = false;
+    disabled.push('shadow map refresh');
+  }
+  if (experiment === 'dpr-1') {
+    const { dpr } = state.viewport;
+    restore.push(() => {
+      state.setDpr(dpr);
+      composer?.setSize(state.size.width, state.size.height);
+    });
+    state.setDpr(1);
+    composer?.setSize(state.size.width, state.size.height);
+    disabled.push('DPR above 1');
+  }
+  if (experiment === 'no-area-lights') {
+    const lights = [];
+    scene.traverseVisible((object) => { if (object.isRectAreaLight) lights.push(object); });
+    lights.forEach((light) => { light.visible = false; });
+    restore.push(() => lights.forEach((light) => { light.visible = true; }));
+    disabled.push(lights.length + ' area lights');
+  }
+  if (experiment === 'no-point-lights') {
+    const lights = [];
+    scene.traverseVisible((object) => { if (object.isPointLight) lights.push(object); });
+    lights.forEach((light) => { light.visible = false; });
+    restore.push(() => lights.forEach((light) => { light.visible = true; }));
+    disabled.push(lights.length + ' point lights');
+  }
+  if (experiment === 'no-extra-lights') {
+    const lights = [];
+    scene.traverseVisible((object) => {
+      if (object.isRectAreaLight || object.isPointLight || object.isSpotLight) lights.push(object);
+    });
+    lights.forEach((light) => { light.visible = false; });
+    restore.push(() => lights.forEach((light) => { light.visible = true; }));
+    disabled.push(lights.length + ' extra lights (area+point+spot)');
+  }
+  if (experiment === 'no-workers') {
+    const group = scene.getObjectByName('engineering-workers');
+    if (group) {
+      const prev = group.visible;
+      group.visible = false;
+      restore.push(() => { group.visible = prev; });
+      disabled.push('engineering-workers');
+    }
+  }
+  if (experiment === 'no-decoration') {
+    const group = scene.getObjectByName('engineering-decoration');
+    if (group) {
+      const prev = group.visible;
+      group.visible = false;
+      restore.push(() => { group.visible = prev; });
+      disabled.push('engineering-decoration');
+    }
+  }
+  if (experiment === 'no-clearcoat') {
+    const altered = [];
+    scene.traverse((object) => {
+      if (!object.isMesh) return;
+      for (const mat of [].concat(object.material)) {
+        if (mat?.isMeshPhysicalMaterial && mat.clearcoat > 0) {
+          altered.push([mat, mat.clearcoat]);
+          mat.clearcoat = 0;
+          mat.needsUpdate = true;
+        }
+      }
+    });
+    restore.push(() => altered.forEach(([mat, cc]) => { mat.clearcoat = cc; mat.needsUpdate = true; }));
+    disabled.push(altered.length + ' clearcoat materials');
+  }
+  if (experiment === 'no-contact-shadows') {
+    const footprints = [];
+    scene.traverseVisible((object) => {
+      if (object.material?.isShaderMaterial && object.material.fragmentShader.includes('length(footprint)')) {
+        footprints.push(object);
+      }
+    });
+    footprints.forEach((object) => { object.visible = false; });
+    restore.push(() => footprints.forEach((object) => { object.visible = true; }));
+    disabled.push(footprints.length + ' contact-shadow footprints');
+  }
+  if (experiment === 'no-post' && composer) {
+    composer.render = () => gl.render(scene, camera);
+    disabled.push('composer');
+  }
+  const subscribers = internal.subscribers;
+  const animations = experiment.startsWith('no-frame-') ? experiment.slice(9).split('+').map(Number) : [];
+  const animationSources = subscribers.map(({ ref, priority }, index) =>
+    ({ index, priority, source: String(ref.current).slice(0, 260) }));
+  for (const animation of animations) {
+    if (!subscribers[animation]) throw new Error('No frame subscriber at index ' + animation);
+    const { ref } = subscribers[animation];
+    const original = ref.current;
+    restore.push(() => { ref.current = original; });
+    ref.current = () => {};
+    disabled.push('animation subscription ' + animation);
+  }
+  gl.renderBufferDirect = function (...args) {
+    if (sequence === 5) {
+      const [, , geometry, material, object] = args;
+      let category = '';
+      for (let parent = object; parent && parent !== scene; parent = parent.parent) {
+        if (/^(cell-|engineering-|factory-shell|factory-yard)/.test(parent.name)) category = parent.name;
+      }
+      const key = [currentPass, category, object.name || object.type, material.name || material.type].join(' | ');
+      const entry = inventory[key] ||= { calls: 0, geometryTriangles: 0 };
+      entry.calls++;
+      entry.geometryTriangles += (geometry.index?.count || geometry.attributes.position?.count || 0) * (object.count ?? 1) / 3;
+    }
+    return draw.apply(this, args);
+  };
+
+  function discardQueries() {
+    while (pending.length) context.deleteQuery(pending.shift());
+  }
+  function pollGpu() {
+    if (!timer) return;
+    if (context.getParameter(timer.GPU_DISJOINT_EXT)) {
+      disjoint++;
+      discardQueries();
+      return false;
+    }
+    while (pending.length && context.getQueryParameter(pending[0], context.QUERY_RESULT_AVAILABLE)) {
+      const available = pending.shift();
+      timings.push(context.getQueryParameter(available, context.QUERY_RESULT) / 1e6);
+      context.deleteQuery(available);
+    }
+    return true;
+  }
+  function begin(_, delta) {
+    const now = performance.now();
+    sequence++;
+    gl.info.reset();
+    if (sequence % 20 === 1) {
+      if (pollGpu() && pending.length < 3 && !context.getQuery(timer.TIME_ELAPSED_EXT, context.CURRENT_QUERY)) {
+        query = context.createQuery();
+        if (query) context.beginQuery(timer.TIME_ELAPSED_EXT, query);
+      }
+    }
+    if (sequence % 60 === 1) memory.push({ at: now - start, ...gl.info.memory,
+      programs: gl.info.programs?.length, jsHeap: performance.memory?.usedJSHeapSize,
+      drawingBuffer: [context.drawingBufferWidth, context.drawingBufferHeight],
+      composerBuffer: composer ? [composer.inputBuffer.width, composer.inputBuffer.height] : null });
+    stats = { at: now - start, ms: lastStart == null ? null : now - lastStart, animationDeltaMs: delta * 1000, passes: {} };
+    lastStart = now;
+    queueMicrotask(() => {
+      if (query) {
+        context.endQuery(timer.TIME_ELAPSED_EXT);
+        pending.push(query);
+        query = null;
+      }
+      stats.cpuMs = performance.now() - now;
+      stats.calls = gl.info.render.calls;
+      stats.triangles = gl.info.render.triangles;
+      samples.push(stats);
+      stats = null;
+    });
+  }
+  // In Fiber 8, nonpositive priorities leave normal render ownership intact.
+  if (disabled.length) await new Promise((resolve) => setTimeout(resolve, 1200));
+  start = performance.now();
+  commits = [counters.commits, counters.canvasCommits, window.runtimeSseEvents ?? 0];
+  const stop = internal.subscribe({ current: begin }, -1000, { getState: state.get });
+  await new Promise((resolve) => setTimeout(resolve, duration));
+  const end = performance.now();
+  stop();
+  pollGpu();
+  discardQueries();
+  gl.info.autoReset = originalAutoReset;
+  gl.renderBufferDirect = draw;
+  gl.render = originalRender;
+  gl.shadowMap.render = originalShadow;
+  if (composer) composer.render = originalComposer;
+  for (const [pass, render] of passMethods) pass.render = render;
+  const geometryInventory = [];
+  scene.traverse((object) => {
+    const geometry = object.geometry;
+    if (!geometry || !object.isMesh) return;
+    geometryInventory.push({ id: object.id, geometry: geometry.id, name: object.name, parent: object.parent?.name,
+      indices: geometry.index?.count || 0, vertices: geometry.attributes.position?.count || 0,
+      instances: object.isInstancedMesh ? object.count : 1, skinned: Boolean(object.isSkinnedMesh),
+      shadow: object.castShadow, frustumCulled: object.frustumCulled, visible: object.visible,
+      materials: [].concat(object.material).map((material) => material?.name || material?.type) });
+  });
+  const report = {
+    experiment, startup, disabled, frames: samples, gpuMs: timings, disjoint, memory, inventory, geometryInventory, animationSources,
+    sampleWindowMs: [start, end], visibility: counters.visibility.filter(([time]) => time >= start),
+    tasks: counters.tasks.filter((entry) => entry.start >= (startup ? 0 : start)),
+    longFrames: counters.longFrames.filter((entry) => entry.start >= (startup ? 0 : start)),
+    react: { commits: counters.commits - commits[0], canvasCommits: counters.canvasCommits - commits[1],
+      fixtureSseEvents: (window.runtimeSseEvents ?? 0) - commits[2] },
+    marks: performance.getEntriesByType('mark').map(({ name, startTime }) => ({ name, startTime })),
+    browser: { visible: !document.hidden, viewport: [innerWidth, innerHeight], screen: [screen.width, screen.height],
+      nativeDpr: devicePixelRatio, canvas: [gl.domElement.width, gl.domElement.height],
+      canvasCss: [gl.domElement.clientWidth, gl.domElement.clientHeight], drawingBuffer: [context.drawingBufferWidth, context.drawingBufferHeight],
+      dpr: gl.getPixelRatio(), composerBuffer: composer ? [composer.inputBuffer.width, composer.inputBuffer.height] : null,
+      composerSamples: composer?.multisampling, defaultBufferAA: context.getContextAttributes()?.antialias, timer: Boolean(timer),
+      renderer: context.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER) },
+  };
+  for (const undo of restore.reverse()) undo();
+  return report;
+}
+
+function mockTelemetry() {
+  const EventSource = window.EventSource;
+  window.runtimeSseEvents = 0;
+  window.EventSource = class extends EventTarget {
+    constructor(url, options) {
+      super();
+      if (!url.includes('/telemetry/joint-states/stream')) return new EventSource(url, options);
+      this.timer = setInterval(() => {
+        const phase = ++window.runtimeSseEvents * 0.12;
+        const data = JSON.stringify({ timestamp: Date.now(), ur10e: [Math.sin(phase) * 25, -90, 0, -90, 0, 0],
+          kawasaki: [0, 20, -30, 0, 45, 0], ur10eRail: 1.15 + Math.sin(phase) * 0.15 });
+        this.dispatchEvent(new MessageEvent('joint_states', { data }));
+      }, 250);
+    }
+    close() { clearInterval(this.timer); }
+  };
+}
+
+const round = (number) => Number(number.toFixed(2));
+function distribution(values) {
+  if (!values.length) return null;
+  const ordered = [...values].sort((a, b) => a - b);
+  const at = (fraction) => ordered[Math.ceil(fraction * ordered.length) - 1];
+  return { count: ordered.length, average: round(values.reduce((a, b) => a + b, 0) / values.length),
+    p50: round(at(.5)), p95: round(at(.95)), p99: round(at(.99)), max: round(ordered.at(-1)) };
+}
+
+function summarize(report) {
+  const frames = report.frames.slice(1);
+  const intervals = frames.map((frame) => frame.ms);
+  const ms = distribution(intervals);
+  if (!ms) return null;
+  const worst = [...intervals].sort((a, b) => b - a).slice(0, Math.ceil(intervals.length / 100));
+  const keys = [...new Set(frames.flatMap(({ passes }) => Object.keys(passes)))];
+  return { ms, averageFps: round(1000 / ms.average), medianFps: round(1000 / ms.p50),
+    onePercentLowFps: round(1000 * worst.length / worst.reduce((a, b) => a + b, 0)),
+    over: Object.fromEntries([33.3, 50, 100].map((value) => [value, intervals.filter((ms) => ms > value).length])),
+    cpuSubmissionMs: distribution(frames.map(({ cpuMs }) => cpuMs)), gpuMs: distribution(report.gpuMs),
+    calls: distribution(frames.map(({ calls }) => calls)), triangles: distribution(frames.map(({ triangles }) => triangles)),
+    animationDeltaMs: distribution(frames.map(({ animationDeltaMs }) => animationDeltaMs)),
+    passes: Object.fromEntries(keys.map((key) => [key, Object.fromEntries(['cpuMs', 'calls', 'triangles'].map((field) =>
+      [field, distribution(frames.map(({ passes }) => passes[key]?.[field] || 0))]))])),
+  };
+}
+
+async function stopTrace(cdp, file) {
+  const completed = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve));
+  await cdp.send('Tracing.end');
+  const { stream } = await completed;
+  const chunks = [];
+  let eof;
+  do {
+    const part = await cdp.send('IO.read', { handle: stream });
+    chunks.push(Buffer.from(part.data, part.base64Encoded ? 'base64' : 'utf8'));
+    eof = part.eof;
+  } while (!eof);
+  await cdp.send('IO.close', { handle: stream });
+  fs.writeFileSync(file, gzipSync(Buffer.concat(chunks)));
+}
+
+async function scenario(browser, origin, folder, size, nativeDpr, experiment, run) {
+  const [width, height] = size.split('x').map(Number);
+  const quality = ['performance', 'high', 'ultra', 'vr'].includes(experiment) ? experiment : null;
+  const filename = path.join(folder, [size, experiment, run, ...(record ? ['recorded'] : [])].join('-'));
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: nativeDpr,
+    ...(record ? { recordVideo: { dir: folder, size: { width, height } } } : {}) });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    const errors = new Set();
+    page.on('pageerror', (error) => errors.add(error.stack || error.message));
+    await page.addInitScript(instrument);
+    if (experiment === 'telemetry') await page.addInitScript(mockTelemetry);
+    if (quality) await page.addInitScript((quality) => localStorage.setItem('matisse-render-quality', quality), quality);
+    const cdp = await context.newCDPSession(page);
+    const tracing = trace && run === 1 && ['default', 'startup', 'walking'].includes(experiment);
+    if (tracing) await cdp.send('Tracing.start', { transferMode: 'ReturnAsStream',
+      categories: 'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,disabled-by-default-v8.gc,v8,blink.user_timing,cc,viz,gpu,benchmark' });
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    const startup = experiment === 'startup';
+    await page.waitForFunction((startup) => window.runtimeState?.().state &&
+      (startup || performance.getEntriesByName('matisse:full-factory').length), startup, { polling: 250, timeout: 120000 });
+    if (!startup) await page.waitForTimeout(1800);
+    console.log('Factory ready for ' + path.basename(filename));
+    const activeExperiments = experiment === 'isolation' ? isolation : [experiment];
+    for (const runExperiment of activeExperiments) {
+      const resultFile = experiment === 'isolation' ? filename + '-' + runExperiment : filename;
+      const switchingQuality = runExperiment.startsWith('quality-');
+      const transition = switchingQuality && page.waitForTimeout(2000)
+        .then(() => exercise(page, runExperiment)).then(() => null, (error) => String(error));
+      const action = switchingQuality ? null : await exercise(page, runExperiment);
+      const sampleTime = runExperiment === 'extended' ? 600000 : duration;
+      const report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup });
+      if (switchingQuality) report.workflowError = await transition;
+      const activities = await action?.();
+      report.summary = summarize(report);
+      if (Array.isArray(activities)) {
+        const origin = report.sampleWindowMs[0];
+        report.activities = activities.map((activity) => {
+          const frames = report.frames.filter(({ at }) => at + origin >= activity.start && at + origin <= activity.end);
+          return { ...activity, summary: summarize({ ...report, frames, gpuMs: [] }) };
+        });
+      }
+      report.errors = [...errors];
+      fs.writeFileSync(resultFile + '.json.gz', gzipSync(JSON.stringify(report)));
+      if (!report.summary?.calls?.max || errors.size || report.workflowError) {
+        throw new Error('Rendering did not complete cleanly: ' + [...report.errors, report.workflowError].filter(Boolean).join('\n'));
+      }
+      console.log(JSON.stringify({ size, experiment: runExperiment, run, recorded: record, ...report.browser,
+        ...report.summary, passes: undefined, tasks: report.tasks.length, longFrames: report.longFrames.length,
+        marks: report.marks, react: report.react }));
+      if (activeExperiments.length > 1) await page.waitForTimeout(1000);
+    }
+    if (tracing) await stopTrace(cdp, filename + '.trace.json.gz');
+    if (record) {
+      const video = page.video();
+      await page.close();
+      await video.saveAs(filename + '.webm');
+      await video.delete();
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+async function exercise(page, experiment) {
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  if (experiment === 'extended') {
+    let complete = false;
+    const activities = [];
+    const script = (async () => {
+      await page.waitForTimeout(35000);
+      for (const name of ['walking', 'controls', 'monitoring', 'inspection', 'assets', 'engineering', 'history', 'copilot',
+        'tour', 'quality-high', 'quality-ultra', 'quality-balanced']) {
+        if (complete) break;
+        console.log('Running extended activity ' + name);
+        let cleanup;
+        const activity = { name };
+        try {
+          cleanup = await exercise(page, name);
+          activity.start = await page.evaluate(() => performance.now());
+          await page.waitForTimeout(32000);
+          activity.end = await page.evaluate(() => performance.now());
+          await cleanup?.();
+          activity.passed = true;
+        } catch (error) {
+          activity.passed = false;
+          activity.error = String(error);
+        }
+        activities.push(activity);
+        console.log(JSON.stringify(activity));
+      }
+    })();
+    return async () => { complete = true; await script; return activities; };
+  }
+  if (experiment === 'walking') {
+    const view = page.locator('.twin-render-surface canvas');
+    const rect = await view.boundingBox();
+    await page.mouse.move(rect.x + rect.width * .6, rect.y + rect.height * .5);
+    await page.mouse.down();
+    await page.keyboard.down('w');
+    let direction = 1;
+    let moving = true;
+    const turn = (async () => {
+      while (moving) {
+        await page.mouse.move(rect.x + rect.width * (direction > 0 ? .68 : .58), rect.y + rect.height * .5, { steps: 12 });
+        direction *= -1;
+        await page.waitForTimeout(40);
+      }
+    })();
+    return async () => { moving = false; await turn; await page.keyboard.up('w'); await page.mouse.up(); };
+  }
+  if (experiment === 'controls' || experiment === 'assets') {
+    await page.locator('.twin-panel-toggle').click();
+    if (experiment === 'assets') {
+      await button('Assets').click();
+      await page.getByRole('region', { name: 'Asset explorer', exact: true }).waitFor();
+      if (await page.locator('.asset-row').count() !== 24) throw new Error('Asset Explorer did not show all 24 assets');
+    }
+    return async () => {
+      if (experiment === 'controls') {
+        const feed = page.locator('.telemetry-plot-row canvas');
+        await feed.waitFor();
+        const drawn = await feed.evaluate((canvas) => canvas.getContext('2d')
+          .getImageData(0, 0, canvas.width, canvas.height).data.some((channel) => channel > 0));
+        if (!drawn) throw new Error('The registered robot feed canvas remained blank');
+      }
+      await page.locator('.twin-panel-toggle').click();
+    };
+  }
+  if (experiment === 'monitoring' || experiment === 'inspection') {
+    await button('Factory map').click();
+    const map = page.locator('.spatial-map');
+    await map.locator('.map-cell').first().waitFor();
+    if (await map.locator('.map-cell').count() !== 6) throw new Error('The minimap did not show all six workcells');
+    await map.getByRole('button', { name: experiment === 'monitoring' ? 'Live monitoring' : 'Bus inspection', exact: true }).last().click();
+    await map.getByRole('button', { name: 'Focus camera', exact: true }).click();
+    await map.getByRole('button', { name: 'Close map', exact: true }).click();
+    await page.waitForTimeout(1500);
+  }
+  if (experiment === 'engineering') {
+    await button('Camera controls').click();
+    await button('Orthographic top').click();
+    await page.waitForFunction(() => {
+      const camera = window.runtimeState().state.camera;
+      return camera.isOrthographicCamera && camera.position.y > 25;
+    });
+    await button('Engineering view').click();
+    const panel = page.locator('.spatial-engineering');
+    await panel.getByRole('button', { name: 'Measure', exact: true }).click();
+    const points = await page.evaluate(() => {
+      const { state } = window.runtimeState();
+      const canvas = state.gl.domElement;
+      const rect = canvas.getBoundingClientRect();
+      const floor = state.scene.getObjectByName('hall-floor');
+      const ray = new state.raycaster.constructor();
+      const pointer = state.pointer.clone();
+      const positions = [];
+      for (const u of [.5, .57, .65, .7, .78]) {
+        for (const v of [.48, .53, .6, .65]) {
+          const x = rect.x + rect.width * u;
+          const y = rect.y + rect.height * v;
+          if (document.elementFromPoint(x, y) !== canvas) continue;
+          ray.setFromCamera(pointer.set(2 * u - 1, 1 - 2 * v), state.camera);
+          if (ray.intersectObject(floor).length) positions.push([x, y]);
+        }
+      }
+      return positions;
+    });
+    if (points.length < 2) throw new Error('Could not find two unobstructed floor points for measurement');
+    await page.mouse.click(...points[0]);
+    await page.mouse.click(...points.at(-1));
+    await panel.getByLabel('Measurement result').waitFor();
+    await panel.getByRole('button', { name: 'Wireframe', exact: true }).click();
+    await panel.getByRole('button', { name: 'X-Ray', exact: true }).click();
+    await panel.getByRole('checkbox', { name: 'Enable section plane' }).check();
+    await page.waitForFunction(() => window.runtimeState().state.gl.localClippingEnabled);
+    return () => button('Close engineering').click();
+  }
+  if (experiment === 'history') {
+    await button('History').click();
+    await button('Synthetic demo').click();
+    await button('Analytics').click();
+    await page.getByRole('img', { name: 'J1', exact: true }).waitFor();
+    return () => button('Return to live').click();
+  }
+  if (experiment === 'copilot') {
+    const alreadyLoaded = await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('docs-index.json')));
+    if (alreadyLoaded) throw new Error('The Copilot index was loaded while the panel was closed');
+    await button('Digital Twin Assistant').click();
+    const panel = page.locator('#asrlab-guide-panel');
+    await panel.locator('#guide-question').fill('Why is historical production data unavailable?');
+    await panel.locator('.guide-form button[type=submit]').click();
+    await panel.getByText('UNAVAILABLE', { exact: true }).waitFor();
+    return () => panel.getByRole('button', { name: 'Close assistant', exact: true }).click();
+  }
+  if (experiment === 'tour') {
+    await button('Guided tour').click();
+    await page.locator('.guide-tour').waitFor();
+    return () => button('Close tour').click();
+  }
+  if (experiment.startsWith('quality-')) {
+    await button('Camera controls').click();
+    await button('Quality and diagnostics').click();
+    await page.getByLabel('Quality preset').selectOption(experiment.slice(8));
+    await button('Close diagnostics').click({ timeout: 120000 });
+    await page.waitForTimeout(1800);
+  }
+}
+
+async function main() {
+  const folder = path.resolve(output);
+  fs.mkdirSync(folder, { recursive: true });
+  const server = serve(path.resolve(build));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: false, channel: 'chrome',
+      ...(process.env.PLATFORM_BROWSER ? { executablePath: process.env.PLATFORM_BROWSER } : {}),
+      args: ['--start-maximized'] });
+    const cdp = await browser.newBrowserCDPSession();
+    const { gpu } = await cdp.send('SystemInfo.getInfo');
+    const page = await browser.newPage({ viewport: null });
+    const display = await page.evaluate(async () => {
+      const intervals = [];
+      let previous;
+      while (intervals.length < 40) {
+        await new Promise((resolve) => requestAnimationFrame((time) => {
+          if (previous !== undefined) intervals.push(time - previous);
+          previous = time;
+          resolve();
+        }));
+      }
+      intervals.sort((a, b) => a - b);
+      return { nativeDpr: devicePixelRatio, screen: [screen.width, screen.height],
+        refreshHzEstimate: Math.round(1000 / intervals[20]) };
+    });
+    await page.close();
+    const metadata = { chrome: browser.version(), gpu, display, durationMs: duration, record };
+    fs.writeFileSync(path.join(folder, record ? 'browser-recorded.json' : 'browser.json'), JSON.stringify(metadata, null, 2));
+    console.log(JSON.stringify({ chrome: metadata.chrome, display, gpu: gpu.auxAttributes?.glRenderer, webgl: gpu.featureStatus.webgl }));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const failures = [];
+    for (const experiment of experiments.length ? experiments : ['default']) {
+      for (const size of sizes) {
+        for (let run = 1; run <= repetitions; run++) {
+          try { await scenario(browser, origin, folder, size, display.nativeDpr, experiment, run); }
+          catch (error) {
+            const failure = { size, experiment, run, error: String(error) };
+            console.error(JSON.stringify(failure));
+            failures.push(failure);
+          }
+        }
+      }
+    }
+    if (failures.length) {
+      fs.writeFileSync(path.join(folder, 'failures.json'), JSON.stringify(failures, null, 2));
+      process.exitCode = 1;
+    }
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });
