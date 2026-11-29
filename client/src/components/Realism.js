@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useLoader, useThree } from '@react-three/fiber';
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLoader, useStore, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader';
 import { BrightnessContrast, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -114,12 +114,13 @@ function useCutoutsWithoutCoverage(multisampling) {
   }, [scene, multisampling]);
 }
 
-export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, bloomEnabled = true, exposureValue = LIGHTING.exposure }) {
+export const PostEffects = memo(function PostEffects({ aoQuality = 'medium', hdrMsaa = true,
+  bloomEnabled = true, exposureValue = LIGHTING.exposure }) {
   const composerRef = useRef(null);
+  const store = useStore();
   const gl = useThree((state) => state.gl);
-  const { width, height } = useThree((state) => state.size);
-  const dpr = useThree((state) => state.viewport.dpr);
-  const pixels = width * height * dpr ** 2;
+  const camera = useThree((state) => state.camera);
+  const pixels = useThree(({ size, viewport }) => hdrMsaa ? size.width * size.height * viewport.dpr ** 2 : 0);
   const supportedSamples = useMemo(() => {
     if (!hdrMsaa) return [];
     const context = gl.getContext();
@@ -137,10 +138,16 @@ export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, bloomEnabled
     return () => { composer.multisampling = 0; };
   }, [multisampling]);
   useLayoutEffect(() => {
-    // Composer's own resize effect only observes CSS size. DPR-only changes
-    // must also resize the HDR targets and every composer pass.
-    composerRef.current.setSize(width, height, false);
-  }, [width, height, dpr]);
+    // Fiber resizes the WebGL buffer before notifying this listener. Update
+    // the composer targets in place to keep compiled passes during DPR changes.
+    return store.subscribe(({ size, viewport }, previous) => {
+      if (viewport.dpr !== previous.viewport.dpr) composerRef.current?.setSize(size.width, size.height, false);
+    });
+  }, [store]);
+  useEffect(() => {
+    const composer = composerRef.current;
+    return () => composer?.dispose();
+  }, [camera]);
 
   useCutoutsWithoutCoverage(multisampling);
   const bloom = useMemo(() => {
@@ -179,4 +186,4 @@ export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, bloomEnabled
       {!multisampling && <SMAA />}
     </EffectComposer>
   );
-}
+});

@@ -115,6 +115,7 @@ test('quality defaults to balanced and restores only a known stored preset', () 
   expect(savedQuality({ getItem: () => { throw Error(); } })).toBe('balanced');
   expect(QUALITY_PRESETS.balanced.dpr).toEqual([0.75, 1]);
   expect(QUALITY_PRESETS.performance.post).toBe(false);
+  expect(QUALITY_PRESETS.performance.dpr[1]).toBeLessThan(QUALITY_PRESETS.balanced.dpr[0]);
   expect(QUALITY_PRESETS.vr.shadows).toBe(1024);
   expect(QUALITY_PRESETS.ultra.dpr[1]).toBeGreaterThan(QUALITY_PRESETS.high.dpr[1]);
 });

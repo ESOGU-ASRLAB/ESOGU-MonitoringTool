@@ -57,7 +57,7 @@ export function orthographicPose(view, aspect, box) {
 }
 
 export const QUALITY_PRESETS = Object.freeze({
-  performance: { label: ['Performance', 'Performans'], dpr: [0.75, 0.85], shadows: 1024, shadowHz: 24, inspectionLod: 'vr',
+  performance: { label: ['Performance', 'Performans'], dpr: [0.65, 0.7], shadows: 1024, shadowHz: 24, inspectionLod: 'vr',
     ao: false, post: false, reflections: 0, shafts: false, compactFixtures: true, anisotropy: 4 },
   balanced: { label: ['Balanced', 'Dengeli'], dpr: [0.75, 1], shadows: 1536, shadowHz: 30, inspectionLod: 'desktop',
     ao: 'low', post: true, bloom: false, reflections: 0, shafts: true, compactFixtures: true, anisotropy: 8 },

@@ -1345,7 +1345,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               {inVR && !guide.active && <TrainingStations />}
               {inVR && <VRSoundscape targets={robotTargets} ducked={guide.active && !guide.session?.paused} mix={audioMix} />}
               {inVR && xrStats && <VRStatsHud />}
-              {sceneComplete && realistic && qualityProfile.post &&
+              {/* Compile progressive assets for the HDR path on their first draw. */}
+              {realistic && qualityProfile.post &&
                 <PostEffects aoQuality={qualityProfile.ao} hdrMsaa={quality !== "balanced"} bloomEnabled={qualityProfile.bloom}
                   exposureValue={exposure} />}
               {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
