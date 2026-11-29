@@ -4,7 +4,7 @@
   bottom: calc(var(--twin-dock-bottom) + 65px);
   z-index: 31;
   width: min(580px, calc(100% - 2 * var(--twin-gutter)));
-  max-height: calc(100% - var(--twin-dock-bottom) - 130px);
+  max-height: calc(100% - var(--twin-panel-top) - var(--twin-dock-bottom) - 74px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 10px 12px;
@@ -15,7 +15,10 @@
   color: var(--twin-ink);
   font-size: 12px;
 }
-.factory-presentation[data-presentation="active"] { bottom: var(--twin-dock-bottom); }
+.factory-presentation[data-presentation="active"] {
+  bottom: var(--twin-dock-bottom);
+  max-height: calc(100% - var(--twin-panel-top) - var(--twin-dock-bottom) - 12px);
+}
 .factory-presentation header, .presentation-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .factory-presentation header { justify-content: space-between; margin-bottom: 5px; }
 .factory-presentation h2 { margin: 0; font-size: 16px; }

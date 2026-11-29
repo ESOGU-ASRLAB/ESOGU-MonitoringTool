@@ -63,8 +63,8 @@ export const PAINT = Object.freeze({
   structure: Object.freeze({ color: '#3d4347', metalness: 0.05, roughness: 0.65 }),
   dark: Object.freeze({ color: '#2b3033', metalness: 0.05, roughness: 0.6 }),
   mid: Object.freeze({ color: '#555c60', metalness: 0.05, roughness: 0.6 }),
-  cabinet: Object.freeze({ color: '#1c2126', metalness: 0.05, roughness: 0.60 }),
-  rackUnit: Object.freeze({ color: '#2b3137', metalness: 0.04, roughness: 0.48 }),
+  cabinet: Object.freeze({ color: '#1f2225', metalness: 0.05, roughness: 0.60 }),
+  rackUnit: Object.freeze({ color: '#2d3135', metalness: 0.04, roughness: 0.48 }),
 });
 
 export const ACCENT = Object.freeze({

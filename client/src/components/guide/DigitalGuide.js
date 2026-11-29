@@ -40,7 +40,7 @@ function Answer({ answer, onFocus, onFocusAsset, onAction, ui }) {
   </div>;
 }
 
-export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, readContext, onFocusAsset, onAction, children }) {
+export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, readContext, onFocusAsset, onAction, afterControls, children }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('chat');
   const [query, setQuery] = useState('');
@@ -133,7 +133,7 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
     </div>
   );
 
-  return <>{viewControls}{!inVR && <div className="digital-guide" lang={language} data-guide-ui>
+  return <>{viewControls}{afterControls?.(startTour)}{!inVR && <div className="digital-guide" lang={language} data-guide-ui>
 
     {session && !open && <section className="guide-tour" aria-label={ui.tour} aria-busy={guide.active && !guide.cameraReady} data-shot={guide.request?.shot}>
       <div className="guide-tour-progress" role="progressbar" aria-label={ui.progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((index + (session.phase === 'complete' ? 1 : narration.progress)) / TOUR_STOPS.length * 100)}><span style={{ width: `${(index + (session.phase === 'complete' ? 1 : narration.progress)) / TOUR_STOPS.length * 100}%` }} /></div>

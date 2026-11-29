@@ -42,7 +42,8 @@ export default function Documentation() {
   const tr = language === 'tr';
   const monitoringTitle = tr ? 'Varlıklar ve telemetri' : 'Assets and telemetry';
   const historyTitle = tr ? 'Kayıt, tekrar oynatma ve analiz' : 'Recording, replay and analytics';
-  const sections = [SECTIONS[0], { id: 'monitoring', title: monitoringTitle }, { id: 'history', title: historyTitle }, ...SECTIONS.slice(1)];
+  const graphicsTitle = tr ? 'Sunum, aydınlatma ve XR' : 'Presentation, lighting and XR';
+  const sections = [SECTIONS[0], { id: 'monitoring', title: monitoringTitle }, { id: 'history', title: historyTitle }, { id: 'graphics-xr', title: graphicsTitle }, ...SECTIONS.slice(1)];
   return (
     <div className="doc-page">
       <DocSidebar label={tr ? 'Teknik kılavuz' : 'Technical guide'} sections={sections} />
@@ -91,6 +92,14 @@ export default function Documentation() {
         <p>{tr
           ? 'Zaman çizelgesi, eklem grafikleri ve olaylar aynı UTC imlecini kullanır. En az 10 saniyelik örnek aralığı boşluk olarak işaretlenir. Takım ucu (TCP) izi modelden hesaplanır. Canlıya dön, izleme istasyonundaki en son geçerli pozu gösterir.'
           : 'The timeline, joint charts and events share a UTC cursor. A source interval of at least 10 seconds is marked as a gap. The tool-centre point (TCP) path is calculated from the 3D model. Return to live shows the monitoring station’s latest valid pose.'}</p>
+
+        <Anchor id="graphics-xr">{graphicsTitle}</Anchor>
+        <p>{tr
+          ? 'Kamera menüsündeki Sunum ve ortam paneli beş simüle aydınlatma koşulu sunar (Standart, Gün ışığı, Kapalı gökyüzü, Akşam vardiyası, Sunum). Bu seçenekler yalnızca görsel ön ayarlardır; gerçek ortam sensörü ölçümü değildir. Sunumu başlat seçeneği yardımcı panelleri daraltır, kamera açılarını ve Rehberli Turu sunar, çıkışta önceki kamera pozunu ve panelleri geri yükler.'
+          : 'Presentation and environment in the Camera menu offers five simulated lighting presets (Standard, Daylight, Overcast daylight, Evening shift, Presentation). These are visual presets rather than live facility sensor readings. Start presentation hides nonessential panels, offers camera presets and the Guided Tour, and restores the prior camera pose and panels on exit.'}</p>
+        <p>{tr
+          ? 'Yerel PNG yakalama yalnızca kullanıcı izin onayı verdikten sonra mevcut 3B tuvali indirir ve dışa aktarma yüklemesi yapmaz. Kalite ve tanılama paneli isteğe bağlı uyarlanabilir çözünürlük içerir. Fabrika sesi ve XR bölümünde ana, ortam ve ekipman ses kazançları, VR performans göstergesi ve yavaş VR yürüyüşü ayarlanabilir; ortam sesleri kayıtlı örneklerle simüle edilir.'
+          : 'Local PNG capture downloads the current 3D canvas only after permission confirmation and performs no automatic upload. Quality and diagnostics offers optional adaptive resolution. Factory audio and XR exposes separate master, ambient and equipment gains, a VR performance display and slower VR walking; all soundscape tracks are simulated from recorded samples.'}</p>
 
         <Anchor id="labs">ESOGU laboratories</Anchor>
         <div className="doc-labs">

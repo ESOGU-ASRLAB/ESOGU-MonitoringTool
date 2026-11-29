@@ -1,6 +1,7 @@
 import { decorativeDetail, LIGHTING_PRESETS, mixedGain, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
 import { QUALITY_PRESETS } from './spatial/spatialModel';
-import { PAINT, POLYMER } from './scenePalette';
+import { ARCHITECTURE, MARKING, METAL, PAINT, POLYMER } from './scenePalette';
+import { hallLightmapUrl } from './hallLightmap';
 
 test('five simulated lighting presets preserve the standard lighting factors', () => {
   expect(Object.keys(LIGHTING_PRESETS)).toEqual(['standard', 'daylight', 'overcast', 'evening', 'presentation']);
@@ -42,4 +43,16 @@ test('audio mix bounds values and keeps the two channels independent', () => {
   expect(mixedGain(settings, 'ambient', 0.08)).toBe(0.04);
   expect(mixedGain(settings, 'equipment', 0.08)).toBe(0);
   expect(mixedGain({ ...settings, muted: true }, 'ambient')).toBe(0);
+});
+
+test('material registry keeps dielectrics non-metallic, bare metals metallic and selects compact lightmap tiers cleanly', () => {
+  for (const material of [...Object.values(PAINT), ...Object.values(POLYMER), ...Object.values(MARKING)]) {
+    expect(material.metalness).toBeLessThanOrEqual(0.05);
+  }
+  expect(ARCHITECTURE.floor.metalness).toBe(0);
+  for (const metal of Object.values(METAL)) {
+    expect(metal.metalness).toBeGreaterThanOrEqual(0.7);
+  }
+  expect(hallLightmapUrl(true)).toMatch(/hall-lightmap-1024\.webp$/);
+  expect(hallLightmapUrl(false)).toMatch(/hall-lightmap\.webp$/);
 });

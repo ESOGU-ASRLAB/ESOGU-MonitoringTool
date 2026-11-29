@@ -34,3 +34,19 @@ export function CaptureFrame({ request }) {
   });
   return null;
 }
+
+export function CameraRestore({ restore, controlsRef, onDone }) {
+  const camera = useThree((state) => state.camera);
+  useEffect(() => {
+    if (!restore) return;
+    camera.position.copy(restore.position);
+    camera.quaternion.copy(restore.quaternion);
+    camera.fov = restore.fov;
+    camera.updateProjectionMatrix();
+    if (restore.target && controlsRef.current) {
+      controlsRef.current.target.copy(restore.target);
+    }
+    onDone?.();
+  }, [restore, camera, controlsRef, onDone]);
+  return null;
+}

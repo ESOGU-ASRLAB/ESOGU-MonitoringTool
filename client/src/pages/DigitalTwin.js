@@ -18,7 +18,7 @@ import IfarlabCellCopy from "../components/IfarlabCellCopy";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
 import { DEFAULT_AUDIO_MIX, LIGHTING_PRESETS } from "../components/factoryGraphics";
-import { AdaptiveResolution, CaptureFrame, FactoryExposure } from "../components/FactoryRenderLifecycle";
+import { AdaptiveResolution, CameraRestore, CaptureFrame, FactoryExposure } from "../components/FactoryRenderLifecycle";
 import { RealismContext } from "../components/realismContext";
 import { Workwear } from "../components/CeilingServices";
 import Factory from "../components/Factory";
@@ -397,6 +397,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [lightingId, setLightingId] = useState("standard");
   const [presentationOpen, setPresentationOpen] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const [cameraRestore, setCameraRestore] = useState(null);
+  const clearCameraRestore = useCallback(() => setCameraRestore(null), []);
   const [xrStats, setXrStats] = useState(Boolean(VR_OPTIONS.stats));
   const [slowWalk, setSlowWalk] = useState(false);
   const viewportRef = useRef(null);
@@ -474,6 +476,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     if (mode) {
       setPanelOpen(false);
       setHistoryOpen(false);
+      setPresentationOpen(false);
     }
   };
   const toggleSpatial = (mode) => openSpatial(spatialMode === mode ? "" : mode);
@@ -481,9 +484,18 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     if (inVR) return;
     openSpatial("");
     setPanelOpen(false);
+    setPresentationOpen(false);
     closeInfo();
     setHistoryRequest({ view, robotId });
     setHistoryOpen(true);
+  };
+  const openPresentation = () => {
+    if (inVR) return;
+    openSpatial("");
+    setPanelOpen(false);
+    setHistoryOpen(false);
+    closeInfo();
+    setPresentationOpen(true);
   };
   const prepareGuideScene = useCallback(() => {
     releaseCamera();
@@ -638,15 +650,17 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     setPoints(previous.points);
     setInfoTarget(previous.infoTarget);
     setCellSelection(previous.cellSelection);
-    const camera = desktopCameraRef.current;
-    if (camera) {
-      camera.position.copy(previous.position);
-      camera.quaternion.copy(previous.quaternion);
-      camera.fov = previous.fov;
-      camera.updateProjectionMatrix();
-      if (previous.target) controlsRef.current?.target.copy(previous.target);
-    }
+    setCameraRestore({
+      position: previous.position,
+      quaternion: previous.quaternion,
+      fov: previous.fov,
+      target: previous.target,
+    });
   }, [stopGuide, releaseCamera]);
+  useEffect(() => {
+    if (!inVR) return;
+    closePresentation();
+  }, [inVR, closePresentation]);
   useEffect(() => {
     if (!presentationOpen) return undefined;
     const escape = (event) => {
@@ -976,7 +990,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
       <div className={`twin-layout${presenting && !inVR ? " is-presenting" : ""}`}>
         <aside className={`twin-sidebar${panelOpen ? " is-open" : ""}`} aria-label={tr ? "Robot izleme" : "Robot monitoring"}>
           <button type="button" className="twin-panel-toggle" aria-expanded={panelOpen}
-            aria-controls="twin-control-panel" onClick={() => { if (!panelOpen) { openSpatial(""); setHistoryOpen(false); } setPanelOpen(!panelOpen); }}>
+            aria-controls="twin-control-panel" onClick={() => { if (!panelOpen) { openSpatial(""); setHistoryOpen(false); setPresentationOpen(false); } setPanelOpen(!panelOpen); }}>
             <span className="twin-panel-icon"><ViewportIcon name="monitoring" /></span>
             <span>{tr ? "Robot izleme" : "Robot monitoring"}</span>
             <span className="twin-panel-chevron"><ViewportIcon name="chevron" /></span>
@@ -1248,6 +1262,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                 walkLookRef={walkLookRef}
                 walkZoomRef={walkZoomRef}
               />
+              <CameraRestore restore={cameraRestore} controlsRef={controlsRef} onDone={clearCameraRestore} />
               <VRWalk
                 slow={slowWalk}
                 originRef={xrOriginRef}
@@ -1311,15 +1326,15 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
           )}
 
           <DigitalGuide guide={guide} inVR={inVR} liveStatus={liveStatus} animate={animate}
-            onAssistantOpen={() => setPanelOpen(false)} readContext={readGuideContext} onFocusAsset={focusAsset} onAction={runSpatialAction}>
-            {(startTour) => <>
-            {!inVR && presentationOpen && <Suspense fallback={null}><PresentationPanel language={language} controls={choosePresentationShot}
-              presenting={presenting} onStart={beginPresentation} onClose={closePresentation}
+            onAssistantOpen={() => { setPanelOpen(false); if (!presenting) setPresentationOpen(false); }}
+            readContext={readGuideContext} onFocusAsset={focusAsset} onAction={runSpatialAction}
+            afterControls={(startTour) => !inVR && presentationOpen && <Suspense fallback={null}><PresentationPanel language={language}
+              controls={choosePresentationShot} presenting={presenting} onStart={beginPresentation} onClose={closePresentation}
               onFullscreen={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await viewportRef.current.requestFullscreen(); }}
               capture={captureViewport} lighting={lightingId} setLighting={setLightingId} audioMix={audioMix} setAudioMix={setAudioMix}
               statsEnabled={xrStats} setStatsEnabled={setXrStats} slowWalk={slowWalk} setSlowWalk={setSlowWalk}
-              mode={historyMode || baseMode} guide={guide} startGuide={startTour} /></Suspense>}
-            <ViewportControls
+              mode={historyMode || baseMode} guide={guide} startGuide={startTour} /></Suspense>}>
+            {(startTour) => <ViewportControls
               onStartGuidedTour={startTour}
               walking={walkingMode}
               onToggleWalk={() => { guide.stop(); releaseCamera(); setProjection(null); setWalkReturnRequest(null); setWalkingMode((enabled) => !enabled); }}
@@ -1340,13 +1355,13 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               onFocusCell={focusCell}
               spatialMode={spatialMode}
               onSpatial={toggleSpatial}
-              onPresentation={() => setPresentationOpen(true)}
+              onPresentation={openPresentation}
               historyOpen={historyOpen}
               onHistory={() => { if (historyOpen) setHistoryOpen(false); else openHistory("timeline", infoTarget === "ur10e" || infoTarget === "kawasaki" ? infoTarget : undefined); }}
               vrSupported={vrSupported}
               inVR={inVR}
               onToggleVR={() => { releaseCamera(); setProjection(null); setWalkReturnRequest(null); if (inVR) exitVR(); else setAskVRName(true); }}
-            /></>}
+            />}
           </DigitalGuide>
         </div>
       </div>

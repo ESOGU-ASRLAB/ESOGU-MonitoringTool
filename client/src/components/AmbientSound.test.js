@@ -44,3 +44,41 @@ test('plays both looped tracks quietly and lowers them while the guide is active
   render({ play: false, ducked: true });
   expect(pause).toHaveBeenCalledTimes(2);
 });
+
+test('applies split ambient/equipment mix, mutes smoothly and cancels animation frame on unmount', () => {
+  const queued = [];
+  const origRaf = window.requestAnimationFrame;
+  const origCaf = window.cancelAnimationFrame;
+  const cancelSpy = jest.fn();
+  window.requestAnimationFrame = jest.fn((cb) => { queued.push(cb); return queued.length; });
+  window.cancelAnimationFrame = cancelSpy;
+  try {
+    render({ play: true, mix: { master: 0.5, ambient: 1, equipment: 0.25, muted: false } });
+    act(() => {
+      if (queued.length) queued[queued.length - 1](0);
+      if (queued.length > 1) queued[queued.length - 1](200);
+    });
+    const tracks = [...container.querySelectorAll('audio')];
+    expect(tracks[0].volume).toBeCloseTo(0.04, 5);
+    expect(tracks[1].volume).toBeCloseTo(0.01, 5);
+
+    render({ play: true, mix: { master: 0.5, ambient: 1, equipment: 0.25, muted: true } });
+    act(() => {
+      const idx = queued.length - 1;
+      queued[idx](0);
+      if (queued.length - 1 > idx) queued[queued.length - 1](200);
+    });
+    expect(tracks[0].volume).toBe(0);
+    expect(tracks[1].volume).toBe(0);
+
+    // Unmounting cleans up both audio playback and any pending rAF fade.
+    act(() => root.unmount());
+    expect(pause).toHaveBeenCalled();
+    expect(cancelSpy).toHaveBeenCalled();
+  } finally {
+    window.requestAnimationFrame = origRaf;
+    window.cancelAnimationFrame = origCaf;
+    // Recreate root for afterEach cleanup.
+    root = createRoot(container);
+  }
+});

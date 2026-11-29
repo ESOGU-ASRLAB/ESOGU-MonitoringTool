@@ -83,6 +83,7 @@ test('measurement unit conversion, undo, clear, layers, diagnostics and Turkish 
     const [points, setPoints] = useState([[0, 0, 0], [3, 4, 0]]);
     const [unit, setUnit] = useState('m');
     const [quality, setQuality] = useState('balanced');
+    const [adaptive, setAdaptive] = useState(false);
     return <>
       <button onClick={() => setMode('diagnostics')}>Open diagnostics</button>
       <button onClick={() => setLanguage('tr')}>Switch TR</button>
@@ -92,6 +93,7 @@ test('measurement unit conversion, undo, clear, layers, diagnostics and Turkish 
         selectedId="ur10e" cellId="monitoring" selectAsset={() => {}} selectCell={() => {}}
         focusAsset={() => {}} focusCell={() => {}} points={points} setPoints={setPoints}
         unit={unit} setUnit={setUnit} quality={quality} setQuality={setQuality}
+        adaptive={adaptive} setAdaptive={setAdaptive} adaptiveFactor={0.85}
         close={() => setMode('')} resetView={() => {}} />
     </>;
   }
@@ -132,9 +134,13 @@ test('measurement unit conversion, undo, clear, layers, diagnostics and Turkish 
     expect(element.querySelector('.spatial-diagnostics').textContent).toContain('58.4');
     expect(element.querySelector('.spatial-diagnostics').textContent).toContain('960 × 600');
     expect(element.querySelector('.spatial-diagnostics').textContent).toContain('first-interactive-factory');
+    const adaptiveToggle = element.querySelector('.spatial-diagnostics input[type="checkbox"]');
+    click(adaptiveToggle);
+    expect(element.querySelector('.spatial-diagnostics').textContent).toContain('85%');
 
     click(button('Switch TR'));
     expect(element.querySelector('.spatial-diagnostics h2').textContent).toBe('Performans tanılaması');
+    expect(element.querySelector('.spatial-diagnostics').textContent).toContain('Uyarlanabilir çözünürlük');
     changeValue(element.querySelector('.spatial-diagnostics select'), 'performance');
     expect(element.querySelector('.spatial-diagnostics select').value).toBe('performance');
   } finally {
