@@ -41,7 +41,8 @@ export default function Documentation() {
   const { language } = useLanguage();
   const tr = language === 'tr';
   const monitoringTitle = tr ? 'Varlıklar ve telemetri' : 'Assets and telemetry';
-  const sections = [SECTIONS[0], { id: 'monitoring', title: monitoringTitle }, ...SECTIONS.slice(1)];
+  const historyTitle = tr ? 'Kayıt, tekrar oynatma ve analiz' : 'Recording, replay and analytics';
+  const sections = [SECTIONS[0], { id: 'monitoring', title: monitoringTitle }, { id: 'history', title: historyTitle }, ...SECTIONS.slice(1)];
   return (
     <div className="doc-page">
       <DocSidebar label={tr ? 'Teknik kılavuz' : 'Technical guide'} sections={sections} />
@@ -82,6 +83,14 @@ export default function Documentation() {
         <p>{tr
           ? 'Harita, sahnedeki altı hücreyi ve kameranın yönünü gösterir. İnceleme bölümünde iki yüzey noktası seçerek metre veya milimetre cinsinden model mesafesi ölçebilir, ekipmanı izole edebilir ve bir kesit düzlemi uygulayabilirsiniz. Kamera menüsü ortografik açıları, kalite profillerini ve performans tanılamasını açar.'
           : 'The factory map displays the six workcells and the viewing direction. In Engineering view, select two surfaces to measure model distances in metres or millimetres, isolate equipment or clip a section plane. The Camera menu offers orthographic views, rendering quality and performance diagnostics.'}</p>
+
+        <Anchor id="history">{historyTitle}</Anchor>
+        <p>{tr
+          ? 'Fabrika araç çubuğunda Tekrar oynatma’yı açın. Oturum kaydedici, başlattığınız andan itibaren kabul edilen SSE örneklerini sekme belleğinde saklar. Kayıt durduğunda kaydı yükleyebilir, JSON veya CSV olarak dışa aktarabilir ve temizleyebilirsiniz. Üretim arşivi kullanılamıyor. Sentetik gösterim ve içe aktarılan dosyalar kaynak etiketiyle görüntülenir.'
+          : 'Open Replay in the factory toolbar. After you start the session recorder, it keeps accepted SSE samples in this tab. Stop the recording to load, export as JSON or CSV, or clear it. The production archive is unavailable. Synthetic demonstrations and imported files display a provenance label.'}</p>
+        <p>{tr
+          ? 'Zaman çizelgesi, eklem grafikleri ve olaylar aynı UTC imlecini kullanır. En az 10 saniyelik örnek aralığı boşluk olarak işaretlenir. Takım ucu (TCP) izi modelden hesaplanır. Canlıya dön, izleme istasyonundaki en son geçerli pozu gösterir.'
+          : 'The timeline, joint charts and events share a UTC cursor. A source interval of at least 10 seconds is marked as a gap. The tool-centre point (TCP) path is calculated from the 3D model. Return to live shows the monitoring station’s latest valid pose.'}</p>
 
         <Anchor id="labs">ESOGU laboratories</Anchor>
         <div className="doc-labs">

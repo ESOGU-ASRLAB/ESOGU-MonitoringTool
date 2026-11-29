@@ -28,7 +28,7 @@ The project is a small monorepo with two independent Node projects:
 | [`client/`](client) | React + Three.js single-page app — the 3D viewer and control UI |
 | [`api/`](api) | Express backend that streams the latest robot joint state from MongoDB to the client over Server-Sent Events |
 
-The [platform engineering report](docs/platform-engineering.md) and [Phase 2 spatial engineering and performance report](docs/platform-phase-2.md) document the monitoring architecture, spatial engineering tools, verification results, and current limits in English and Turkish.
+Monitoring architecture, spatial engineering, replay and validation are documented in English and Turkish. [Platform engineering](docs/platform-engineering.md) · [Phase 2 spatial engineering](docs/platform-phase-2.md) · [Phase 3 replay and analytics](docs/platform-phase-3.md)
 
 ---
 
@@ -45,6 +45,7 @@ The [platform engineering report](docs/platform-engineering.md) and [Phase 2 spa
 - **Orthographic camera presets, quality profiles and diagnostics** — Isometric and orthographic top/front/side views with zoom, Walk start reset (1.75 m eye height), persisted rendering quality presets (`Performance`, `Balanced`, `High`, `Ultra`, `VR optimized`), and an optional performance diagnostics panel reporting FPS, frame times, draw calls, triangles, canvas size, resolved assets and startup marks.
 - **Context-aware bilingual Digital Twin Assistant** — resolves English and Turkish queries and explicit visual actions (map, engineering workspace, workcell focus, top view, asset isolation, restore factory view, telemetry status explanations) strictly against registered targets.
 - **Manual simulation** — joint and rail sliders control a local preview while the physical telemetry store continues receiving samples. Leaving the preview restores the latest physical pose.
+- **Replay and analytics** — open **Replay** in the factory toolbar to record a browser session, import a JSON recording, or load the labeled synthetic demo. Joint, rail and timing charts share a UTC cursor with the timeline and event markers. CSV and JSON exports include units and provenance. The Atlas source exposes the latest state, and a production archive remains unavailable. / **Tekrar oynatma ve analiz** — araç çubuğundaki **Tekrar oynatma** ile oturum kaydı oluşturun, JSON içe aktarın veya sentetik gösterimi açın. Grafikler, olaylar ve zaman çizelgesi aynı UTC imlecini kullanır. Dışa aktarımlar birimleri ve veri kaynağını içerir.
 - **Task simulation** — scripted robot motion and rail travel update the Three.js scene, including pick and place, screwdriving, two-sided inspection, door assembly and bus-body inspection.
 - **Gazebo-accurate environment** — the floor fencing, cabinet, table, conveyor, chassis and AGV rail are the actual meshes from the original Gazebo world (`ifarlab.sdf`), positioned using the world's real coordinate frame and the robots' real spawn poses from the ROS 2 launch files, not guesswork.
 - **Manual camera controls** — an on-screen rotate/zoom button cluster (top-right of the viewport) that does the same thing as left-click-drag (orbit) and scroll (zoom), for anyone who doesn't want to use the mouse gestures.

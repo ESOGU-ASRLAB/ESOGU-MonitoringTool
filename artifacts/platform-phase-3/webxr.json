@@ -1,0 +1,33 @@
+{
+  "validationType": "WebXR emulator (Meta Quest 3 IWER via ?vremu=1) — not physical headset hardware",
+  "presenting": true,
+  "desktopProjectionReleased": true,
+  "spatialPanelsClosed": true,
+  "xrayRestored": true,
+  "sectionRestored": true,
+  "postProcessing": false,
+  "shadowResolution": 1024,
+  "xrCameraPresent": true,
+  "xrOriginPresent": true,
+  "xrOriginPosition": [
+    13.69568820695762,
+    0,
+    12.377097278337015
+  ],
+  "vrGuideControlsMounted": true,
+  "trainingStationsMounted": true,
+  "liteSceneryActive": true,
+  "sceneObjectsBeforeVR": 2552,
+  "sceneObjectsInVR": 1914,
+  "audioListenerActive": true,
+  "visitorNameSaved": "QA-Emulator",
+  "afterExit": {
+    "presenting": false,
+    "perspectiveCamera": true,
+    "postProcessingRestored": true,
+    "walkButtonVisible": true,
+    "vrGuideUnmounted": true,
+    "replayTimestampPreserved": true
+  },
+  "consoleErrors": []
+}

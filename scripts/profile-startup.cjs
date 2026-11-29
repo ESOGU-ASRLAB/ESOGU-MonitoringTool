@@ -3,11 +3,12 @@ const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
 
-const out = path.resolve('artifacts/platform-phase-2');
+const out = path.resolve(process.env.PLATFORM_ARTIFACTS || 'artifacts/platform-phase-2');
+const hardware = process.env.PLATFORM_HARDWARE === '1';
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const runs = Math.max(1, Number(process.env.PLATFORM_RUNS) || 5);
 const startIndex = Math.max(1, Number(process.env.PLATFORM_START) || 1);
-const modes = ['cold', 'warm'];
+const modes = process.env.PLATFORM_COLD_ONLY === '1' ? ['cold'] : ['cold', 'warm'];
 const revisions = process.argv.slice(2);
 
 function serve(root) {
@@ -38,7 +39,8 @@ async function sample(browser, server, revision, index) {
     // and Chromium hostname rules so reloads can exercise the real asset cache.
     await page.addInitScript(() => {
       const roots = new Set();
-      const metrics = { shellMs: null, reactCommitMs: null, firstGpuDrawMs: null, renderedFactoryMs: null, linkCalls: 0, linkCpuMs: 0 };
+      const metrics = { shellMs: null, reactCommitMs: null, firstGpuDrawMs: null, renderedFactoryMs: null, linkCalls: 0, linkCpuMs: 0,
+        uploadCalls: 0, uploadCpuMs: 0, lastUploadMs: null };
       window.__phaseTiming = metrics;
       window.__phaseScene = () => {
         let state;
@@ -65,6 +67,14 @@ async function sample(browser, server, revision, index) {
       });
       observer.observe(document, { childList: true, subtree: true });
       const prototype = WebGL2RenderingContext.prototype;
+      for (const key of ['bufferData', 'texImage2D', 'texImage3D', 'texSubImage2D', 'compressedTexImage2D']) {
+        const upload = prototype[key];
+        prototype[key] = function (...args) {
+          const start = performance.now();
+          try { return upload.apply(this, args); }
+          finally { metrics.uploadCalls++; metrics.lastUploadMs = performance.now(); metrics.uploadCpuMs += metrics.lastUploadMs - start; }
+        };
+      }
       const linkProgram = prototype.linkProgram;
       prototype.linkProgram = function (...args) {
         const start = performance.now();
@@ -81,12 +91,20 @@ async function sample(browser, server, revision, index) {
     for (const cache of modes) {
       if (cache === 'warm') {
         // Tear down the outgoing WebGL context cleanly while keeping the browser context HTTP cache warm.
-        await page.goto('about:blank', { waitUntil: 'load' });
+        await page.goto('about:blank', { waitUntil: 'load', timeout: 190000 });
         await page.waitForTimeout(300);
       }
       console.log('->', revision, index, cache);
       await page.goto(origin + '/?lod=vr&vrstats=0', { waitUntil: 'domcontentloaded', timeout: 90000 });
       await page.waitForFunction(() => window.__phaseTiming?.renderedFactoryMs != null, null, { polling: 200, timeout: 190000 });
+      const renderer = await page.evaluate(() => {
+        const gl = document.querySelector('.twin-render-surface canvas')?.getContext('webgl2');
+        const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null;
+      });
+      if (hardware && (!renderer || /SwiftShader|llvmpipe|software|Microsoft Basic Render Driver/i.test(renderer))) {
+        throw new Error('Hardware renderer could not be verified: ' + renderer);
+      }
       const stats = await page.evaluate(() => {
         const milliseconds = value => Math.round(value);
         const nav = performance.getEntriesByType('navigation')[0];
@@ -101,22 +119,28 @@ async function sample(browser, server, revision, index) {
         }));
         const totalTransferBytes = resources.reduce((sum, item) => sum + item.transferSize, 0);
         return { ...window.__phaseTiming, htmlMs: milliseconds(nav.responseEnd), domContentLoadedMs: milliseconds(nav.domContentLoadedEventEnd),
-          totalTransferBytes,
+          totalTransferBytes, historyResources: resources.filter((item) => /\/history-(?:workspace|charts|trajectory|demo)\./.test(new URL(item.name).pathname)).length,
           marks: Object.fromEntries(performance.getEntriesByType('mark').filter(mark => mark.name.startsWith('matisse:')).map(mark => [mark.name, milliseconds(mark.startTime)])), groups };
       });
       const measures = await cdp.send('Performance.getMetrics');
       const cpu = Object.fromEntries(measures.metrics.filter(metric => ['ScriptDuration', 'TaskDuration'].includes(metric.name)).map(metric => [metric.name, Math.round(1000 * metric.value)]));
       let fullMs = stats.renderedFactoryMs;
       let completeTransferBytes = stats.totalTransferBytes;
-      if (revision.startsWith('phase2')) {
+      if (/^phase[23]/.test(revision)) {
         await page.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { polling: 200, timeout: 190000 });
         const complete = await page.evaluate(() => ({
           fullMs: performance.getEntriesByName('matisse:full-factory')[0].startTime,
           completeTransferBytes: performance.getEntriesByType('resource').reduce((sum, item) => sum + item.transferSize, 0),
+          uploadCalls: window.__phaseTiming.uploadCalls,
+          uploadCpuMs: window.__phaseTiming.uploadCpuMs,
+          lastUploadMs: window.__phaseTiming.lastUploadMs,
+          linkCalls: window.__phaseTiming.linkCalls,
+          linkCpuMs: window.__phaseTiming.linkCpuMs,
+          historyResources: performance.getEntriesByType('resource').filter((item) => /\/history-(?:workspace|charts|trajectory|demo)\./.test(new URL(item.name).pathname)).length,
         }));
         fullMs = complete.fullMs;
         completeTransferBytes = complete.completeTransferBytes;
-        await fs.promises.appendFile(path.join(out, revision + '-complete.jsonl'), JSON.stringify({ index, cache, fullMs, completeTransferBytes }) + '\n');
+        await fs.promises.appendFile(path.join(out, revision + '-complete.jsonl'), JSON.stringify({ index, cache, renderer, ...complete }) + '\n');
       }
       // Sample steady-state natural rendering performance on each cold run (3 consecutive rAF intervals)
       // with gl.info.autoReset temporarily disabled across one frame to capture true full-frame draws and triangles.
@@ -160,7 +184,7 @@ async function sample(browser, server, revision, index) {
         };
         requestAnimationFrame(tick);
       })) : null;
-      const result = { revision, index, cache, ...stats, fullMs, completeTransferBytes, cpu, ...(runtime ? { runtime } : {}) };
+      const result = { revision, index, cache, renderer, ...stats, fullMs, completeTransferBytes, cpu, ...(runtime ? { runtime } : {}) };
       await fs.promises.appendFile(path.join(out, revision + '-startup.jsonl'), JSON.stringify(result) + '\n');
       console.log(revision, index, cache, 'interactive:', Math.round(result.renderedFactoryMs), 'ms | full:', Math.round(fullMs), 'ms' + (runtime ? ` | fps: ${runtime.fps} | calls: ${runtime.calls} | tris: ${runtime.triangles}` : ''));
     }
@@ -171,7 +195,8 @@ async function sample(browser, server, revision, index) {
   if (!revisions.length) throw new Error('Provide revision=build-directory arguments');
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.PLATFORM_BROWSER, args: [
-    '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    ...(hardware ? ['--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
   ] });
   const servers = [];
   try {

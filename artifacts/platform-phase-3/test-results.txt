@@ -1,0 +1,36 @@
+MATISSE Faz 3 otomatik test raporu
+
+Başlangıç: d231ddf (main / origin/main). Çalışma ağacı temiz.
+- İstemci: 11 paket, 42/42.
+- Express API: 4/4.
+- Bilingual Guided Tour / assistant / camera: 12/12.
+- Inspection motion: 4/4.
+- Ek inspection cable chain: 12/12.
+Toplam: 74/74 (Faz 2 raporundaki 62 + 12 kablo zinciri testi).
+CI üretim derlemesi, layout, palette ve GLB mesh incelemesi geçti.
+
+Faz 3:
+- CI=true npm --prefix client test -- --watchAll=false --runInBand: 12 paket, 76/76.
+- npm --prefix api test: 4/4.
+- node --test scripts/guide.test.mjs: 13/13.
+- npm --prefix client run inspection:test-motion: 4/4.
+- node --test scripts/otokar/cable_chain.test.mjs: 12/12.
+Toplam: 109/109 (önceki 74 + 35 yeni koşum).
+- npm --prefix client run inspection:check-layout: geçti. Minimum iş hücresi aralığı 3.01 m.
+- npm --prefix client run inspection:check-palette: geçti.
+- npm --prefix client run inspection:inspect-meshes: geçti. GLB koordinat çerçevesi ve göreli baş konumu kontrol edildi.
+- CI=true npm --prefix client run build: geçti. docs, vr ve 404 postbuild kopyaları oluştu.
+- Yeni paket veya kilit dosyası değişikliği yok.
+
+Tarayıcı:
+- platform-browser-check.cjs phase3 spatial: masaüstü 960 × 600, geçti.
+- platform-browser-check.cjs phase3 spatial mobile: mobil 390 × 844, geçti.
+- platform-browser-check.cjs phase3 spatial xr: IWER emülatörü, geçti. Ayrıntılar webxr.json dosyasında.
+- Masaüstü ve mobil history-only koşuları: geçti. Canvas kimliği ve ortak zaman imleci doğrulandı.
+- /docs/ Faz 3 bölümü EN/TR dil geçişi: geçti.
+- SSE uygulama kontrolleri sentetik tarayıcı girdileriyle yapıldı. Atlas incelemesi bağımsız ve salt okunur yapıldı.
+
+Ek çevrimdışı CAD kontrolleri:
+- verify_cell_collisions.mjs ve verify_inspection_program.mjs başlatıldı ve kısmi geometri çıktısı üretti. Tam taramalar oturum içinde sonuçlanmadı.
+- verify_robot2_frame.py, FreeCAD ile ölçüm çıktısı üretti. FreeCAD kapanışta çalışma alanı dışındaki system.cfg dosyasını kaydedemedi. Bu tanılama test toplamına dahil edilmedi.
+- inspection:build-meshes betiğinin Bash sözdizimi ve yardım yolu doğrulandı. Kaynak CAD'den yeniden varlık üretimi ayrı bir bakım işlemidir.

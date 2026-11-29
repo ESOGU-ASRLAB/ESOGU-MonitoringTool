@@ -1,0 +1,36 @@
+{
+  "method": "Read-only Atlas metadata and bounded finds using the existing local configuration",
+  "visibleCollections": [
+    "configured joint_states collection"
+  ],
+  "indexes": [
+    {
+      "indexedFields": [
+        "_id"
+      ],
+      "ttlSeconds": null
+    }
+  ],
+  "reads": 4,
+  "nonLatestDocumentCounts": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "latestDocumentPresentInAllReads": true,
+  "timestampBsonType": "Date",
+  "timestampFreshAtAnyRead": false,
+  "distinctLatestTimestamps": 1,
+  "latestContainsSourceSequenceField": false,
+  "robots": {
+    "ur10e": {
+      "observationsWithSevenFiniteValues": 4,
+      "sharesDocumentSourceTimestamp": true
+    },
+    "kawasaki": {
+      "observationsWithSevenFiniteValues": 4,
+      "sharesDocumentSourceTimestamp": true
+    }
+  }
+}

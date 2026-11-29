@@ -1,0 +1,146 @@
+{
+  "revisions": {
+    "phase2": "d231ddf",
+    "phase3": "ccf11c2 plus the Phase 3 documentation route"
+  },
+  "configuration": {
+    "viewport": {
+      "width": 960,
+      "height": 600
+    },
+    "renderPreset": "balanced",
+    "assetLod": "vr",
+    "vrStatsOverlay": false,
+    "serviceWorkers": "blocked",
+    "telemetry": "browser-local inert fixture",
+    "samplesPerCacheCondition": 1
+  },
+  "referencePhase2ReportSoftwareMediansMs": {
+    "originalInteractive": 17460,
+    "originalComplete": 17460,
+    "phase2Interactive": 3980,
+    "phase2Complete": 52920
+  },
+  "limitations": [
+    "Single cold runs and single hardware warm reloads are descriptive. Software warm navigation was not repeated.",
+    "Local CPU contention, shader caches and scheduling varied across runs.",
+    "WebGL upload CPU time excludes GPU completion. JavaScript, rendering contention and mesh decoding were not isolated into separate experiments.",
+    "Only Phase 3 collected the deferred-resource counter."
+  ],
+  "runs": {
+    "software": {
+      "phase2": [
+        {
+          "cache": "cold",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "interactiveMs": 9843.5,
+          "fullMs": 142800.1,
+          "transferBytes": 21397636,
+          "historyResources": null,
+          "uploadCpuMs": 16027.3,
+          "lastUploadMs": 145170.2,
+          "runtime": {
+            "fps": 0.04,
+            "frameTimeMeanMs": 24133.1,
+            "frameTimeP50Ms": 24183.1,
+            "frameTimeP95Ms": 24449.6,
+            "calls": 1621,
+            "triangles": 2528097,
+            "geometries": 685,
+            "textures": 165
+          }
+        }
+      ],
+      "phase3": [
+        {
+          "cache": "cold",
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "interactiveMs": 18916.8,
+          "fullMs": 141534.3,
+          "transferBytes": 21408778,
+          "historyResources": 0,
+          "uploadCpuMs": 1612.1,
+          "lastUploadMs": 141951.9,
+          "runtime": {
+            "fps": 0.04,
+            "frameTimeMeanMs": 22988.8,
+            "frameTimeP50Ms": 25500.1,
+            "frameTimeP95Ms": 26566.3,
+            "calls": 1726,
+            "triangles": 3094072,
+            "geometries": 681,
+            "textures": 165
+          }
+        }
+      ]
+    },
+    "hardware": {
+      "phase2": [
+        {
+          "cache": "cold",
+          "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "interactiveMs": 26007.6,
+          "fullMs": 159451.5,
+          "transferBytes": 21397636,
+          "historyResources": null,
+          "uploadCpuMs": 1038.0,
+          "lastUploadMs": 163202.1,
+          "runtime": {
+            "fps": 11.25,
+            "frameTimeMeanMs": 88.9,
+            "frameTimeP50Ms": 50,
+            "frameTimeP95Ms": 200.1,
+            "calls": 1669,
+            "triangles": 2664012,
+            "geometries": 683,
+            "textures": 165
+          }
+        },
+        {
+          "cache": "warm",
+          "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "interactiveMs": 5724.1,
+          "fullMs": 12004.6,
+          "transferBytes": 0,
+          "historyResources": null,
+          "uploadCpuMs": 908.8,
+          "lastUploadMs": 12074.3,
+          "runtime": null
+        }
+      ],
+      "phase3": [
+        {
+          "cache": "cold",
+          "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "interactiveMs": 27392.8,
+          "fullMs": 144721,
+          "transferBytes": 21408778,
+          "historyResources": 0,
+          "uploadCpuMs": 1111.2,
+          "lastUploadMs": 144823.8,
+          "runtime": {
+            "fps": 22.51,
+            "frameTimeMeanMs": 44.4,
+            "frameTimeP50Ms": 49.9,
+            "frameTimeP95Ms": 50.4,
+            "calls": 1663,
+            "triangles": 2658540,
+            "geometries": 683,
+            "textures": 165
+          }
+        },
+        {
+          "cache": "warm",
+          "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "interactiveMs": 7210.2,
+          "fullMs": 14942.5,
+          "transferBytes": 0,
+          "historyResources": 0,
+          "uploadCpuMs": 1002.5,
+          "lastUploadMs": 15029.9,
+          "runtime": null
+        }
+      ]
+    }
+  }
+}
