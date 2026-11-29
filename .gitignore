@@ -6,6 +6,7 @@ raw-cad/
 /artifacts/platform-phase-2/
 /artifacts/platform-phase-5.1/**/*.trace.json.gz
 /.tmp/phase4-baseline/
+/.tmp/phase52/
 
 node_modules/
 .env

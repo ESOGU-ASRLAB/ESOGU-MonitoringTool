@@ -1,0 +1,57 @@
+{
+  "sizes": ["1920x1080", "2250x958"],
+  "presets": {
+    "smoke": { "scenario": "default", "seconds": 8, "runs": 1, "compare": false },
+    "desktop": { "scenario": "default", "seconds": 30, "runs": 3 },
+    "performance": { "scenario": "performance", "seconds": 30, "runs": 3 },
+    "engineering": { "scenario": "engineering", "seconds": 30, "runs": 3 },
+    "copilot": { "scenario": "copilot", "seconds": 20, "runs": 3 },
+    "extended": { "scenario": "extended", "seconds": 600, "runs": 1 }
+  },
+  "referenceDirectories": [
+    "../artifacts/platform-phase-5.1/stage2",
+    "../artifacts/platform-phase-5.1/stage2-scenarios",
+    "../artifacts/platform-phase-5.1/stage2-extended"
+  ],
+  "minimumMatchingRuns": 2,
+  "relative": {
+    "averageFps": -0.1,
+    "medianFps": -0.1,
+    "frameP95Ms": 0.15,
+    "frameP99Ms": 0.2,
+    "drawCallsMedian": 0.1,
+    "drawCallsMean": 0.1,
+    "drawCallsMax": 0.1,
+    "shadowCallsP95": 0.1,
+    "geometries": 0.1,
+    "textures": 0.1,
+    "drawingBufferPixels": 0.1,
+    "composerPixels": 0.1
+  },
+  "absolute": {
+    "canvasCommits": 2,
+    "longFramesOutsideQualityCyclePerMinute": 4
+  },
+  "longFrameMs": 100,
+  "minimumMonitorTextures": 2,
+  "unmatchedLongFrames": { "minimumCount": 3, "perMinute": 6 },
+  "growth": {
+    "minimumWindowMs": 30000,
+    "geometries": 3,
+    "textures": 3,
+    "programs": 3,
+    "heapBytes": 16777216,
+    "heapFraction": 0.1
+  },
+  "complexity": {
+    "activeLights": 5,
+    "pointLights": 0,
+    "areaLights": 0,
+    "spotLights": 0,
+    "shadowLights": 1,
+    "defaultClearcoatMaterials": 6,
+    "monitorMipmappedTextures": 0,
+    "monitorUploadsPerSecond": 0.5,
+    "workerAccessoryShadowCasters": 0
+  }
+}

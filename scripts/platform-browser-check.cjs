@@ -98,7 +98,9 @@ const { checkCopilot } = require('./platform-copilot-check.cjs');
       throw error;
     });
     // Advance the actual scene deterministically without submitting intermediate frames.
-    const step = (render = false, count, fixed = false) => page.evaluate(({ render, count, fixed }) => {
+    const step = (render = false, count, fixed = false) => page.evaluate(async ({ render, count, fixed }) => {
+      // UI changes commit to the separate R3F root asynchronously.
+      await new Promise(requestAnimationFrame);
       const { state, composer } = window.__platform();
       const info = state.gl.info;
       const auto = info.autoReset, draw = state.gl.render, post = composer?.render;
@@ -121,7 +123,8 @@ const { checkCopilot } = require('./platform-copilot-check.cjs');
     await page.locator('.scene-loading').waitFor({ state: 'hidden' });
     const opening = await step(true, 1, phase4 || phase4Baseline);
     console.log(JSON.stringify({ label: baseline ? 'baseline' : mobile ? 'mobile' : xr ? 'xr' : 'updated', ...opening }));
-    const folder = phase5 ? path.resolve('artifacts/platform-phase-5')
+    const folder = process.env.PLATFORM_CHECK_OUTPUT ? path.resolve(process.env.PLATFORM_CHECK_OUTPUT)
+      : phase5 ? path.resolve('artifacts/platform-phase-5')
       : phase4 || phase4Baseline ? path.resolve('artifacts/platform-phase-4') : phase3 ? path.resolve('artifacts/platform-phase-3')
       : path.resolve(__dirname, spatial ? '../artifacts/platform-phase-2' : '../artifacts/platform-first-phase');
     fs.mkdirSync(folder, { recursive: true });
@@ -274,7 +277,8 @@ const { checkCopilot } = require('./platform-copilot-check.cjs');
     await btn('Camera controls').click();
     await page.getByRole('group', { name: 'Viewing angles' }).getByRole('button', { name: 'Overview', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('.view-walk')?.getAttribute('aria-pressed') === 'false');
-    const overview = await step();
+    let overview = await step();
+    for (let attempt = 0; attempt < 5 && overview.eye[1] <= 2.5; attempt++) overview = await step();
     assert(overview.eye[1] > 2.5, JSON.stringify(overview.eye));
     await btn('Walk').click();
     await step();
@@ -364,6 +368,10 @@ const { checkCopilot } = require('./platform-copilot-check.cjs');
       assert(zoomAfter > zoomBefore, `Orthographic zoom should increase: ${zoomBefore} -> ${zoomAfter}`);
       await btn('Zoom out').click();
       await page.keyboard.press('Escape');
+    } else {
+      await btn('Walk').click();
+      await page.waitForFunction(() => window.__platform().state.camera.isPerspectiveCamera === true);
+      await step();
     }
     await btn('Engineering view').click();
     const engineering = page.locator('.spatial-engineering');
@@ -371,22 +379,34 @@ const { checkCopilot } = require('./platform-copilot-check.cjs');
     await engineering.getByRole('button', { name: 'Measure', exact: true }).click();
     await step();
     const canvas = await page.locator('.twin-render-surface canvas').boundingBox();
-    const engBox = await engineering.boundingBox();
-    const dockBox = await page.locator('.view-controls').boundingBox();
-    let p1, p2;
-    if (mobile && engBox && dockBox && dockBox.y - (engBox.y + engBox.height) > 80) {
-      p1 = [canvas.x + 170, engBox.y + engBox.height + 30];
-      p2 = [canvas.x + 235, engBox.y + engBox.height + 60];
-    } else if (mobile && engBox) {
-      const rx = Math.min(canvas.x + canvas.width - 14, engBox.x + engBox.width + 16);
-      p1 = [rx, canvas.y + canvas.height * .55];
-      p2 = [rx + 6, canvas.y + canvas.height * .62];
+    if (mobile) {
+      // Find exposed canvas pixels whose rays reach the floor from Walk view.
+      const { points, exposedPixels } = await page.evaluate(() => {
+        const { state } = window.__platform();
+        const target = state.gl.domElement;
+        const rect = target.getBoundingClientRect();
+        const floor = state.scene.getObjectByName('hall-floor');
+        const ray = new state.raycaster.constructor();
+        const pointer = state.pointer.clone();
+        const points = [];
+        let exposedPixels = 0;
+        for (let y = 24; y < rect.height; y += 16) {
+          for (let x = 24; x < rect.width; x += 16) {
+            if (document.elementFromPoint(rect.x + x, rect.y + y) !== target) continue;
+            exposedPixels++;
+            ray.setFromCamera(pointer.set(x / rect.width * 2 - 1, 1 - y / rect.height * 2), state.camera);
+            if (ray.intersectObject(floor).length) points.push([rect.x + x, rect.y + y]);
+          }
+        }
+        return { points, exposedPixels };
+      });
+      assert(points.length >= 2, 'Mobile measurement needs two floor points among ' + exposedPixels + ' unobstructed canvas pixels');
+      await page.touchscreen.tap(...points[0]);
+      await page.touchscreen.tap(...points.at(-1));
     } else {
-      p1 = [canvas.x + 600, canvas.y + canvas.height * .55];
-      p2 = [canvas.x + 626, canvas.y + canvas.height * .62];
+      await page.mouse.click(canvas.x + 600, canvas.y + canvas.height * .55);
+      await page.mouse.click(canvas.x + 626, canvas.y + canvas.height * .62);
     }
-    await page.mouse.click(p1[0], p1[1]);
-    await page.mouse.click(p2[0], p2[1]);
     const result = engineering.getByLabel('Measurement result');
     await result.waitFor({ timeout: 12000 });
     const readoutText = await result.textContent();

@@ -1,16 +1,34 @@
 const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
+const { parseArgs } = require('node:util');
 const { gzipSync } = require('node:zlib');
-const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
+const { budget, evaluate, readReference, rendererClass } = require('./performance-budget.cjs');
 
-const [build, output, ...experiments] = process.argv.slice(2);
-const sizes = (process.env.RUNTIME_SIZES || '1920x1080,2250x958').split(',');
-const repetitions = Number(process.env.RUNTIME_RUNS || 2);
-const duration = Number(process.env.RUNTIME_SECONDS || 30) * 1000;
-const record = process.env.RUNTIME_VIDEO === '1';
-const trace = process.env.RUNTIME_TRACE === '1';
+const args = process.argv.slice(2);
+const options = args[0]?.startsWith('--') ? parseArgs({ args, options: {
+  preset: { type: 'string' }, size: { type: 'string', multiple: true }, build: { type: 'string' },
+  output: { type: 'string' }, baseline: { type: 'string' }, runs: { type: 'string' },
+  software: { type: 'boolean' }, 'require-baseline': { type: 'boolean' },
+} }).values : null;
+const preset = options && Object.hasOwn(budget.presets, options.preset) && budget.presets[options.preset];
+if (options && !preset) throw new Error('Choose --preset ' + Object.keys(budget.presets).join(', '));
+const root = path.resolve(__dirname, '..');
+const build = options ? options.build ?? path.join(root, 'client', 'build') : args[0];
+const output = options ? options.output ?? path.join(root, '.tmp', 'phase52', options.preset + '-' + Date.now()) : args[1];
+const experiments = options ? [preset.scenario] : args.slice(2);
+const sizes = options ? options.size ?? budget.sizes : (process.env.RUNTIME_SIZES || budget.sizes.join(',')).split(',');
+const repetitions = Number(options ? options.runs ?? preset.runs : process.env.RUNTIME_RUNS || 2);
+const duration = (options ? preset.seconds : Number(process.env.RUNTIME_SECONDS || 30)) * 1000;
+const record = !options && process.env.RUNTIME_VIDEO === '1';
+const trace = !options && process.env.RUNTIME_TRACE === '1';
 const isolation = process.env.RUNTIME_ISOLATION?.split(',').filter(Boolean);
+if (!build || !output || new Set(sizes).size !== sizes.length
+  || !sizes.every((size) => options ? budget.sizes.includes(size) : /^[1-9]\d*x[1-9]\d*$/.test(size))
+  || !Number.isInteger(repetitions) || repetitions < 1 || !(duration > 0 && Number.isFinite(duration))) {
+  throw new Error('Provide valid benchmark inputs or use --preset desktop');
+}
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm' };
 
@@ -81,6 +99,7 @@ async function measure({ duration, experiment, startup = false }) {
   const timer = context.getExtension('EXT_disjoint_timer_query_webgl2');
   const debug = context.getExtension('WEBGL_debug_renderer_info');
   const counters = window.runtimeCounters;
+  const dynamicComposerSampling = experiment === 'extended' || experiment.startsWith('quality-');
   const passes = composer?.passes || [];
   const originalRender = gl.render;
   const originalShadow = gl.shadowMap.render;
@@ -94,8 +113,53 @@ async function measure({ duration, experiment, startup = false }) {
   const timings = [];
   const memory = [];
   const pending = [];
+  let sampledComposer = composer, sampledDpr, sampledCamera;
   let lastStart, stats, query, sequence = 0, disjoint = 0;
   const inventory = {};
+  function sceneSnapshot() {
+    const materials = new Set(), monitorTextures = new Map();
+    const layers = state.get().camera.layers;
+    const workerGroup = scene.getObjectByName('engineering-workers');
+    const counts = { activeLights: 0, pointLights: 0, areaLights: 0, spotLights: 0, shadowLights: 0,
+      skinnedMeshes: 0, skinnedShadowCasters: 0, workerAccessoryShadowCasters: 0, instancedMeshes: 0, shadowCasters: 0 };
+    scene.traverseVisible((object) => {
+      if (!object.layers.test(layers)) return;
+      if (object.isLight) {
+        counts.activeLights++;
+        if (object.isPointLight) counts.pointLights++;
+        if (object.isRectAreaLight) counts.areaLights++;
+        if (object.isSpotLight) counts.spotLights++;
+        if (object.castShadow) counts.shadowLights++;
+      }
+      if (!object.isMesh) return;
+      if (object.castShadow) counts.shadowCasters++;
+      if (object.isSkinnedMesh) {
+        counts.skinnedMeshes++;
+        if (object.castShadow) {
+          counts.skinnedShadowCasters++;
+          if (!['Body', 'Tops', 'Bottoms'].includes(object.name)) {
+            for (let parent = object.parent; parent; parent = parent.parent) {
+              if (parent === workerGroup) counts.workerAccessoryShadowCasters++;
+            }
+          }
+        }
+      }
+      if (object.isInstancedMesh) counts.instancedMeshes++;
+      for (const material of [].concat(object.material)) {
+        if (!material?.visible) continue;
+        materials.add(material);
+        if (object.parent?.name?.startsWith('factory-display-')) {
+          for (const texture of [material.emissiveMap, material.map]) {
+            if (texture?.isCanvasTexture) monitorTextures.set(texture, texture.version);
+          }
+        }
+      }
+    });
+    return { ...counts, monitorTextures, monitorTextureCount: monitorTextures.size, materials: materials.size,
+      physicalMaterials: [...materials].filter((material) => material.isMeshPhysicalMaterial).length,
+      defaultClearcoatMaterials: [...materials].filter((material) => material.clearcoat > 0).length,
+      monitorMipmappedTextures: [...monitorTextures.keys()].filter((texture) => texture.generateMipmaps).length };
+  }
   let currentPass = 'other';
   const draw = gl.renderBufferDirect;
   const time = (key, callback) => {
@@ -289,10 +353,19 @@ async function measure({ duration, experiment, startup = false }) {
         if (query) context.beginQuery(timer.TIME_ELAPSED_EXT, query);
       }
     }
-    if (sequence % 60 === 1) memory.push({ at: now - start, ...gl.info.memory,
-      programs: gl.info.programs?.length, jsHeap: performance.memory?.usedJSHeapSize,
-      drawingBuffer: [context.drawingBufferWidth, context.drawingBufferHeight],
-      composerBuffer: composer ? [composer.inputBuffer.width, composer.inputBuffer.height] : null });
+    if (sequence % 60 === 1) {
+      const dpr = gl.getPixelRatio();
+      const activeCamera = state.get().camera;
+      if (dynamicComposerSampling && (dpr !== sampledDpr || activeCamera !== sampledCamera)) {
+        sampledComposer = window.runtimeState().composer;
+        sampledDpr = dpr;
+        sampledCamera = activeCamera;
+      }
+      memory.push({ at: now - start, ...gl.info.memory, dpr,
+        programs: gl.info.programs?.length, jsHeap: performance.memory?.usedJSHeapSize,
+        drawingBuffer: [context.drawingBufferWidth, context.drawingBufferHeight],
+        composerBuffer: sampledComposer ? [sampledComposer.inputBuffer.width, sampledComposer.inputBuffer.height] : null });
+    }
     stats = { at: now - start, ms: lastStart == null ? null : now - lastStart, animationDeltaMs: delta * 1000, passes: {} };
     lastStart = now;
     queueMicrotask(() => {
@@ -310,6 +383,7 @@ async function measure({ duration, experiment, startup = false }) {
   }
   // In Fiber 8, nonpositive priorities leave normal render ownership intact.
   if (disabled.length) await new Promise((resolve) => setTimeout(resolve, 1200));
+  const before = sceneSnapshot();
   start = performance.now();
   commits = [counters.commits, counters.canvasCommits, window.runtimeSseEvents ?? 0];
   const stop = internal.subscribe({ current: begin }, -1000, { getState: state.get });
@@ -324,6 +398,12 @@ async function measure({ duration, experiment, startup = false }) {
   gl.shadowMap.render = originalShadow;
   if (composer) composer.render = originalComposer;
   for (const [pass, render] of passMethods) pass.render = render;
+  const finalComposer = dynamicComposerSampling ? window.runtimeState().composer : composer;
+  const { monitorTextures, ...complexity } = sceneSnapshot();
+  for (const key of Object.keys(complexity)) complexity[key] = Math.max(complexity[key], before[key]);
+  complexity.monitorUploadsPerSecond = Math.max(0, ...[...monitorTextures]
+    .filter(([texture]) => before.monitorTextures.has(texture))
+    .map(([texture, version]) => (version - before.monitorTextures.get(texture) - 1) * 1000 / (end - start)));
   const geometryInventory = [];
   scene.traverse((object) => {
     const geometry = object.geometry;
@@ -335,7 +415,8 @@ async function measure({ duration, experiment, startup = false }) {
       materials: [].concat(object.material).map((material) => material?.name || material?.type) });
   });
   const report = {
-    experiment, startup, disabled, frames: samples, gpuMs: timings, disjoint, memory, inventory, geometryInventory, animationSources,
+    experiment, startup, disabled, frames: samples, gpuMs: timings, disjoint, memory, complexity, inventory, geometryInventory, animationSources,
+    dynamicComposerSampling,
     sampleWindowMs: [start, end], visibility: counters.visibility.filter(([time]) => time >= start),
     tasks: counters.tasks.filter((entry) => entry.start >= (startup ? 0 : start)),
     longFrames: counters.longFrames.filter((entry) => entry.start >= (startup ? 0 : start)),
@@ -345,8 +426,11 @@ async function measure({ duration, experiment, startup = false }) {
     browser: { visible: !document.hidden, viewport: [innerWidth, innerHeight], screen: [screen.width, screen.height],
       nativeDpr: devicePixelRatio, canvas: [gl.domElement.width, gl.domElement.height],
       canvasCss: [gl.domElement.clientWidth, gl.domElement.clientHeight], drawingBuffer: [context.drawingBufferWidth, context.drawingBufferHeight],
-      dpr: gl.getPixelRatio(), composerBuffer: composer ? [composer.inputBuffer.width, composer.inputBuffer.height] : null,
-      composerSamples: composer?.multisampling, defaultBufferAA: context.getContextAttributes()?.antialias, timer: Boolean(timer),
+      dpr: gl.getPixelRatio(), composerBuffer: finalComposer ? [finalComposer.inputBuffer.width, finalComposer.inputBuffer.height] : null,
+      quality: localStorage.getItem('matisse-render-quality'), frameloop: state.get().frameloop,
+      animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'normal',
+      route: location.pathname + location.search,
+      composerSamples: finalComposer?.multisampling, defaultBufferAA: context.getContextAttributes()?.antialias, timer: Boolean(timer),
       renderer: context.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER) },
   };
   for (const undo of restore.reverse()) undo();
@@ -424,6 +508,9 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
     page.setDefaultTimeout(30000);
     const errors = new Set();
     page.on('pageerror', (error) => errors.add(error.stack || error.message));
+    page.on('console', (message) => {
+      if (/VALIDATE_STATUS false|shader error|framebuffer is incomplete|context lost/i.test(message.text())) errors.add(message.text());
+    });
     await page.addInitScript(instrument);
     if (experiment === 'telemetry') await page.addInitScript(mockTelemetry);
     if (quality) await page.addInitScript((quality) => localStorage.setItem('matisse-render-quality', quality), quality);
@@ -436,8 +523,21 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
     await page.waitForFunction((startup) => window.runtimeState?.().state &&
       (startup || performance.getEntriesByName('matisse:full-factory').length), startup, { polling: 250, timeout: 120000 });
     if (!startup) await page.waitForTimeout(1800);
+    if (options && !quality) {
+      const defaults = await page.evaluate(() => ({
+        quality: localStorage.getItem('matisse-render-quality'),
+        frameloop: window.runtimeState().state.frameloop,
+        animation: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        query: location.search,
+        testXrStore: Boolean(window.__xrStore),
+      }));
+      if (defaults.quality !== 'balanced' || defaults.frameloop !== 'always' || defaults.animation || defaults.query || defaults.testXrStore) {
+        throw new Error('Unexpected production startup settings: ' + JSON.stringify(defaults));
+      }
+    }
     console.log('Factory ready for ' + path.basename(filename));
     const activeExperiments = experiment === 'isolation' ? isolation : [experiment];
+    let report;
     for (const runExperiment of activeExperiments) {
       const resultFile = experiment === 'isolation' ? filename + '-' + runExperiment : filename;
       const switchingQuality = runExperiment.startsWith('quality-');
@@ -445,7 +545,10 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
         .then(() => exercise(page, runExperiment)).then(() => null, (error) => String(error));
       const action = switchingQuality ? null : await exercise(page, runExperiment);
       const sampleTime = runExperiment === 'extended' ? 600000 : duration;
-      const report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup });
+      report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup });
+      report.requestedDurationMs = sampleTime;
+      report.traced = tracing;
+      report.browser.rendererClass = rendererClass(report.browser.renderer);
       if (switchingQuality) report.workflowError = await transition;
       const activities = await action?.();
       report.summary = summarize(report);
@@ -458,9 +561,24 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       }
       report.errors = [...errors];
       fs.writeFileSync(resultFile + '.json.gz', gzipSync(JSON.stringify(report)));
-      if (!report.summary?.calls?.max || errors.size || report.workflowError) {
-        throw new Error('Rendering did not complete cleanly: ' + [...report.errors, report.workflowError].filter(Boolean).join('\n'));
+      const failures = [...report.errors];
+      if (!report.summary?.calls?.max) failures.push('No complete render-loop samples');
+      if (report.workflowError) failures.push(report.workflowError);
+      for (const activity of report.activities ?? []) {
+        if (!activity.passed) failures.push(activity.name + ': ' + activity.error);
+        else if (activity.start < report.sampleWindowMs[0] || activity.end > report.sampleWindowMs[1]) {
+          failures.push(activity.name + ' extended outside the sample window');
+        }
       }
+      if (runExperiment === 'extended' && report.activities?.length !== extendedActivities.length) {
+        failures.push('The 600-second sample did not cover all extended activities');
+      }
+      if (!report.browser.visible || report.visibility.some(([, status]) => status !== 'visible')) failures.push('Tab lost visibility');
+      if (options?.software && report.browser.rendererClass !== 'software') failures.push('SwiftShader rendering was not active');
+      if (report.browser.canvasCss.some((dimension, axis) => dimension !== report.browser.viewport[axis])) {
+        failures.push('Canvas CSS size does not match the browser viewport');
+      }
+      if (failures.length) throw new Error(failures.join('\n'));
       console.log(JSON.stringify({ size, experiment: runExperiment, run, recorded: record, ...report.browser,
         ...report.summary, passes: undefined, tasks: report.tasks.length, longFrames: report.longFrames.length,
         marks: report.marks, react: report.react }));
@@ -473,10 +591,14 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       await video.saveAs(filename + '.webm');
       await video.delete();
     }
+    return report;
   } finally {
     await context.close();
   }
 }
+
+const extendedActivities = ['walking', 'controls', 'monitoring', 'inspection', 'assets', 'engineering', 'history', 'copilot',
+  'tour', 'quality-high', 'quality-ultra', 'quality-balanced'];
 
 async function exercise(page, experiment) {
   const button = (name) => page.getByRole('button', { name, exact: true });
@@ -485,8 +607,7 @@ async function exercise(page, experiment) {
     const activities = [];
     const script = (async () => {
       await page.waitForTimeout(35000);
-      for (const name of ['walking', 'controls', 'monitoring', 'inspection', 'assets', 'engineering', 'history', 'copilot',
-        'tour', 'quality-high', 'quality-ultra', 'quality-balanced']) {
+      for (const name of extendedActivities) {
         if (complete) break;
         console.log('Running extended activity ' + name);
         let cleanup;
@@ -606,7 +727,8 @@ async function exercise(page, experiment) {
     const panel = page.locator('#asrlab-guide-panel');
     await panel.locator('#guide-question').fill('Why is historical production data unavailable?');
     await panel.locator('.guide-form button[type=submit]').click();
-    await panel.getByText('UNAVAILABLE', { exact: true }).waitFor();
+    await panel.locator('.copilot-evidence-card').getByText('UNAVAILABLE', { exact: true }).waitFor();
+    await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('docs-index.json')));
     return () => panel.getByRole('button', { name: 'Close assistant', exact: true }).click();
   }
   if (experiment === 'tour') {
@@ -624,7 +746,10 @@ async function exercise(page, experiment) {
 }
 
 async function main() {
+  const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
   const folder = path.resolve(output);
+  if (options && fs.existsSync(folder)) throw new Error('Use a fresh benchmark output directory: ' + folder);
+  if (!fs.existsSync(path.resolve(build, 'index.html'))) throw new Error('Production build missing: ' + build);
   fs.mkdirSync(folder, { recursive: true });
   const server = serve(path.resolve(build));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -632,7 +757,7 @@ async function main() {
   try {
     browser = await chromium.launch({ headless: false, channel: 'chrome',
       ...(process.env.PLATFORM_BROWSER ? { executablePath: process.env.PLATFORM_BROWSER } : {}),
-      args: ['--start-maximized'] });
+      args: ['--start-maximized', ...(options?.software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])] });
     const cdp = await browser.newBrowserCDPSession();
     const { gpu } = await cdp.send('SystemInfo.getInfo');
     const page = await browser.newPage({ viewport: null });
@@ -651,22 +776,39 @@ async function main() {
         refreshHzEstimate: Math.round(1000 / intervals[20]) };
     });
     await page.close();
-    const metadata = { chrome: browser.version(), gpu, display, durationMs: duration, record };
+    const cpus = os.cpus();
+    const machine = { platform: os.platform(), release: os.release(), cpu: cpus[0]?.model, logicalCpus: cpus.length };
+    const metadata = { chrome: browser.version(), gpu, display, machine, durationMs: duration, record };
     fs.writeFileSync(path.join(folder, record ? 'browser-recorded.json' : 'browser.json'), JSON.stringify(metadata, null, 2));
     console.log(JSON.stringify({ chrome: metadata.chrome, display, gpu: gpu.auxAttributes?.glRenderer, webgl: gpu.featureStatus.webgl }));
     const origin = 'http://127.0.0.1:' + server.address().port;
     const failures = [];
+    const comparisons = {};
     for (const experiment of experiments.length ? experiments : ['default']) {
       for (const size of sizes) {
+        const reports = [];
         for (let run = 1; run <= repetitions; run++) {
-          try { await scenario(browser, origin, folder, size, display.nativeDpr, experiment, run); }
+          try { reports.push(await scenario(browser, origin, folder, size, display.nativeDpr, experiment, run)); }
           catch (error) {
             const failure = { size, experiment, run, error: String(error) };
             console.error(JSON.stringify(failure));
             failures.push(failure);
           }
         }
+        if (options) {
+          const folders = options.baseline ? [path.resolve(options.baseline)] :
+            budget.referenceDirectories.map((directory) => path.resolve(__dirname, directory));
+          comparisons[size] = evaluate({ reports, metadata, expectedRuns: repetitions, compare: preset.compare !== false,
+            references: preset.compare === false ? [] : folders.flatMap((directory) => readReference(directory, experiment, size)) });
+          console.log(JSON.stringify({ size, status: comparisons[size].status, breaches: comparisons[size].breaches }));
+        }
       }
+    }
+    if (options) {
+      const statuses = Object.values(comparisons).map(({ status }) => status);
+      fs.writeFileSync(path.join(folder, 'regression.json'), JSON.stringify({ preset: options.preset, comparisons, failures }, null, 2));
+      if (statuses.some((status) => ['invalid', 'regression'].includes(status))) process.exitCode = 1;
+      else if (options['require-baseline'] && statuses.some((status) => status !== 'pass')) process.exitCode = 2;
     }
     if (failures.length) {
       fs.writeFileSync(path.join(folder, 'failures.json'), JSON.stringify(failures, null, 2));

@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary
 
-Branch `platform/critical-performance-recovery` starts from Phase 5 commit `3b504ee` and resolves the severe visual stuttering, intermittent freezing, and poor desktop frame pacing reported in production desktop usage (`1920 × 1080` and `2250 × 958`).
+Branch `platform/critical-performance-recovery` starts from Phase 5 commit `3b504ee` and addresses the severe visual stuttering, intermittent freezing, and poor desktop frame pacing reported in production desktop usage (`1920 × 1080` and `2250 × 958`). This report describes the controlled benchmark and browser evidence.
 
 Recovery proceeded in two verified engineering stages:
 
@@ -27,6 +27,8 @@ All **134 automated tests**, CAD fit/palette checks, `CI=true` production build,
 - **Harness**: [`scripts/profile-runtime.cjs`](../scripts/profile-runtime.cjs) records Fiber frame submission intervals, CPU submission time, per-pass draw calls and triangles (`main+shadow`, `shadow`, `N8AO`, `HallExposure/AgX/Contrast/Vignette`, `SMAA`), asynchronous WebGL2 GPU timer queries (`EXT_disjoint_timer_query_webgl2`, discarding disjoint samples), renderer resource counts (`geometries`, `textures`, `programs`, `jsHeap`), React root and canvas commits, Long Tasks, Long Animation Frames, and Chrome DevTools traces. Percentiles use nearest rank; 1% low FPS is the reciprocal of the mean of the slowest 1% of frame intervals.
 - **Stack**: React `18.3.1`, React Three Fiber `8.18.0`, Three.js `r169`, React Three Postprocessing `2.19.1`, Postprocessing `6.39.5`.
 
+The application frame interval is the wall-clock gap between starts of consecutive Fiber render-loop callbacks. Average render-loop FPS is 1,000 divided by the mean interval in milliseconds, and median FPS is 1,000 divided by the median interval. Compositor-delivered frames are Chrome presentation events and require corresponding compositor trace evidence. GPU execution time comes from asynchronous WebGL timer queries on sampled frames and can overlap CPU work. Screen-recording frame rate is the cadence of encoded video frames, which can duplicate or drop rendered content. The WebM comparison below reports application render-loop FPS measured while recording.
+
 ---
 
 ## 3. Root Causes Identified
@@ -44,7 +46,7 @@ All **134 automated tests**, CAD fit/palette checks, `CI=true` production build,
    - `FactoryFixtureBanks.js` and `HallDaylight.js` mounted **5–7 LTC `RectAreaLight`s** plus a shadow-casting doorway `SpotLight` (`-18.0 ms` GPU overhead in isolation).
    - Evaluating 5–7 LTC matrix lookups + 7 point lights + directional/hemisphere + HDR PMREM IBL on every fragment overwhelmed Intel Arc 140V shader execution and triggered **39–69 s ANGLE D3D11 FXC shader-recompilation freezes** whenever light counts changed across quality presets.
 7. **112 `MeshPhysicalMaterial` Clearcoat Evaluations (`-8.6 ms` GPU)**: Enabling clearcoat on every robot, AGV, door platform, and monitor mesh doubled LTC and IBL specular evaluation across large screen areas.
-8. **1.000-Second Periodic GPU Stall (`60–90 ms` spikes every second)**: `HallMonitor.js` ran `setInterval(paint, 1000)` on a `960 × 540` NPOT `CanvasTexture` with `generateMipmaps = true`, forcing full mipmap regeneration and texture re-upload on the ANGLE D3D11 queue at exact `1,000 ms` intervals (`2541, 3531, 5568, 6552, 8548, 9565, 10565 ms...`).
+8. **One-second periodic GPU stall (`60–90 ms` spikes)**. Before recovery, `HallMonitor.js` ran `setInterval(paint, 1000)` on a `960 × 540` NPOT `CanvasTexture` with `generateMipmaps = true`. The interval was 1,000 milliseconds (1 second). Texture re-upload and mipmap generation caused recurring stalls on the ANGLE D3D11 queue. Observed stall timestamps included `2541, 3531, 5568, 6552, 8548, 9565, 10565 ms`.
 9. **Remaining Static Draw Calls & Shadow Casters (`1,203 → 673` median draws; `418 → 275` peak shadow draws)**: Uninstanced wire fence infill (`55` meshes), `CellDressing` hazard strips/conduits/stack lights, `CeilingServices` trays/hanger rods/drops, `ServerCabinets` frame boxes/cables, 7 wall `extinguisher.glb` models + signs, 9 shadow-casting skinned sub-meshes per animated worker, occluded UR10e/AGV/12 mm screw shadow casters, plus an unbounded `subSteps` IK loop in `fasteningShared.js` and a permanent 2-second scene traversal interval in `Realism.js`.
 10. **X-Ray Double-Sided Shadow Overdraw Collapse (`0.9 FPS / 1,490 ms GPU`)**: `engineeringEffects.js` left X-Ray cloned translucent meshes casting full shadow maps and rendering `DoubleSide` inside the multi-light shader.
 
@@ -223,7 +225,7 @@ A continuous 600-second headed Chrome session (`artifacts/platform-phase-5.1/sta
 | 494 s | After High → Ultra → Balanced return | 571 | 170 | 63 | 516.7 | `1920 × 1080` |
 | 599 s | End of 10-minute run | **571** | **170** | **63** | **518.2** | `1920 × 1080` |
 
-Resource counts and JS heap remained completely flat across the final 271 seconds (`geo: 571 → 571`, `tex: 170 → 170`, `prog: 63 → 63`, `heap: 517.1 → 518.2 MB`), confirming zero WebGL memory or shader leaks across full quality-preset cycles.
+Geometry, texture, and program counts were stable across the final 271 seconds (`geo: 571 → 571`, `tex: 170 → 170`, `prog: 63 → 63`). The sampled JS heap was `517.1 → 518.2 MB`. This is a bounded observation for the workflows and hardware tested. Longer sessions and different workload sequences remain outside its scope.
 
 ---
 
@@ -270,7 +272,7 @@ Visual verification captures (`artifacts/platform-phase-5.1/stage2-screenshots/`
 
 ## 14. Remaining Limitations & Honest Engineering Caveats
 
-1. **High (`3360 × 1890`) & Ultra (`3840 × 2160`) GPU Fillrate**: On the integrated Intel Arc 140V, High runs at **~18 FPS** (6.35M px, 2048 60 Hz shadows, full-res N8AO, bloom, clearcoat, live reflection probe) and Ultra runs at **~13.5 FPS** (8.29M 4K px, 4096 60 Hz shadows). Both are explicitly user-selectable high-fidelity presets and switch without freezing (`~585–603 ms` max transition frame), while default Balanced and Performance deliver smooth **55–60 FPS**.
+1. **High (`3360 × 1890`) & Ultra (`3840 × 2160`) GPU Fillrate**: On the integrated Intel Arc 140V, High runs at **~18 FPS** (6.35M px, 2048 60 Hz shadows, full-res N8AO, bloom, clearcoat, live reflection probe) and Ultra runs at **~13.5 FPS** (8.29M 4K px, 4096 60 Hz shadows). Both are explicitly user-selectable GPU-intensive presets. The recorded switches completed with maximum transition frames of `~585–603 ms`. Balanced and Performance recorded **55–60 FPS** in the steady desktop captures.
 2. **One-Time Manual Quality-Switch Transition Spike**: Switching Balanced → Performance unmounts `EffectComposer` and reallocates the shadow map (`1536 → 1024`), producing a single `~550–680 ms` frame during the manual dropdown change before settling at `59.9 FPS` median.
 3. **Cold Browser Startup Compile**: Cold-cache factory startup takes `~8.4–9.2 s` (`~3.7–4.0 s` warm cache) while WebGL shaders compile and GLB/STL meshes upload progressively (`first-interactive-factory` in `~1.7–3.7 s`).
 4. **Live Telemetry Validation Scope**: Because no physical shop-floor MongoDB backend is reachable from the local validation environment, live SSE ingestion was validated with a deterministic browser-side fixture (`80` events over `20 s`, `0` canvas commits) plus the 8 API normalization/router tests.

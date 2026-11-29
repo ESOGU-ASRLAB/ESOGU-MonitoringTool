@@ -12,6 +12,8 @@ test('five simulated lighting presets preserve the standard lighting factors', (
 test('compact quality tiers retain geometry and cap effects, shadow and sampling cost', () => {
   expect(QUALITY_PRESETS.performance).toMatchObject({ post: false, reflections: 0, anisotropy: 4 });
   expect(QUALITY_PRESETS.vr).toMatchObject({ post: false, reflections: 0, shafts: false, shadows: 1024 });
+  expect(QUALITY_PRESETS.balanced).toMatchObject({ clearcoat: false, shadows: 1536, shadowHz: 24 });
+  expect(Object.values(QUALITY_PRESETS).every(({ areaLights }) => areaLights === false)).toBe(true);
   expect(QUALITY_PRESETS.high.reflections).toBeGreaterThan(QUALITY_PRESETS.balanced.reflections);
   expect(QUALITY_PRESETS.ultra.shadows).toBe(4096);
   expect(PAINT.cabinet.metalness).toBeLessThanOrEqual(0.05);

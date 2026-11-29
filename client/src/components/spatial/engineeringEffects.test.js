@@ -10,6 +10,8 @@ function buildFixtureScene() {
   const robotMat = new THREE.MeshStandardMaterial({ color: '#68767c', roughness: 0.44, metalness: 0.05 });
   const robotMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), robotMat);
   robotMesh.name = 'live-ur10e';
+  robotMesh.castShadow = true;
+  robotMat.side = THREE.DoubleSide;
   monitoring.add(robotMesh);
 
   const pickCell = new THREE.Group();
@@ -73,6 +75,9 @@ test('applies and cleanly restores X-Ray, wireframe and section planes on standa
   expect(robotMesh.material.opacity).toBe(0.25);
   expect(robotMesh.material.wireframe).toBe(true);
   expect(robotMesh.material.clippingPlanes).toHaveLength(1);
+  expect(robotMesh.material.side).toBe(THREE.FrontSide);
+  expect(robotMesh.material.depthWrite).toBe(false);
+  expect(robotMesh.castShadow).toBe(false);
   expect(robotMat.transparent).toBe(false);
   expect(robotMat.wireframe).toBe(false);
 
@@ -89,6 +94,8 @@ test('applies and cleanly restores X-Ray, wireframe and section planes on standa
   restore();
 
   expect(robotMesh.material).toBe(robotMat);
+  expect(robotMesh.material.side).toBe(THREE.DoubleSide);
+  expect(robotMesh.castShadow).toBe(true);
   expect(cabinetInstanced.material).toBe(cabinetMat);
   expect(shutterMat.clippingPlanes).toHaveLength(1);
   // localClippingEnabled stays true because the scene still has GarageDoors clipping planes.

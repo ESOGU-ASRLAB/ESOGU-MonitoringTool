@@ -85,9 +85,13 @@ async function checkGraphics({ page, step, folder, mobile }) {
     const scene = window.__platform().state.scene;
     let cabinets = 0;
     scene.traverse((object) => { if (object.isInstancedMesh && object.name === 'cabinet-server-units') cabinets++; });
-    return { cabinets, warehouse: Boolean(scene.getObjectByName('warehouse-contact-shadows')?.isInstancedMesh) };
+    return {
+      cabinets,
+      warehouse: Boolean(scene.getObjectByName('warehouse-contact-shadows')?.isInstancedMesh),
+      fence: ['guard-posts', 'guard-rails', 'guard-infill'].every((name) => scene.getObjectByName(name)?.isInstancedMesh),
+    };
   });
-  assert(buckets.cabinets >= 2 && buckets.warehouse, JSON.stringify(buckets));
+  assert(buckets.cabinets >= 2 && buckets.warehouse && buckets.fence, JSON.stringify(buckets));
   console.log('Lighting, presentation, mix, camera restoration and instancing verified', JSON.stringify(buckets));
 }
 module.exports = { checkGraphics, openGraphics };

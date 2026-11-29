@@ -111,6 +111,7 @@ test('visibility, clipping, X-Ray and wireframe restore layer masks and shared m
 
 test('quality defaults to balanced and restores only a known stored preset', () => {
   expect(savedQuality({ getItem: () => 'high' })).toBe('high');
+  expect(savedQuality({ getItem: () => null })).toBe('balanced');
   expect(savedQuality({ getItem: () => '__proto__' })).toBe('balanced');
   expect(savedQuality({ getItem: () => { throw Error(); } })).toBe('balanced');
   expect(QUALITY_PRESETS.balanced.dpr).toEqual([0.75, 1]);
