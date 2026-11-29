@@ -16,6 +16,16 @@ function underAny(node, roots) {
   return roots.some((root) => within(node, root));
 }
 
+function hasSceneClipping(scene) {
+  let active = false;
+  scene.traverse((object) => {
+    if (active || !object.isMesh || !object.material) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    if (materials.some((material) => material?.clippingPlanes?.length)) active = true;
+  });
+  return active;
+}
+
 /** Keep animated .visible, transforms and shared materials under their original owners. */
 export function applyEngineering({ scene, renderer, settings, cells, assets, projection, supportingIds = [] }) {
   const isolated = settings.isolate && (assets.has(settings.isolate)
@@ -76,6 +86,6 @@ export function applyEngineering({ scene, renderer, settings, cells, assets, pro
       if (original.override === object.material) object.material = original.material;
     }
     modifiedMaterials.forEach((material) => material.dispose());
-    if (clipping) renderer.localClippingEnabled = originalClipping;
+    if (clipping) renderer.localClippingEnabled = originalClipping || hasSceneClipping(scene);
   };
 }

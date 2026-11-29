@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { ASSETS, ASSET_BY_ID, ASSET_CELLS } from '../assetRegistry';
 import { getPeer, usePeers } from '../presence';
 import { readRobotFeed } from '../telemetryStream';
-import { GUIDE_DETAILS, GUIDE_SHOTS, visibleInScene } from '../guide/guideShots';
+import { GUIDE_DETAILS, GUIDE_SHOTS, measureGuideSubject, visibleInScene } from '../guide/guideShots';
 import { applyEngineering, cellNodes, within } from './engineeringEffects';
 import { canSelectSceneAsset, distanceBetween, FACTORY_BOUNDS, mapHeading, orthographicPose, sectionPlane } from './spatialModel';
 
@@ -15,6 +15,39 @@ const hallBox = new THREE.Box3(
 );
 const projected = new THREE.Vector3();
 const supportingIds = ASSETS.filter(({ kind }) => !['robot', 'gantry'].includes(kind)).map(({ id }) => id);
+
+function assetWorldCenter(object, box, out) {
+  const bounds = measureGuideSubject(object, box);
+  return bounds ? bounds.getCenter(out) : object.getWorldPosition(out);
+}
+
+function syncSceneObjects(scene, cache, scratch, forceBounds = false) {
+  let modified = false;
+  for (const asset of ASSETS) {
+    const previous = cache.assets.get(asset.id);
+    if (within(previous, scene)) continue;
+    const node = asset.resolve(scene);
+    if (node !== previous) {
+      if (node) cache.assets.set(asset.id, node);
+      else cache.assets.delete(asset.id);
+      modified = true;
+    }
+  }
+  for (const cell of ASSET_CELLS) {
+    const nodes = cellNodes(scene, cell);
+    const previous = cache.cells.get(cell.id);
+    const unchanged = previous?.length === nodes.length && nodes.every((node, index) => node === previous[index]);
+    if (unchanged && !forceBounds) continue;
+    cache.cells.set(cell.id, nodes);
+    scratch.box.makeEmpty();
+    for (const node of nodes) scratch.box.expandByObject(node);
+    if (scratch.box.isEmpty()) cache.bounds.delete(cell.id);
+    else cache.bounds.set(cell.id, { id: cell.id, min: scratch.box.min.toArray(), max: scratch.box.max.toArray(),
+      position: scratch.box.getCenter(scratch.position).toArray() });
+    if (!unchanged) modified = true;
+  }
+  return modified;
+}
 
 function OrthographicView({ view, cellId, settled }) {
   const { get, set, scene, size } = useThree();
@@ -118,7 +151,7 @@ function Measurements({ points, unit }) {
       </mesh>
       {from && <>
         <Line points={[from, point]} color="#ffba64" lineWidth={2} depthTest={false} />
-        <Html position={from.map((value, axis) => (value + point[axis]) / 2)} center style={{ pointerEvents: 'none' }}>
+        <Html position={from.map((value, axis) => (value + point[axis]) / 2)} center zIndexRange={[7, 0]} style={{ pointerEvents: 'none' }}>
           <span className="spatial-distance-tag">{distanceBetween(from, point, unit).total.toFixed(size)} {unit}</span>
         </Html>
       </>}
@@ -171,15 +204,24 @@ export default function SpatialScene({
   const restore = useRef(null);
   const styleActive = Boolean(projection || settings.isolate || settings.hidden.length || !settings.scenery ||
     !settings.workers || !settings.supporting || settings.xray || settings.wireframe || settings.section.enabled);
-  const repaint = useRef(true);
+  const visibleLabels = layers.assets || layers.cells || layers.telemetry || layers.source || layers.simulation;
   const scratch = useMemo(() => ({ box: new THREE.Box3(), position: new THREE.Vector3(), direction: new THREE.Vector3(), ray: new THREE.Raycaster(),
     scale: new THREE.Vector3() }), []);
 
+  useEffect(() => () => { restore.current?.(); restore.current = null; }, []);
+  useEffect(() => { if (!visibleLabels) store.publish({ labels: [] }); }, [visibleLabels, store]);
+
   useLayoutEffect(() => {
-    repaint.current = true;
     clock.current.elapsed = 1;
-    return () => { restore.current?.(); restore.current = null; };
-  }, [styleActive, settings, projection, selectedId, settled]);
+    syncSceneObjects(scene, objects.current, scratch, true);
+    restore.current?.();
+    restore.current = styleActive
+      ? applyEngineering({ scene, renderer: gl, settings, ...objects.current, projection, supportingIds })
+      : null;
+    store.publish({ activeAssets: objects.current.assets.size });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [styleActive, settings.isolate, settings.hidden, settings.scenery, settings.workers, settings.supporting,
+    settings.xray, settings.wireframe, settings.opacity, settings.section, projection, settled, scene, gl, store, scratch]);
 
   useDiagnostics(diagnostics, store);
   useMeasurement(settings.measuring, onPoint, settings, objects);
@@ -189,43 +231,19 @@ export default function SpatialScene({
     if (axes.current) {
       axes.current.visible = Boolean(target);
       if (target) {
-        target.matrixWorld.decompose(axes.current.position, axes.current.quaternion, scratch.scale);
+        target.matrixWorld.decompose(scratch.position, axes.current.quaternion, scratch.scale);
+        assetWorldCenter(target, scratch.box, axes.current.position);
       }
     }
     clock.current.elapsed += delta;
-    if (!repaint.current && clock.current.elapsed < 0.3) return;
+    if (clock.current.elapsed < 0.3) return;
     clock.current.elapsed = 0;
     const cache = objects.current;
-    let modified = repaint.current;
-    for (const asset of ASSETS) {
-      const previous = cache.assets.get(asset.id);
-      if (within(previous, scene)) continue;
-      const node = asset.resolve(scene);
-      if (node !== previous) {
-        if (node) cache.assets.set(asset.id, node);
-        else cache.assets.delete(asset.id);
-        modified = true;
-      }
-    }
-    for (const cell of ASSET_CELLS) {
-      const nodes = cellNodes(scene, cell);
-      const previous = cache.cells.get(cell.id);
-      if (previous?.length === nodes.length && nodes.every((node, index) => node === previous[index])) continue;
-      cache.cells.set(cell.id, nodes);
-      scratch.box.makeEmpty();
-      for (const node of nodes) scratch.box.expandByObject(node);
-      if (scratch.box.isEmpty()) cache.bounds.delete(cell.id);
-      else cache.bounds.set(cell.id, { id: cell.id, min: scratch.box.min.toArray(), max: scratch.box.max.toArray(),
-        position: scratch.box.getCenter(scratch.position).toArray() });
-      modified = true;
-    }
-    if (modified) {
+    if (syncSceneObjects(scene, cache, scratch, false)) {
       restore.current?.();
       restore.current = styleActive ? applyEngineering({ scene, renderer: gl, settings, ...cache, projection, supportingIds }) : null;
       store.publish({ activeAssets: cache.assets.size });
     }
-    repaint.current = false;
-    const visibleLabels = layers.assets || layers.cells || layers.telemetry || layers.source || layers.simulation;
     if (!mapOpen && !visibleLabels) return;
 
     const cameraPosition = camera.getWorldPosition(scratch.position).toArray();
@@ -233,7 +251,7 @@ export default function SpatialScene({
     clock.current.heading = mapHeading(scratch.direction.x, scratch.direction.z, clock.current.heading);
     const cells = [...cache.bounds.values()];
     const assets = [...cache.assets].map(([id, object]) => ({
-      id, position: object.getWorldPosition(scratch.position).toArray(),
+      id, position: assetWorldCenter(object, scratch.box, scratch.position).toArray(),
       shown: visibleInScene(object, scene) && canSelectSceneAsset(ASSET_BY_ID[id], settings, ASSET_BY_ID[settings.isolate]),
       status: id === 'monitoring-agv' ? readRobotFeed('kawasaki').status : readRobotFeed(id).status,
     }));

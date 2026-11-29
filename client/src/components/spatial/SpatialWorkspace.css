@@ -74,6 +74,7 @@
 .twin-viewport.is-measuring canvas { cursor: crosshair; }
 @media (max-width: 640px) {
   .twin-viewport.has-spatial-panel .robot-info { display: none; }
+  .twin-viewport.is-measuring .spatial-engineering { max-height: 44vh; }
   .spatial-panel button, .spatial-panel select { min-height: 35px; }
   .spatial-panel { padding: 9px; }
   .spatial-map svg { height: min(230px, 30vh); }

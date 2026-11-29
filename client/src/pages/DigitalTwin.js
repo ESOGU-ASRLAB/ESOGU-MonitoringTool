@@ -468,6 +468,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
   const pickTarget = (id) => {
     if (cameraViews.touring) releaseCamera();
     setInfoTarget(id);
+    if (ASSET_BY_ID[id]) setCellSelection(ASSET_BY_ID[id].cellId);
     if (window.matchMedia('(max-width: 640px)').matches) setPanelOpen(false);
   };
   const focusAsset = (id) => {
@@ -475,6 +476,7 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
     if (!asset) return;
     prepareCameraScene();
     setInfoTarget(id);
+    setCellSelection(asset.cellId);
     cameraViews.select(asset.shot);
   };
   const selectCell = (id) => {
@@ -856,7 +858,8 @@ export default function DigitalTwin({ liveStatus, onBackgroundAudioDucked }) {
             {panelOpen && (
               <ControlPanel
                 onManualChange={changeManualMode}
-                assetExplorer={{ selected: infoTarget, onSelect: pickTarget, onFocus: focusAsset, onClear: closeInfo,
+                assetExplorer={{ selected: infoTarget, onSelect: pickTarget, onFocus: focusAsset,
+                  onClear: () => { closeInfo(); setCellSelection(null); },
                   onEngineering: (id) => { pickTarget(id); openSpatial("engineering"); } }}
                 selectedRobot={selectedRobot}
                 setSelectedRobot={setSelectedRobot}
