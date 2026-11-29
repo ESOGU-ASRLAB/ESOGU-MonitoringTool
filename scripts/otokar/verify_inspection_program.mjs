@@ -22,8 +22,7 @@ import { OTOKAR_ROBOT_HOME } from '../../client/src/components/otokarAxes.js';
 import { assemblyScene } from './assembly_scene.mjs';
 import { armClearance } from './bus_clearance.mjs';
 
-// Below this the run fails. The clearance metric is a lower bound (see
-// bus_clearance.mjs), so a pass here is a real margin.
+// Threshold for the vertex-sampled rendered-model audit.
 const FAIL_MM = 150;
 const SAMPLES_PER_LEG = 24;
 

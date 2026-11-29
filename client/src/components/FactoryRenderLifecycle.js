@@ -1,0 +1,36 @@
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { ADAPTIVE_DPR, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
+
+export function AdaptiveResolution({ onTier }) {
+  const controller = useRef(null);
+  if (!controller.current) controller.current = createAdaptiveState();
+  useFrame((_, delta) => {
+    if (document.hidden) return;
+    if (sampleAdaptive(controller.current, delta * 1000)) onTier(ADAPTIVE_DPR[controller.current.tier]);
+  }, -95);
+  useEffect(() => () => onTier(1), [onTier]);
+  return null;
+}
+
+export function FactoryExposure({ value }) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const previous = gl.toneMappingExposure;
+    gl.toneMappingExposure = value;
+    return () => { gl.toneMappingExposure = previous; };
+  }, [gl, value]);
+  return null;
+}
+
+export function CaptureFrame({ request }) {
+  useFrame(({ gl }) => {
+    const pending = request.current;
+    if (!pending) return;
+    request.current = null;
+    // The subscriber runs before the scene render. The microtask runs after
+    // frame subscribers and the renderer, before the browser composites.
+    queueMicrotask(() => pending(gl.domElement));
+  });
+  return null;
+}

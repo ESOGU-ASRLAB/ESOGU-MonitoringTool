@@ -15,7 +15,7 @@ const POSITIONS = [
 // warehouse mesh. One area source per wall approximates their diffused skylight.
 const CLERESTORY = { x: 15.98, y: 5.85, width: 45.8, height: 1.05 };
 
-export default function FactoryFixtureBanks() {
+export default function FactoryFixtureBanks({ lighting, shafts }) {
   useLayoutEffect(() => {
     if (!UniformsLib.LTC_FLOAT_1) RectAreaLightUniformsLib.init();
   }, []);
@@ -31,7 +31,7 @@ export default function FactoryFixtureBanks() {
           width={6.4}
           height={18}
           color={ROOM.lamp}
-          intensity={LIGHTING.fixtureBanks}
+          intensity={LIGHTING.fixtureBanks * lighting.fixtures}
         />
       ))}
       {[-1, 1].map((side) => (
@@ -42,11 +42,11 @@ export default function FactoryFixtureBanks() {
           rotation={[0, side * Math.PI / 2, 0]}
           width={CLERESTORY.width}
           height={CLERESTORY.height}
-          color={ROOM.daylight}
-          intensity={LIGHTING.clerestory}
+          color={lighting.daylightColor ?? ROOM.daylight}
+          intensity={LIGHTING.clerestory * lighting.daylight}
         />
       ))}
-      <HallDaylight />
+      <HallDaylight lighting={lighting} shafts={shafts} />
     </>
   );
 }

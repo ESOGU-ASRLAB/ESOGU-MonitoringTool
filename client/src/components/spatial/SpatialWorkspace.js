@@ -166,13 +166,15 @@ function EngineeringPanel({ settings, update, layers, updateLayers, selectedId, 
   </section>;
 }
 
-function Diagnostics({ data, activeAssets, quality, setQuality, close, l }) {
+function Diagnostics({ data, activeAssets, quality, setQuality, adaptive, setAdaptive, adaptiveFactor, close, l }) {
   const ms = (value) => value == null ? '—' : `${value.toFixed(1)} ms`;
   return <section className="spatial-panel spatial-diagnostics" aria-label={l('Performance diagnostics', 'Performans tanılaması')}>
     <header><h2>{l('Performance diagnostics', 'Performans tanılaması')}</h2><button aria-label={l('Close diagnostics', 'Tanılamayı kapat')} onClick={close}>×</button></header>
     <label>{l('Quality preset', 'Kalite profili')}<select value={quality} onChange={(event) => setQuality(event.target.value)}>
       {Object.entries(QUALITY_PRESETS).map(([id, { label }]) => <option key={id} value={id}>{l(...label)}</option>)}
     </select></label>
+    {setAdaptive && <label><input type="checkbox" checked={adaptive} onChange={(event) => setAdaptive(event.target.checked)} />
+      {l('Adaptive resolution', 'Uyarlanabilir çözünürlük')}{adaptive && ` · ${Math.round(adaptiveFactor * 100)}%`}</label>}
     <dl>
       <dt>FPS</dt><dd>{data?.fps.toFixed(1) ?? '—'}</dd>
       <dt>{l('Mean frame', 'Ortalama kare')}</dt><dd>{ms(data?.mean)}</dd>

@@ -4,6 +4,7 @@ import { SoftShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { ROOM, LIGHTING, RENDER_FINISH } from './scenePalette';
 import { HallEnvironment } from './Realism';
+import { LIGHTING_PRESETS } from './factoryGraphics';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment';
 
 const TILE_METERS = 10; // matches the bold section line spacing
@@ -121,6 +122,8 @@ export default function Scene({
   // Desktop adds the local work-bay fixtures to the shared lighting rig.
   realism = false,
   shadowResolution = null,
+  lighting = LIGHTING_PRESETS.standard,
+  shafts = true,
 }) {
   const gridTexture = useGridTexture();
   const floorSize = floorSizeProp || 80;
@@ -135,8 +138,8 @@ export default function Scene({
     return () => {
       // Three allocates on first use. Release the old target on profile
       // changes so 1024 px XR shadows never keep a 2048 px backing texture.
-      light.shadow.map?.dispose();
-      light.shadow.map = null;
+      light?.shadow.map?.dispose();
+      if (light) light.shadow.map = null;
     };
   }, [shadowSize, castShadows]);
 
@@ -157,18 +160,18 @@ export default function Scene({
       {interior && softShadows && <SoftShadows size={4} samples={4} focus={0.25} />}
       {interior && (
         <Suspense fallback={<InteriorEnvironment intensity={LIGHTING.environment} />}>
-          <HallEnvironment />
+          <HallEnvironment intensity={LIGHTING.environment * lighting.hdr} />
         </Suspense>
       )}
 
-      <ambientLight color={ROOM.ambient} intensity={interior ? LIGHTING.ambient : 0.55} />
+      <ambientLight color={ROOM.ambient} intensity={interior ? LIGHTING.ambient * lighting.fill : 0.55} />
       {/* The shared overhead key casts the main shadow pass. */}
       <directionalLight
         ref={shadowKey}
         name="factory-shadow-key"
         color={ROOM.lamp}
         position={interior ? [0, 19, -5] : [8, 14, 6]}
-        intensity={fixtureBanks ? LIGHTING.desktopKey : (interior ? LIGHTING.key : 1.2)}
+        intensity={interior ? (fixtureBanks ? LIGHTING.desktopKey : LIGHTING.key) * lighting.key : 1.2}
         castShadow={castShadows}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
@@ -183,14 +186,14 @@ export default function Scene({
       />
       {/* Sky bounce above, floor bounce below. The lower colour is the floor's
           own tone, so light coming back up off the concrete carries it. */}
-      <hemisphereLight args={[ROOM.skyBounce, ROOM.groundBounce, interior ? LIGHTING.hemisphere : 0.4]} />
+      <hemisphereLight color={ROOM.skyBounce} groundColor={ROOM.groundBounce} intensity={interior ? LIGHTING.hemisphere * lighting.fill : 0.4} />
       {interior && (
-        <directionalLight color={ROOM.daylight} position={[16, 13, -6]}
-          intensity={fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight} />
+        <directionalLight color={lighting.daylightColor ?? ROOM.daylight} position={[16, 13, -6]}
+          intensity={(fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight) * lighting.daylight} />
       )}
       {fixtureBanks && (
         <Suspense fallback={null}>
-          <FactoryFixtureBanks />
+          <FactoryFixtureBanks lighting={lighting} shafts={shafts} />
         </Suspense>
       )}
 

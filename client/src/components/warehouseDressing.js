@@ -206,6 +206,7 @@ export function dressWarehouse(scene, base, lightmap) {
   });
   return {
     footprints,
+    setLightmap(map) { rackMaterial.lightMap = map; },
     apply(realistic) {
       dressed.forEach((item) => {
         item.mesh.material = realistic ? item.realistic : item.classic;

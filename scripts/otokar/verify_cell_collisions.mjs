@@ -20,7 +20,9 @@ import { MeshBVH } from '../../client/node_modules/three-mesh-bvh/src/index.js';
 import { OTOKAR_INSPECTION_PROGRAMS } from '../../client/src/components/otokarMotion.js';
 
 const FAIL_MM = 20;
-const MAX_MM = 3000;
+// A bounded search still checks every pair against the same failure threshold.
+// The full run reports additional distances above the failure threshold.
+const MAX_MM = process.argv.includes('--threshold-only') ? FAIL_MM : 3000;
 
 const poses = { robot1: [0, 0, 0, 0, 0], robot2: [0, 0, 0, 0, 0] };
 const { robots, update } = assemblyScene(poses);
@@ -30,11 +32,21 @@ function setPose(robotId, axes) {
 }
 
 const tmp = new THREE.Matrix4();
+const box = new THREE.Box3();
 function gap(a, b) {
   if (!a || !b) return Infinity;
+  tmp.copy(a.matrixWorld).invert().multiply(b.matrixWorld);
+  if (!a.geometry.boundingBox) a.geometry.computeBoundingBox();
+  if (!b.geometry.boundingBox) b.geometry.computeBoundingBox();
+  box.copy(b.geometry.boundingBox).applyMatrix4(tmp);
+  const { min, max } = a.geometry.boundingBox;
+  const x = Math.max(0, min.x - box.max.x, box.min.x - max.x);
+  const y = Math.max(0, min.y - box.max.y, box.min.y - max.y);
+  const z = Math.max(0, min.z - box.max.z, box.min.z - max.z);
+  if (Math.hypot(x, y, z) >= MAX_MM / 1000) return Infinity;
   if (!a.geometry.boundsTree) a.geometry.boundsTree = new MeshBVH(a.geometry);
   if (!b.geometry.boundsTree) b.geometry.boundsTree = new MeshBVH(b.geometry);
-  tmp.copy(a.matrixWorld).invert().multiply(b.matrixWorld);
+  if (x === 0 && y === 0 && z === 0 && a.geometry.boundsTree.intersectsGeometry(b.geometry, tmp)) return 0;
   const hit = a.geometry.boundsTree.closestPointToGeometry(b.geometry, tmp, {}, {}, 0, MAX_MM / 1000);
   return hit ? hit.distance * 1000 : Infinity;
 }
@@ -63,7 +75,7 @@ function check(label, fn) {
   const worst = fn();
   rows.push({ label, worst });
   const bad = worst < FAIL_MM;
-  console.log(`  ${label.padEnd(52)} ${worst === Infinity ? '  >3000' : worst.toFixed(0).padStart(7)} mm${bad ? '   <<< TOUCHING' : ''}`);
+  console.log(`  ${label.padEnd(52)} ${worst === Infinity ? `  >=${MAX_MM}` : worst.toFixed(0).padStart(7)} mm${bad ? '   <<< TOUCHING' : ''}`);
   return bad;
 }
 

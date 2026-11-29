@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DEFAULT_AUDIO_MIX } from './factoryGraphics';
 
 /*
  * SOUND FOR THE HEADSET.
@@ -36,12 +37,14 @@ export function unlockAudio() {
 // this, so muting is one gain. The placed sounds follow via onMuteChange.
 let master = null;
 let muted = false;
+let sceneMix = DEFAULT_AUDIO_MIX;
+const masterGain = () => muted || sceneMix.muted ? 0 : sceneMix.master;
 const muteListeners = new Set();
 function out() {
   const ctx = audioContext();
   if (!master) {
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 1;
+    master.gain.value = masterGain();
     master.connect(ctx.destination);
   }
   return master;
@@ -53,7 +56,7 @@ export function isMuted() {
 
 export function setMuted(value) {
   muted = value;
-  if (master) master.gain.setTargetAtTime(muted ? 0 : 1, audioContext().currentTime, 0.05);
+  if (master) master.gain.setTargetAtTime(masterGain(), audioContext().currentTime, 0.05);
   muteListeners.forEach((listener) => listener(muted));
 }
 
@@ -77,7 +80,13 @@ let hallDucked = false;
 const muffleListeners = new Set();
 const MUFFLE_HZ = 650;
 const MUFFLE_GAIN = 0.55;
-const hallGain = () => (muffled ? MUFFLE_GAIN : 1) * (hallDucked ? 0.3 : 1);
+const hallGain = () => sceneMix.ambient * (muffled ? MUFFLE_GAIN : 1) * (hallDucked ? 0.3 : 1);
+
+export function setSceneAudioMix(next = DEFAULT_AUDIO_MIX) {
+  sceneMix = next;
+  if (master) master.gain.setTargetAtTime(masterGain(), audioContext().currentTime, 0.12);
+  if (hallBus) hallBus.gain.setTargetAtTime(hallGain(), audioContext().currentTime, 0.12);
+}
 
 function hall() {
   if (!hallBus) {
@@ -308,7 +317,7 @@ export function sample(name) {
  * the hall; the unplaced bus by default). A loop starts at a random point and
  * fades in over `fadeIn` s. Returns { stop, gain } or null if not loaded.
  */
-export function playSample(name, { dest = hall(), gain = 1, rate = 1, loop = false, fadeIn = 0 } = {}) {
+export function playSample(name, { dest = hall(), gain = 1, rate = 1, loop = false, fadeIn = 0, onEnd } = {}) {
   const buffer = sample(name);
   if (!buffer) return null;
   const ctx = audioContext();
@@ -327,7 +336,11 @@ export function playSample(name, { dest = hall(), gain = 1, rate = 1, loop = fal
   } else {
     source.start();
   }
-  source.onended = () => level.disconnect();
+  source.onended = () => {
+    source.disconnect();
+    level.disconnect();
+    onEnd?.();
+  };
   return {
     gain: level.gain,
     stop() {

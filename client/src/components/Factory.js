@@ -4,8 +4,8 @@ import { ARCHITECTURE, LIGHTING, ROOM, RENDER_FINISH } from './scenePalette';
 import { dressWarehouse } from './warehouseDressing';
 import { useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyBakedOcclusion, warehouseLightmapUV, HALL_LIGHTMAP_URL } from './hallLightmap';
-import ContactShadow from './ContactShadow';
+import { applyBakedOcclusion, warehouseLightmapUV, hallLightmapUrl } from './hallLightmap';
+import { ContactShadowBatch } from './ContactShadow';
 
 /*
  * Full warehouse shell (building, shelving, pallets, lights) authored
@@ -181,10 +181,10 @@ function DeveloperCartonLabel() {
   );
 }
 
-function WarehouseModel() {
+function WarehouseModel({ compactTextures }) {
   const { scene } = useGLTF(FACTORY_URL);
   const emissiveMap = useLoader(THREE.TextureLoader, EMISSIVE_URL);
-  const lightmap = useLoader(THREE.TextureLoader, HALL_LIGHTMAP_URL);
+  const lightmap = useLoader(THREE.TextureLoader, hallLightmapUrl(compactTextures));
 
   const materials = useMemo(() => collectMaterials(scene), [scene]);
   const converted = isConvertedExport(materials);
@@ -280,6 +280,7 @@ function WarehouseModel() {
         setFootprints(dressing.current.footprints);
       }
     }
+    dressing.current?.setLightmap(lightmap);
     dressing.current?.apply(true);
   }, [scene, materials, converted, lightmap]);
   useEffect(() => () => {
@@ -291,19 +292,19 @@ function WarehouseModel() {
     <>
       <group name="factory-shell"><primitive object={scene} scale={converted ? CONVERTED_SCALE : 1} /></group>
       {converted && <DeveloperCartonLabel />}
-      {footprints.map(({ position, size }, i) => <ContactShadow key={i} position={position} size={size} opacity={0.55} />)}
+      <ContactShadowBatch footprints={footprints} opacity={0.55} />
     </>
   );
 }
 
 useGLTF.preload(FACTORY_URL);
 
-export default function Factory({ show = true }) {
+export default function Factory({ show = true, compactTextures = false }) {
   if (!show) return null;
 
   return (
     <Suspense fallback={null}>
-      <WarehouseModel />
+      <WarehouseModel compactTextures={compactTextures} />
     </Suspense>
   );
 }

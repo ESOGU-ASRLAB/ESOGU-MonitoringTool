@@ -51,16 +51,16 @@ export default function VRStatsHud() {
     s.worst = Math.max(s.worst, delta);
     if (s.elapsed >= UPDATE_S) {
       const fps = s.frames / s.elapsed;
-      const target = session.frameRate || 72;
+      const target = session.frameRate;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = fps >= target * 0.95 ? '#4ade80' : fps >= target * 0.8 ? '#facc15' : '#f87171';
+      ctx.fillStyle = !target || fps >= target * 0.95 ? '#4ade80' : fps >= target * 0.8 ? '#facc15' : '#f87171';
       ctx.font = 'bold 40px system-ui, sans-serif';
       ctx.fillText(`${fps.toFixed(0)} fps`, 14, 46);
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '18px system-ui, sans-serif';
-      ctx.fillText(`/ ${target} Hz`, 170, 46);
+      ctx.fillText(target ? `/ ${target} Hz` : 'App rate', 170, 46);
       ctx.fillText(`worst ${(s.worst * 1000).toFixed(0)} ms · ${gl.info.render.calls} draws`, 14, 80);
       texture.needsUpdate = true;
       s.frames = 0;
@@ -80,7 +80,7 @@ export default function VRStatsHud() {
   if (!session) return null;
 
   return (
-    <group ref={groupRef}>
+    <group name="xr-performance-hud" ref={groupRef}>
       <mesh renderOrder={1000}>
         <planeGeometry args={[0.24, 0.09]} />
         <meshBasicMaterial map={texture} transparent depthTest={false} depthWrite={false} toneMapped={false} fog={false} />

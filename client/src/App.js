@@ -3,6 +3,7 @@ import './App.css';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AmbientSound from './components/AmbientSound';
+import { DEFAULT_AUDIO_MIX } from './components/factoryGraphics';
 import { useTelemetryStream } from './components/telemetryStream';
 import Documentation from './pages/Documentation';
 import VRIntegration from './pages/VRIntegration';
@@ -93,6 +94,8 @@ export default function App() {
   const [workspaceDataMode, setWorkspaceDataMode] = useState(null);
   const [ambientSoundEnabled, setAmbientSoundEnabled] = useState(readAmbientSoundEnabled);
   const [ambientSoundDucked, setAmbientSoundDucked] = useState(false);
+  const [immersiveAudio, setImmersiveAudio] = useState(false);
+  const [audioMix, setAudioMix] = useState(DEFAULT_AUDIO_MIX);
 
   useEffect(() => {
     try { localStorage.setItem(AMBIENT_SOUND_STORAGE_KEY, String(ambientSoundEnabled)); } catch { /* Storage is optional. */ }
@@ -107,11 +110,12 @@ export default function App() {
         ambientSoundEnabled={ambientSoundEnabled}
         onToggleAmbientSound={() => setAmbientSoundEnabled((enabled) => !enabled)}
       />
-      <AmbientSound play={ambientSoundEnabled} ducked={ambientSoundDucked} />
+      <AmbientSound play={ambientSoundEnabled && !immersiveAudio} ducked={ambientSoundDucked} mix={audioMix} />
       <main className="app-main">
         {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : (
           <Suspense fallback={<SceneLoading />}>
-            <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode} onBackgroundAudioDucked={setAmbientSoundDucked} />
+            <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode} onBackgroundAudioDucked={setAmbientSoundDucked}
+              onImmersiveAudio={setImmersiveAudio} audioMix={audioMix} setAudioMix={setAudioMix} />
           </Suspense>
         )}
       </main>

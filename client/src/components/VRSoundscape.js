@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { readTelemetry } from './robotTelemetry';
 import {
   audioContext, isMuffled, isMuted, loadSample, muffleFilter, onMuffleChange, onMuteChange, playClick, playSample,
-  sample, setHallDucked, setMuted, unlockAudio,
+  sample, setHallDucked, setMuted, setSceneAudioMix, unlockAudio,
 } from './vrAudio';
 import { IS_TEST_HOST } from './xrSession';
+import { DEFAULT_AUDIO_MIX } from './factoryGraphics';
 
 /*
  * THE HALL'S SOUND, IN THE HEADSET ONLY -- REAL RECORDINGS.
@@ -86,7 +87,13 @@ function emitterAt(listener, scene, position, refDistance, rolloff) {
   return { input, emitter };
 }
 
-export default function VRSoundscape({ targets, ducked }) {
+function trackSample(active, name, options) {
+  const voice = playSample(name, { ...options, onEnd: () => active.delete(voice) });
+  if (voice) active.add(voice);
+  return voice;
+}
+
+export default function VRSoundscape({ targets, ducked, mix = DEFAULT_AUDIO_MIX }) {
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
   const gl = useThree((state) => state.gl);
@@ -94,13 +101,15 @@ export default function VRSoundscape({ targets, ducked }) {
   const voices = useRef([]);
   const xDown = useRef(false);
   const listenerRef = useRef(null);
+  const channelInputs = useRef(null);
+  const activePlayback = useRef(new Set());
+  const muteTimer = useRef(null);
+  const mixRef = useRef(mix);
   const quiet = useRef(ducked);
   quiet.current = ducked;
+  mixRef.current = mix;
 
   useEffect(() => {
-    const listener = listenerRef.current;
-    const gain = listener?.gain.gain;
-    if (gain) gain.setTargetAtTime(isMuted() ? 0 : ducked ? 0.3 : 1, audioContext().currentTime, 0.12);
     setHallDucked(ducked);
     return () => setHallDucked(false);
   }, [ducked]);
@@ -114,7 +123,8 @@ export default function VRSoundscape({ targets, ducked }) {
     const listener = new THREE.AudioListener();
     listenerRef.current = listener;
     camera.add(listener);
-    const setVolume = (muted) => listener.setMasterVolume(muted ? 0 : quiet.current ? 0.3 : 1);
+    const setVolume = (muted) => listener.gain.gain.setTargetAtTime(
+      muted || mixRef.current.muted ? 0 : mixRef.current.master * (quiet.current ? 0.3 : 1), audioContext().currentTime, 0.12);
     setVolume(isMuted());
     const offMute = onMuteChange(setVolume);
     // Ear defenders on (safety-gear training): the placed sounds muffled too.
@@ -123,7 +133,7 @@ export default function VRSoundscape({ targets, ducked }) {
     const offMuffle = onMuffleChange(muffle);
 
     let alive = true;
-    const playing = [];
+    const playing = activePlayback.current;
     const spots = Object.fromEntries(Object.entries(SPOTS).map(([kind, list]) => [kind, list.map((p) => emitterAt(listener, scene, p, 4, 1))]));
     const people = WORKER_SPOTS.map((p) => emitterAt(listener, scene, p, 5, 1));
     let timer = null;
@@ -132,15 +142,13 @@ export default function VRSoundscape({ targets, ducked }) {
     // Nothing plays until the recordings are here; each starts as it arrives.
     loadSample(FLOOR).then(() => {
       if (!alive) return;
-      const floor = playSample(FLOOR, { gain: 0.45, loop: true, fadeIn: 3 });
-      if (floor) playing.push(floor);
+      trackSample(playing, FLOOR, { gain: 0.45, loop: true, fadeIn: 3 });
     });
     loadSample(PEOPLE).then(() => {
       if (!alive) return;
       // Each spot starts the loop at its own random point: two groups, not one twice.
       people.forEach(({ input }) => {
-        const voicesHere = playSample(PEOPLE, { dest: input, gain: 0.9, loop: true, fadeIn: 4 });
-        if (voicesHere) playing.push(voicesHere);
+        trackSample(playing, PEOPLE, { dest: input, gain: 0.9, loop: true, fadeIn: 4 });
       });
     });
     [...WORK.map((w) => w.name), ...SERVOS].forEach(loadSample);
@@ -151,7 +159,7 @@ export default function VRSoundscape({ targets, ducked }) {
       const work = pick(choices);
       const { input } = pick(spots[work.at]);
       // A little variation in pitch and level, so repeats do not sound like repeats.
-      if (playSample(work.name, { dest: input, gain: work.gain * between([0.75, 1]), rate: between([0.94, 1.06]) })) last = work.name;
+      if (trackSample(playing, work.name, { dest: input, gain: work.gain * between([0.75, 1]), rate: between([0.94, 1.06]) })) last = work.name;
       timer = setTimeout(next, between(WORK_GAP_S) * 1000);
     };
     timer = setTimeout(next, 4000);
@@ -159,19 +167,25 @@ export default function VRSoundscape({ targets, ducked }) {
     voices.current = targets.map(({ id }) => ({
       id, ...emitterAt(listener, scene, null, 1.5, 2), attachedTo: null, last: null, speed: 0, nextAt: 0,
     }));
+    channelInputs.current = { ambient: people, equipment: [...Object.values(spots).flat(), ...voices.current] };
+    for (const [channel, inputs] of Object.entries(channelInputs.current)) inputs.forEach(({ input }) => { input.gain.value = mixRef.current[channel]; });
 
     return () => {
       alive = false;
       session?.removeEventListener('selectstart', unlockAudio);
       clearTimeout(timer);
+      clearTimeout(muteTimer.current);
       offMute();
       offMuffle();
       playing.forEach((p) => p.stop());
-      [...Object.values(spots).flat(), ...people, ...voices.current].forEach(({ emitter }) => {
+      playing.clear();
+      [...Object.values(spots).flat(), ...people, ...voices.current].forEach(({ emitter, input }) => {
         emitter.removeFromParent();
         emitter.disconnect();
         emitter.gain.disconnect();
+        input.disconnect();
       });
+      channelInputs.current = null;
       voices.current = [];
       camera.remove(listener);
       listener.removeFilter();
@@ -180,6 +194,16 @@ export default function VRSoundscape({ targets, ducked }) {
     };
   }, [camera, scene, gl, targets]);
 
+  useEffect(() => {
+    setSceneAudioMix(mix);
+    const time = audioContext().currentTime;
+    listenerRef.current?.gain.gain.setTargetAtTime(isMuted() || mix.muted ? 0 : mix.master * (ducked ? 0.3 : 1), time, 0.12);
+    for (const [channel, inputs] of Object.entries(channelInputs.current || {})) {
+      inputs.forEach(({ input }) => input.gain.setTargetAtTime(mix[channel], time, 0.12));
+    }
+    return () => setSceneAudioMix();
+  }, [mix, ducked]);
+
   useFrame(({ clock }, delta) => {
     // X toggles the sound.
     const down = left?.gamepad?.['x-button']?.state === 'pressed';
@@ -187,7 +211,8 @@ export default function VRSoundscape({ targets, ducked }) {
       const muting = !isMuted();
       if (!muting) setMuted(false);
       playClick();
-      if (muting) setTimeout(() => setMuted(true), 80);
+      clearTimeout(muteTimer.current);
+      if (muting) muteTimer.current = setTimeout(() => setMuted(true), 80);
     }
     xDown.current = down;
 
@@ -213,10 +238,11 @@ export default function VRSoundscape({ targets, ducked }) {
         }
         v.speed += (Math.min(1, effort) - v.speed) * Math.min(1, delta * 6);
       }
-      v.last = values.slice();
+      if (!v.last || v.last.length !== values.length) v.last = [...values];
+      else for (let i = 0; i < values.length; i++) v.last[i] = values[i];
       // A servo recording now and then while it moves, stronger the faster.
       if (v.speed > MOVING && now >= v.nextAt) {
-        playSample(pick(SERVOS), { dest: v.input, gain: 0.3 + 0.5 * v.speed, rate: 0.9 + 0.2 * v.speed });
+        trackSample(activePlayback.current, pick(SERVOS), { dest: v.input, gain: 0.3 + 0.5 * v.speed, rate: 0.9 + 0.2 * v.speed });
         v.nextAt = now + between(SERVO_GAP_S);
       }
     }

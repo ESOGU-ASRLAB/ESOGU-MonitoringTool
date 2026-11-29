@@ -30,6 +30,7 @@ const CELL_MM = 200;
 const MAX_RINGS = 6;
 
 let buckets = null;
+const nearby = new Map();
 function body() {
   if (buckets) return buckets;
   const bus = readOtokarGeometry('bus', 'body', 'hi');
@@ -41,8 +42,11 @@ function body() {
     const z = bp.getZ(i) * M + BUS_OFFSET_MM[2];
     const k = `${Math.floor(x / CELL_MM)},${Math.floor(y / CELL_MM)},${Math.floor(z / CELL_MM)}`;
     let b = buckets.get(k);
-    if (!b) { b = []; buckets.set(k, b); }
-    b.push(x, y, z);
+    if (!b) {
+      b = { cell: [Math.floor(x / CELL_MM), Math.floor(y / CELL_MM), Math.floor(z / CELL_MM)], points: [] };
+      buckets.set(k, b);
+    }
+    b.points.push(x, y, z);
   }
   return buckets;
 }
@@ -53,29 +57,41 @@ function body() {
  * already found. Returns Infinity when nothing is within the search ceiling,
  * which is an honest "further than we looked" rather than a measured number.
  */
-export function distanceToBody(x, y, z) {
+function distanceSquaredToBody(x, y, z, best = Infinity) {
   const grid = body();
   const cx = Math.floor(x / CELL_MM);
   const cy = Math.floor(y / CELL_MM);
   const cz = Math.floor(z / CELL_MM);
-  let best = Infinity;
-  for (let r = 0; r <= MAX_RINGS; r += 1) {
-    for (let ix = cx - r; ix <= cx + r; ix += 1) {
-      for (let iy = cy - r; iy <= cy + r; iy += 1) {
-        for (let iz = cz - r; iz <= cz + r; iz += 1) {
-          if (r > 0 && Math.max(Math.abs(ix - cx), Math.abs(iy - cy), Math.abs(iz - cz)) !== r) continue;
-          const b = grid.get(`${ix},${iy},${iz}`);
-          if (!b) continue;
-          for (let i = 0; i < b.length; i += 3) {
-            const d = Math.hypot(b[i] - x, b[i + 1] - y, b[i + 2] - z);
-            if (d < best) best = d;
-          }
-        }
-      }
+  const key = `${cx},${cy},${cz}`;
+  let candidates = nearby.get(key);
+  if (!candidates) {
+    candidates = [];
+    for (const bucket of grid.values()) {
+      const [ix, iy, iz] = bucket.cell;
+      const ring = Math.max(Math.abs(ix - cx), Math.abs(iy - cy), Math.abs(iz - cz));
+      if (ring <= MAX_RINGS) candidates.push({ ring, minX: ix * CELL_MM, minY: iy * CELL_MM, minZ: iz * CELL_MM, points: bucket.points });
     }
-    if (best <= r * CELL_MM) break;
+    candidates.sort((a, b) => a.ring - b.ring);
+    nearby.set(key, candidates);
+  }
+  for (const { ring, minX, minY, minZ, points } of candidates) {
+    const ringBound = Math.max(0, ring - 1) * CELL_MM;
+    if (best <= ringBound * ringBound) break;
+    const dx = Math.max(0, minX - x, x - minX - CELL_MM);
+    const dy = Math.max(0, minY - y, y - minY - CELL_MM);
+    const dz = Math.max(0, minZ - z, z - minZ - CELL_MM);
+    if (dx * dx + dy * dy + dz * dz >= best) continue;
+    for (let i = 0; i < points.length; i += 3) {
+      const px = points[i] - x, py = points[i + 1] - y, pz = points[i + 2] - z;
+      const d = px * px + py * py + pz * pz;
+      if (d < best) best = d;
+    }
   }
   return best;
+}
+
+export function distanceToBody(x, y, z) {
+  return Math.sqrt(distanceSquaredToBody(x, y, z));
 }
 
 /*
@@ -111,9 +127,8 @@ const strides = new WeakMap();
  * station and every height, which is how the roof robot ended up parked outside
  * the vehicle instead of reaching into it.
  *
- * Vertex sampling is still a lower bound -- it measures points, not the surface
- * between them -- but the gap it misses is at most the spacing between samples
- * on a face, not the size of a bounding box.
+ * Vertex sampling measures the chosen points, so it can miss a smaller gap
+ * between samples. Treat the result as a diagnostic for the rendered model.
  */
 export function armClearance(scene, robotId, axes) {
   const { robots, poses, update } = scene;
@@ -134,11 +149,11 @@ export function armClearance(scene, robotId, axes) {
     }
     for (let i = 0; i < position.count; i += stride) {
       point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
-      const d = distanceToBody(point.x * M, point.y * M, point.z * M);
+      const d = distanceSquaredToBody(point.x * M, point.y * M, point.z * M, worst);
       if (d < worst) worst = d;
     }
   }
-  return worst;
+  return Math.sqrt(worst);
 }
 
 /* World bbox of one part at the current pose, in mm, for reporting. */

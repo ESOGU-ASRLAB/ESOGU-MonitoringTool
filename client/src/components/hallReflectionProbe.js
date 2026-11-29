@@ -3,12 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { doorOpenness } from './busRoute';
 import { RENDER_FINISH } from './scenePalette';
+import { markStartup } from './startupTiming';
 
 const ORIGIN = [0, 1.25, 0];
 const CAPTURE_LAYER = 7;
 
-function captureHall(gl, scene, hall, yard) {
-  const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+function captureHall(gl, scene, hall, yard, size) {
+  const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType });
   const capture = new THREE.CubeCamera(0.15, 125, cube);
   const pmrem = new THREE.PMREMGenerator(gl);
   const masks = new Map();
@@ -38,13 +39,13 @@ function captureHall(gl, scene, hall, yard) {
   }
 }
 
-export function useHallReflectionProbe(material, enabled) {
+export function useHallReflectionProbe(material, enabled, size) {
   const probe = useRef(null);
   const openness = useRef(new THREE.Vector2());
   useEffect(() => () => {
     probe.current?.dispose();
     probe.current = null;
-  }, []);
+  }, [size]);
   useEffect(() => {
     const floor = material.current;
     return () => {
@@ -52,7 +53,7 @@ export function useHallReflectionProbe(material, enabled) {
       floor.envMap = null;
       floor.needsUpdate = true;
     };
-  }, [enabled, material]);
+  }, [enabled, material, size]);
 
   useFrame(({ gl, scene, clock }) => {
     const floor = material.current;
@@ -61,7 +62,8 @@ export function useHallReflectionProbe(material, enabled) {
       const hall = scene.getObjectByName('factory-shell');
       const yard = scene.getObjectByName('factory-yard');
       if (!scene.environment || !hall || !yard || !scene.getObjectByName('factory-fixture-bank')) return;
-      probe.current = captureHall(gl, scene, hall, yard);
+      probe.current = captureHall(gl, scene, hall, yard, size);
+      markStartup('floor-reflection-ready');
     }
     if (floor.envMap !== probe.current.texture) {
       floor.envMap = probe.current.texture;

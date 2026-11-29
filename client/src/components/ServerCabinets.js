@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { PAINT, POLYMER } from './scenePalette';
+import { decorativeDetail } from './factoryGraphics';
 
 /*
  * Server cabinets: a steel frame with a glass door, rack servers inside and
@@ -12,13 +14,13 @@ import * as THREE from 'three';
  * phase, and a fraction of them flicker like disk activity, so the rack reads
  * as busy without any pattern repeating in step.
  */
-const FRAME = '#1c2126';
-const UNIT = '#2b3137';
 const BEZEL = '#3a424a';
 const LED_COLORS = ['#35e07a', '#35e07a', '#35e07a', '#3aa0ff', '#ffb020'];
 
 function Cabinet({ width, height, depth, units, seed = 1 }) {
   const ledRef = useRef(null);
+  const unitRef = useRef(null);
+  const bezelRef = useRef(null);
   const inner = { w: width - 0.08, h: height - 0.16, d: depth - 0.06 };
   const unitH = inner.h / units;
 
@@ -46,10 +48,20 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
     return list;
   }, [units, seed, inner.h, inner.w, inner.d, unitH]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = ledRef.current;
     if (!mesh) return;
     const m = new THREE.Matrix4();
+    for (let index = 0; index < units; index++) {
+      const y = -inner.h / 2 + unitH * (index + 0.5);
+      unitRef.current.setMatrixAt(index, m.makeTranslation(0, y, 0));
+      bezelRef.current.setMatrixAt(index, m.makeTranslation(-inner.w * 0.12, y, inner.d / 2 + 0.001));
+    }
+    for (const part of [unitRef.current, bezelRef.current]) {
+      part.instanceMatrix.needsUpdate = true;
+      part.computeBoundingBox();
+      part.computeBoundingSphere();
+    }
     leds.forEach((led, i) => {
       m.makeTranslation(...led.position);
       mesh.setMatrixAt(i, m);
@@ -57,16 +69,20 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [leds]);
+  }, [leds, units, inner.h, inner.w, inner.d, unitH]);
 
   const off = useMemo(() => new THREE.Color('#0d1a12'), []);
   const tick = useRef(0);
-  useFrame(({ clock }, delta) => {
+  const world = useMemo(() => new THREE.Vector3(), []);
+  const eye = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock, camera }, delta) => {
     tick.current += delta;
     if (tick.current < 0.06 || !ledRef.current) return; // ~16 Hz is plenty
     tick.current = 0;
-    const t = clock.getElapsedTime();
     const mesh = ledRef.current;
+    mesh.visible = decorativeDetail(mesh.getWorldPosition(world).distanceTo(camera.getWorldPosition(eye)), mesh.visible);
+    if (!mesh.visible) return;
+    const t = clock.elapsedTime;
     leds.forEach((led, i) => {
       const on = led.flicker ? Math.random() < 0.55 : Math.sin(t * led.rate + led.phase) > -0.2;
       mesh.setColorAt(i, on ? led.color : off);
@@ -79,17 +95,17 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
       {/* Frame: back, sides, roof and plinth; the front is the glass door. */}
       <mesh position={[0, height / 2, -depth / 2 + 0.01]} castShadow receiveShadow>
         <boxGeometry args={[width, height, 0.02]} />
-        <meshStandardMaterial color={FRAME} roughness={0.6} metalness={0.4} />
+        <meshStandardMaterial {...PAINT.cabinet} />
       </mesh>
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * (width / 2 - 0.01), height / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.02, height, depth]} />
-          <meshStandardMaterial color={FRAME} roughness={0.6} metalness={0.4} />
+          <meshStandardMaterial {...PAINT.cabinet} />
         </mesh>
       ))}
       <mesh position={[0, height - 0.02, 0]} castShadow>
         <boxGeometry args={[width, 0.04, depth]} />
-        <meshStandardMaterial color={FRAME} roughness={0.6} metalness={0.4} />
+        <meshStandardMaterial {...PAINT.cabinet} />
       </mesh>
       <mesh position={[0, 0.05, 0]}>
         <boxGeometry args={[width, 0.1, depth]} />
@@ -98,21 +114,14 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
 
       {/* Servers: a stack of units, each with a bezel stripe across its face. */}
       <group position={[0, 0.1 + inner.h / 2 + 0.02, -0.02]}>
-        {Array.from({ length: units }, (_, u) => {
-          const y = -inner.h / 2 + unitH * (u + 0.5);
-          return (
-            <group key={u} position={[0, y, 0]}>
-              <mesh>
-                <boxGeometry args={[inner.w, unitH * 0.9, inner.d]} />
-                <meshStandardMaterial color={UNIT} roughness={0.5} metalness={0.5} />
-              </mesh>
-              <mesh position={[-inner.w * 0.12, 0, inner.d / 2 + 0.001]}>
-                <planeGeometry args={[inner.w * 0.6, unitH * 0.35]} />
-                <meshStandardMaterial color={BEZEL} roughness={0.4} metalness={0.6} />
-              </mesh>
-            </group>
-          );
-        })}
+        <instancedMesh name="cabinet-server-units" ref={unitRef} args={[null, null, units]}>
+          <boxGeometry args={[inner.w, unitH * 0.9, inner.d]} />
+          <meshStandardMaterial {...PAINT.rackUnit} />
+        </instancedMesh>
+        <instancedMesh name="cabinet-server-bezels" ref={bezelRef} args={[null, null, units]}>
+          <planeGeometry args={[inner.w * 0.6, unitH * 0.35]} />
+          <meshStandardMaterial color={BEZEL} roughness={0.4} metalness={0.08} />
+        </instancedMesh>
         <instancedMesh ref={ledRef} args={[null, null, leds.length]} frustumCulled={false}>
           <boxGeometry args={[0.012, 0.008, 0.004]} />
           <meshBasicMaterial toneMapped={false} />
@@ -129,7 +138,7 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
       {/* Glass door with a thin frame and a handle. */}
       <mesh position={[0, height / 2, depth / 2]}>
         <planeGeometry args={[width - 0.04, height - 0.04]} />
-        <meshStandardMaterial color="#b9d6e6" transparent opacity={0.14} roughness={0.05} metalness={0.2} depthWrite={false} />
+        <meshStandardMaterial {...POLYMER.cabinetGlass} transparent opacity={0.14} depthWrite={false} />
       </mesh>
       {[
         [0, height - 0.03, width, 0.03],
@@ -137,7 +146,7 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
       ].map(([x, y, w, h]) => (
         <mesh key={y} position={[x, y, depth / 2 + 0.005]}>
           <boxGeometry args={[w, h, 0.012]} />
-          <meshStandardMaterial color={FRAME} roughness={0.5} metalness={0.5} />
+          <meshStandardMaterial {...PAINT.cabinet} roughness={0.5} />
         </mesh>
       ))}
       <mesh position={[width / 2 - 0.05, height / 2, depth / 2 + 0.02]}>

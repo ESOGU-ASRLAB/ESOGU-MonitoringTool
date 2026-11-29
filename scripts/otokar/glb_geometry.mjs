@@ -35,6 +35,7 @@ export function readGeometryFile(file) {
     };
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position',new THREE.BufferAttribute(readAccessor(primitive.attributes.POSITION),3));
+    if (primitive.attributes.NORMAL !== undefined) geometry.setAttribute('normal', new THREE.BufferAttribute(readAccessor(primitive.attributes.NORMAL), 3));
     if (primitive.indices !== undefined) geometry.setIndex(new THREE.BufferAttribute(readAccessor(primitive.indices),1));
     finish(geometry,gltf,file);
     return geometry;
@@ -48,11 +49,16 @@ export function readGeometryFile(file) {
   const mesh = new decoderModule.Mesh();
   const status = decoder.DecodeBufferToMesh(buffer, mesh);
   if (!status.ok()) throw new Error(`Draco decode failed for ${file}: ${status.error_msg()}`);
-  const attribute = decoder.GetAttributeByUniqueId(mesh, ext.attributes.POSITION);
-  const points = new decoderModule.DracoFloat32Array();
-  decoder.GetAttributeFloatForAllPoints(mesh, attribute, points);
-  const positions = new Float32Array(points.size());
-  for (let i = 0; i < points.size(); i++) positions[i] = points.GetValue(i);
+  const floats = (id) => {
+    const attribute = decoder.GetAttributeByUniqueId(mesh, id);
+    const points = new decoderModule.DracoFloat32Array();
+    try {
+      decoder.GetAttributeFloatForAllPoints(mesh, attribute, points);
+      return Float32Array.from({ length: points.size() }, (_, i) => points.GetValue(i));
+    } finally { decoderModule.destroy(points); }
+  };
+  const positions = floats(ext.attributes.POSITION);
+  const normals = ext.attributes.NORMAL === undefined ? null : floats(ext.attributes.NORMAL);
   const face = new decoderModule.DracoInt32Array();
   const indices = new Uint32Array(mesh.num_faces() * 3);
   for (let i = 0; i < mesh.num_faces(); i++) {
@@ -61,10 +67,11 @@ export function readGeometryFile(file) {
     indices[i * 3 + 1] = face.GetValue(1);
     indices[i * 3 + 2] = face.GetValue(2);
   }
-  for (const object of [face, points, mesh, buffer, decoder]) decoderModule.destroy(object);
+  for (const object of [face, mesh, buffer, decoder]) decoderModule.destroy(object);
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  if (normals) geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   finish(geometry,gltf,file);
   return geometry;

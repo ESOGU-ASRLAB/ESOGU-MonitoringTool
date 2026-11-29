@@ -57,11 +57,11 @@ export function orthographicPose(view, aspect, box) {
 }
 
 export const QUALITY_PRESETS = Object.freeze({
-  performance: { label: ['Performance', 'Performans'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false },
-  balanced: { label: ['Balanced', 'Dengeli'], dpr: [1, 1.5], shadows: null, ao: 'medium', post: true },
-  high: { label: ['High', 'Yüksek'], dpr: [1, 1.75], shadows: 2048, ao: 'high', post: true },
-  ultra: { label: ['Ultra', 'Ultra'], dpr: [1, 2], shadows: 4096, ao: 'high', post: true },
-  vr: { label: ['VR optimized', 'VR için optimize'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false },
+  performance: { label: ['Performance', 'Performans'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false, reflections: 0, shafts: false, anisotropy: 4 },
+  balanced: { label: ['Balanced', 'Dengeli'], dpr: [1, 1.5], shadows: null, ao: 'medium', post: true, reflections: 128, shafts: true, anisotropy: 8 },
+  high: { label: ['High', 'Yüksek'], dpr: [1, 1.75], shadows: 2048, ao: 'high', post: true, reflections: 256, shafts: true, anisotropy: 12 },
+  ultra: { label: ['Ultra', 'Ultra'], dpr: [1, 2], shadows: 4096, ao: 'high', post: true, reflections: 256, shafts: true, anisotropy: 16 },
+  vr: { label: ['VR optimized', 'VR için optimize'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false, reflections: 0, shafts: false, anisotropy: 4 },
 });
 export const QUALITY_STORAGE_KEY = 'matisse-render-quality';
 

@@ -63,6 +63,8 @@ export const PAINT = Object.freeze({
   structure: Object.freeze({ color: '#3d4347', metalness: 0.05, roughness: 0.65 }),
   dark: Object.freeze({ color: '#2b3033', metalness: 0.05, roughness: 0.6 }),
   mid: Object.freeze({ color: '#555c60', metalness: 0.05, roughness: 0.6 }),
+  cabinet: Object.freeze({ color: '#1c2126', metalness: 0.05, roughness: 0.60 }),
+  rackUnit: Object.freeze({ color: '#2b3137', metalness: 0.04, roughness: 0.48 }),
 });
 
 export const ACCENT = Object.freeze({
@@ -93,6 +95,7 @@ export const POLYMER = Object.freeze({
   chain: Object.freeze({ color: '#555a59', metalness: 0, roughness: 0.88 }),
   rubber: Object.freeze({ color: '#181c1b', metalness: 0, roughness: 0.92 }),
   glass: Object.freeze({ color: '#010b0f', metalness: 0, roughness: 0.12 }),
+  cabinetGlass: Object.freeze({ color: '#b9d6e6', metalness: 0, roughness: 0.12 }),
 });
 
 // One muted primer hue, with a gentle value progression to separate the

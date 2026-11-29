@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RENDER_FINISH } from './scenePalette';
 
 export const HALL_LIGHTMAP_URL = process.env.PUBLIC_URL + '/assets/realism/hall-lightmap.webp';
+export const hallLightmapUrl = (compact) => compact ? HALL_LIGHTMAP_URL.replace('.webp', '-1024.webp') : HALL_LIGHTMAP_URL;
 
 // Atlas regions follow bake_hall_lightmap.py. Leave a gutter around every
 // island for the lower mip levels.

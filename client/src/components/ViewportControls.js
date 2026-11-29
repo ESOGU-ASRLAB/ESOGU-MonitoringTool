@@ -41,7 +41,7 @@ export default function ViewportControls({
   onStartGuidedTour, walking, onToggleWalk, onMove, onOrbit, onZoom,
   cameraShot, cameraTouring, onSelectCameraShot, onStartCameraTour, onReleaseCamera,
   projection, onProjection, onResetWalk, selectedAsset, selectedCell, onFocusAsset, onFocusCell, spatialMode, onSpatial,
-  vrSupported, inVR, onToggleVR, historyOpen, onHistory,
+  vrSupported, inVR, onToggleVR, historyOpen, onHistory, onPresentation,
 }) {
   const { language } = useLanguage();
   const tr = language === 'tr';
@@ -121,6 +121,9 @@ export default function ViewportControls({
             <button type="button" className="view-action" disabled={!selectedAsset} onClick={() => { onFocusAsset(selectedAsset.id); closeCamera(); }}>{tr ? 'Varlığa odaklan' : 'Focus selected asset'}</button>
             <button type="button" className="view-action" disabled={!selectedCell} onClick={() => { onFocusCell(selectedCell); closeCamera(); }}>{tr ? 'Hücreye odaklan' : 'Focus selected workcell'}</button>
             <button type="button" className="view-action" onClick={() => { onSpatial('diagnostics'); closeCamera(); }}>{tr ? 'Kalite ve tanılama' : 'Quality and diagnostics'}</button>
+            {onPresentation && <button type="button" className="view-action" onClick={() => { onPresentation(); closeCamera(); }}>
+              {tr ? 'Sunum ve ortam' : 'Presentation and environment'}
+            </button>}
           </div>}
           <div className="view-camera-areas" role="group" aria-label={tr ? 'Fabrika alanları' : 'Factory areas'}>
             {FACTORY_CAMERA_VIEWS.map((view) => (

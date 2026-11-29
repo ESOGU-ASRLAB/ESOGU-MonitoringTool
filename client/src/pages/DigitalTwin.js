@@ -17,6 +17,8 @@ import EnvironmentElements from "../components/EnvironmentElements";
 import IfarlabCellCopy from "../components/IfarlabCellCopy";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
+import { DEFAULT_AUDIO_MIX, LIGHTING_PRESETS } from "../components/factoryGraphics";
+import { AdaptiveResolution, CaptureFrame, FactoryExposure } from "../components/FactoryRenderLifecycle";
 import { RealismContext } from "../components/realismContext";
 import { Workwear } from "../components/CeilingServices";
 import Factory from "../components/Factory";
@@ -76,6 +78,7 @@ import { canSelectSceneAsset, createSpatialStore, DEFAULT_ENGINEERING, DEFAULT_L
 
 const SpatialScene = React.lazy(() => import("../components/spatial/SpatialScene"));
 const SpatialWorkspace = React.lazy(() => import("../components/spatial/SpatialWorkspace"));
+const PresentationPanel = React.lazy(() => import("../components/PresentationPanel"));
 const HistoryWorkspace = React.lazy(() => import(/* webpackChunkName: "history-workspace" */ "../components/history/HistoryWorkspace"));
 const WALK_EYE_HEIGHT = 1.75;
 // Start in the walkway in front of the east workcells, facing down the
@@ -328,7 +331,8 @@ function SceneReadiness({ ready, onReady, onComplete, showFactory }) {
   return null;
 }
 
-export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioDucked }) {
+export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioDucked, onImmersiveAudio,
+  audioMix = DEFAULT_AUDIO_MIX, setAudioMix }) {
   const { language } = useLanguage();
   const tr = language === "tr";
   const [selectedRobot, setSelectedRobot] = useState("gantry1");
@@ -388,6 +392,16 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [points, setPoints] = useState([]);
   const [unit, setUnit] = useState("m");
   const [quality, setQuality] = useState(savedQuality);
+  const [adaptive, setAdaptive] = useState(false);
+  const [adaptiveFactor, setAdaptiveFactor] = useState(1);
+  const [lightingId, setLightingId] = useState("standard");
+  const [presentationOpen, setPresentationOpen] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  const [xrStats, setXrStats] = useState(Boolean(VR_OPTIONS.stats));
+  const [slowWalk, setSlowWalk] = useState(false);
+  const viewportRef = useRef(null);
+  const presentationSnapshot = useRef(null);
+  const captureRequest = useRef(null);
   const layersActive = Object.keys(layers).some((key) => key !== "selected" && layers[key]);
   const vrSupported = useVRSupported();
   const inVR = useXRSessionActive();
@@ -395,6 +409,17 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   // entering VR recompiles nothing), elsewhere only while a session runs.
   const headsetShading = IS_QUEST_BROWSER || inVR;
   const qualityProfile = QUALITY_PRESETS[headsetShading ? "vr" : quality];
+  const compactTextures = React.useDeferredValue(headsetShading || quality === "performance" || quality === "vr");
+  const lighting = headsetShading ? LIGHTING_PRESETS.standard : LIGHTING_PRESETS[lightingId];
+  const exposure = LIGHTING.exposure * lighting.exposure;
+  const scaleResolution = adaptive && !headsetShading && sceneComplete;
+  const canvasDpr = scaleResolution && adaptiveFactor < 1
+    ? Math.max(0.65, Math.min(qualityProfile.dpr[1], window.devicePixelRatio || 1) * adaptiveFactor)
+    : qualityProfile.dpr;
+  useEffect(() => {
+    onImmersiveAudio?.(inVR);
+    return () => onImmersiveAudio?.(false);
+  }, [inVR, onImmersiveAudio]);
   useEffect(() => {
     try { window.localStorage.setItem(QUALITY_STORAGE_KEY, quality); } catch { /* Storage is optional. */ }
   }, [quality]);
@@ -473,6 +498,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     closeInfo();
   }, [closeInfo, releaseCamera, leaveEngineering]);
   const guide = useGuideTour({ inVR, prepareScene: prepareGuideScene });
+  const stopGuide = guide.stop;
   const cameraRequest = guide.request || cameraViews.request || walkReturnRequest;
 
   useEffect(() => {
@@ -573,6 +599,69 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   // The page's own camera. During a session R3F swaps in the headset's, so
   // VRWalk reads where the desktop view was from this.
   const desktopCameraRef = useRef(null);
+  const choosePresentationShot = (shot) => {
+    guide.stop();
+    setProjection(null);
+    setWalkReturnRequest(null);
+    setWalkingMode(false);
+    setShowFactory(true);
+    cameraViews.select(shot);
+  };
+  const beginPresentation = () => {
+    const camera = desktopCameraRef.current;
+    if (!camera || inVR || presenting) return;
+    presentationSnapshot.current = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov,
+      target: controlsRef.current?.target.clone(), walkingMode, projection, showFactory, panelOpen, historyOpen,
+      spatialMode, engineering, layers, points, infoTarget, cellSelection };
+    setPresenting(true);
+    choosePresentationShot("overview");
+  };
+  const closePresentation = useCallback(() => {
+    setPresentationOpen(false);
+    const previous = presentationSnapshot.current;
+    if (!previous) return;
+    setPresenting(false);
+    presentationSnapshot.current = null;
+    captureRequest.current?.(null);
+    captureRequest.current = null;
+    stopGuide();
+    releaseCamera();
+    if (document.fullscreenElement === viewportRef.current) document.exitFullscreen?.().catch(() => {});
+    setWalkingMode(previous.walkingMode);
+    setProjection(previous.projection);
+    setShowFactory(previous.showFactory);
+    setPanelOpen(previous.panelOpen);
+    setHistoryOpen(previous.historyOpen);
+    setSpatialMode(previous.spatialMode);
+    setEngineering(previous.engineering);
+    setLayers(previous.layers);
+    setPoints(previous.points);
+    setInfoTarget(previous.infoTarget);
+    setCellSelection(previous.cellSelection);
+    const camera = desktopCameraRef.current;
+    if (camera) {
+      camera.position.copy(previous.position);
+      camera.quaternion.copy(previous.quaternion);
+      camera.fov = previous.fov;
+      camera.updateProjectionMatrix();
+      if (previous.target) controlsRef.current?.target.copy(previous.target);
+    }
+  }, [stopGuide, releaseCamera]);
+  useEffect(() => {
+    if (!presentationOpen) return undefined;
+    const escape = (event) => {
+      if (event.key === "Escape" && !document.fullscreenElement) closePresentation();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [presentationOpen, closePresentation]);
+  const captureViewport = (caption) => import("../components/PresentationPanel").then(({ downloadViewport }) => new Promise((resolve, reject) => {
+    if (captureRequest.current) { reject(new Error("capture pending")); return; }
+    captureRequest.current = (canvas) => {
+      if (!canvas) { reject(new Error("capture cancelled")); return; }
+      downloadViewport(canvas, caption).then(resolve, reject);
+    };
+  }));
   const resetWalk = () => {
     if (inVR || !desktopCameraRef.current) return;
     guide.stop();
@@ -884,7 +973,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
 
   return (
     <div className="dt-wrapper">
-      <div className="twin-layout">
+      <div className={`twin-layout${presenting && !inVR ? " is-presenting" : ""}`}>
         <aside className={`twin-sidebar${panelOpen ? " is-open" : ""}`} aria-label={tr ? "Robot izleme" : "Robot monitoring"}>
           <button type="button" className="twin-panel-toggle" aria-expanded={panelOpen}
             aria-controls="twin-control-panel" onClick={() => { if (!panelOpen) { openSpatial(""); setHistoryOpen(false); } setPanelOpen(!panelOpen); }}>
@@ -921,7 +1010,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
           </div>
         </aside>
 
-        <div
+        <div ref={viewportRef}
           className={`twin-viewport${walkingMode ? " walking-mode" : ""}${spatialMode ? " has-spatial-panel" : ""}${engineering.measuring ? " is-measuring" : ""}`}
         >
           {!sceneReady && <SceneLoading />}
@@ -934,10 +1023,10 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               alpha: false,
               powerPreference: "high-performance",
               toneMapping: THREE.AgXToneMapping,
-              toneMappingExposure: LIGHTING.exposure,
+              toneMappingExposure: exposure,
             }}
             style={{ position: "absolute", inset: 0, background: "#253241" }}
-            dpr={qualityProfile.dpr}
+            dpr={canvasDpr}
             /* The opening view; see OPENING_EYE. */
             camera={{ position: OPENING_EYE, fov: BASE_FOV, near: 0.05, far: 150 }}
             onCreated={(state) => {
@@ -946,6 +1035,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
             }}
           >
             <XR store={xrStore}>
+                <FactoryExposure value={exposure} />
+                {scaleResolution && <AdaptiveResolution onTier={setAdaptiveFactor} />}
+                {presenting && !inVR && <CaptureFrame request={captureRequest} />}
                 {/* Both cells are now in one close composition; the bare-grid
                     fog range (18-40 m) would haze the Otokar meshes away, so
                     push fog out while the cell is on. */}
@@ -960,6 +1052,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   castShadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
                   realism={realistic}
                   shadowResolution={qualityProfile.shadows}
+                  lighting={lighting}
+                  shafts={qualityProfile.shafts}
                 >
                   <Suspense fallback={null}>
                     <OtokarPickPlace jointAngles={preview?.jointAngles ?? jointAngles} kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
@@ -1043,7 +1137,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     robotAxes={gantryAxes}
                     showBus
                     showRails
-                    lodMode={!inVR && (guide.session || cameraViews.request) ? VR_OPTIONS.lod ?? "lo" : otokarLod}
+                    lodMode={VR_OPTIONS.lod ?? (!inVR && spatialMode === "engineering" && (engineering.measuring || selectedCell === "bus-inspection")
+                      ? "hi" : !inVR && (guide.session || cameraViews.request) ? "lo" : otokarLod)}
                     animate={animate}
                     animationSpeed={OTOKAR_DEMO_SPEED}
                   />
@@ -1060,10 +1155,11 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   {inVR && infoRobot && (
                     <RobotInfoPanel3D robotId={infoRobot} context={infoContext} onClose={closeInfo} />
                   )}
-                  <Factory show={showFactory} />
+                  <Factory show={showFactory} compactTextures={compactTextures} />
                   {showFactory && (
                     <Suspense fallback={null}>
-                      <HallFloor />
+                      <HallFloor reflectionSize={qualityProfile.reflections} reflectionReady={sceneComplete} anisotropyLimit={qualityProfile.anisotropy}
+                        compactTextures={compactTextures} />
                     </Suspense>
                   )}
                   {showFactory && sceneReady && (
@@ -1153,6 +1249,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                 walkZoomRef={walkZoomRef}
               />
               <VRWalk
+                slow={slowWalk}
                 originRef={xrOriginRef}
                 guideActive={inVR && guide.active}
                 desktopCameraRef={desktopCameraRef}
@@ -1168,9 +1265,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               />
               {/* Headset only: hands-on training stations and the hall's sound. */}
               {inVR && !guide.active && <TrainingStations />}
-              {inVR && <VRSoundscape targets={robotTargets} ducked={guide.active && !guide.session?.paused} />}
-              {VR_OPTIONS.stats && <VRStatsHud />}
-              {sceneReady && realistic && qualityProfile.post && <PostEffects aoQuality={qualityProfile.ao} />}
+              {inVR && <VRSoundscape targets={robotTargets} ducked={guide.active && !guide.session?.paused} mix={audioMix} />}
+              {inVR && xrStats && <VRStatsHud />}
+              {sceneComplete && realistic && qualityProfile.post && <PostEffects aoQuality={qualityProfile.ao} exposureValue={exposure} />}
               {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
                 <SpatialScene settings={engineering} layers={layers} projection={projection?.view} projectionCell={projection?.cell}
                   store={spatialStore} mapOpen={spatialMode === "map"} diagnostics={spatialMode === "diagnostics"}
@@ -1189,6 +1286,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               settings={engineering} update={updateEngineering} selectedId={infoTarget} cellId={selectedCell}
               selectAsset={pickTarget} selectCell={selectCell} focusAsset={focusAsset} focusCell={focusCell}
               points={points} setPoints={setPoints} unit={unit} setUnit={setUnit} quality={quality} setQuality={setQuality}
+              adaptive={adaptive} setAdaptive={setAdaptive} adaptiveFactor={adaptiveFactor}
               close={() => openSpatial("")} resetView={resetWalk} />
           </Suspense>}
 
@@ -1214,7 +1312,14 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
 
           <DigitalGuide guide={guide} inVR={inVR} liveStatus={liveStatus} animate={animate}
             onAssistantOpen={() => setPanelOpen(false)} readContext={readGuideContext} onFocusAsset={focusAsset} onAction={runSpatialAction}>
-            {(startTour) => <ViewportControls
+            {(startTour) => <>
+            {!inVR && presentationOpen && <Suspense fallback={null}><PresentationPanel language={language} controls={choosePresentationShot}
+              presenting={presenting} onStart={beginPresentation} onClose={closePresentation}
+              onFullscreen={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await viewportRef.current.requestFullscreen(); }}
+              capture={captureViewport} lighting={lightingId} setLighting={setLightingId} audioMix={audioMix} setAudioMix={setAudioMix}
+              statsEnabled={xrStats} setStatsEnabled={setXrStats} slowWalk={slowWalk} setSlowWalk={setSlowWalk}
+              mode={historyMode || baseMode} guide={guide} startGuide={startTour} /></Suspense>}
+            <ViewportControls
               onStartGuidedTour={startTour}
               walking={walkingMode}
               onToggleWalk={() => { guide.stop(); releaseCamera(); setProjection(null); setWalkReturnRequest(null); setWalkingMode((enabled) => !enabled); }}
@@ -1235,12 +1340,13 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               onFocusCell={focusCell}
               spatialMode={spatialMode}
               onSpatial={toggleSpatial}
+              onPresentation={() => setPresentationOpen(true)}
               historyOpen={historyOpen}
               onHistory={() => { if (historyOpen) setHistoryOpen(false); else openHistory("timeline", infoTarget === "ur10e" || infoTarget === "kawasaki" ? infoTarget : undefined); }}
               vrSupported={vrSupported}
               inVR={inVR}
               onToggleVR={() => { releaseCamera(); setProjection(null); setWalkReturnRequest(null); if (inVR) exitVR(); else setAskVRName(true); }}
-            />}
+            /></>}
           </DigitalGuide>
         </div>
       </div>

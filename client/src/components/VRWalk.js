@@ -107,7 +107,7 @@ function spawnFrom(desktopCamera, walking, orbitTarget, bounds) {
   };
 }
 
-export default function VRWalk({ desktopCameraRef, walkingMode, orbitTarget, bounds, guideActive, originRef: sharedOrigin }) {
+export default function VRWalk({ desktopCameraRef, walkingMode, orbitTarget, bounds, guideActive, originRef: sharedOrigin, slow = false }) {
   const ownOrigin = useRef(null);
   const originRef = sharedOrigin || ownOrigin;
   const session = useXR((state) => state.session);
@@ -157,7 +157,7 @@ export default function VRWalk({ desktopCameraRef, walkingMode, orbitTarget, bou
         origin.rotation.y += rotationY;
       }
     },
-    { speed: WALK_SPEED },
+    { speed: slow ? 1.4 : WALK_SPEED },
     { type: 'snap', degrees: SNAP_DEGREES },
   );
 
