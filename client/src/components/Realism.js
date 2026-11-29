@@ -114,10 +114,12 @@ function useCutoutsWithoutCoverage(multisampling) {
   }, [scene, multisampling]);
 }
 
-export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, exposureValue = LIGHTING.exposure }) {
+export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, bloomEnabled = true, exposureValue = LIGHTING.exposure }) {
   const composerRef = useRef(null);
   const gl = useThree((state) => state.gl);
-  const pixels = useThree(({ size, viewport }) => size.width * size.height * viewport.dpr ** 2);
+  const { width, height } = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
+  const pixels = width * height * dpr ** 2;
   const supportedSamples = useMemo(() => {
     if (!hdrMsaa) return [];
     const context = gl.getContext();
@@ -134,9 +136,15 @@ export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, exposureValu
     composer.multisampling = multisampling;
     return () => { composer.multisampling = 0; };
   }, [multisampling]);
+  useLayoutEffect(() => {
+    // Composer's own resize effect only observes CSS size. DPR-only changes
+    // must also resize the HDR targets and every composer pass.
+    composerRef.current.setSize(width, height, false);
+  }, [width, height, dpr]);
 
   useCutoutsWithoutCoverage(multisampling);
   const bloom = useMemo(() => {
+    if (!bloomEnabled) return null;
     const effect = new BloomEffect({
       ...RENDER_FINISH.bloom, mipmapBlur: true, blendFunction: BlendFunction.ADD,
     });
@@ -147,7 +155,7 @@ export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, exposureValu
       'float l=luminance(texel.rgb); if (!(l >= 0.0 && l <= 65504.0)) { gl_FragColor = vec4(0.0); return; }',
     );
     return effect;
-  }, []);
+  }, [bloomEnabled]);
   // The composer bypasses renderer tone mapping. Apply exposure once in its
   // linear HDR buffer before the AgX display transform.
   const exposure = useMemo(() => new Effect('HallExposure', `
@@ -159,11 +167,11 @@ export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, exposureValu
     }`, { blendFunction: BlendFunction.NORMAL, uniforms: new Map([['hallExposure', new THREE.Uniform(LIGHTING.exposure)]]) }), []);
   useLayoutEffect(() => { exposure.uniforms.get('hallExposure').value = exposureValue; }, [exposure, exposureValue]);
   useEffect(() => () => exposure.dispose(), [exposure]);
-  useEffect(() => () => bloom.dispose(), [bloom]);
+  useEffect(() => () => bloom?.dispose(), [bloom]);
   return (
     <EffectComposer ref={composerRef} multisampling={0} frameBufferType={THREE.HalfFloatType}>
-      {aoQuality && <N8AO {...RENDER_FINISH.contactAO} quality={aoQuality} halfRes={aoQuality === 'medium'} />}
-      <primitive object={bloom} />
+      {aoQuality && <N8AO {...RENDER_FINISH.contactAO} quality={aoQuality} halfRes={aoQuality !== 'high'} />}
+      {bloom && <primitive object={bloom} />}
       <primitive object={exposure} />
       <ToneMapping mode={ToneMappingMode.AGX} />
       <BrightnessContrast contrast={RENDER_FINISH.contrast} />

@@ -4,10 +4,12 @@ import { ADAPTIVE_DPR, createAdaptiveState, sampleAdaptive } from './factoryGrap
 
 export function FactoryAnimationClock() {
   const clock = useThree((state) => state.clock);
+  const gl = useThree((state) => state.gl);
   useEffect(() => {
     let hiddenAt;
     const visibility = () => {
-      if (document.hidden) hiddenAt = clock.elapsedTime;
+      if (gl.xr.isPresenting) hiddenAt = undefined;
+      else if (document.hidden) hiddenAt = clock.elapsedTime;
       else if (hiddenAt !== undefined) {
         // Resume visual simulation time. Telemetry and replay use source timestamps.
         clock.elapsedTime = hiddenAt;
@@ -17,7 +19,7 @@ export function FactoryAnimationClock() {
     };
     document.addEventListener('visibilitychange', visibility);
     return () => document.removeEventListener('visibilitychange', visibility);
-  }, [clock]);
+  }, [clock, gl]);
   return null;
 }
 

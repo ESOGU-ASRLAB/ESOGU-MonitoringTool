@@ -125,6 +125,7 @@ export default function Scene({
   shadowHz,
   lighting = LIGHTING_PRESETS.standard,
   shafts = true,
+  compactFixtures = false,
 }) {
   const gridTexture = useGridTexture();
   const floorSize = floorSizeProp || 80;
@@ -208,7 +209,7 @@ export default function Scene({
       )}
       {fixtureBanks && (
         <Suspense fallback={null}>
-          <FactoryFixtureBanks lighting={lighting} shafts={shafts} />
+          <FactoryFixtureBanks lighting={lighting} shafts={shafts} compact={compactFixtures} />
         </Suspense>
       )}
 

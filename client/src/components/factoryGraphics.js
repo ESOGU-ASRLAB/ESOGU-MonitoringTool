@@ -16,7 +16,7 @@ export function createAdaptiveState() {
 }
 
 export function sampleAdaptive(state, milliseconds) {
-  if (!Number.isFinite(milliseconds) || milliseconds <= 0 || milliseconds > 250) {
+  if (!Number.isFinite(milliseconds) || milliseconds <= 0 || milliseconds > 1000) {
     state.slowMs = 0;
     state.fastMs = 0;
     state.averageMs = null;
@@ -24,7 +24,8 @@ export function sampleAdaptive(state, milliseconds) {
   }
   const previous = state.tier;
   state.sinceChangeMs += milliseconds;
-  state.averageMs = state.averageMs == null ? milliseconds : state.averageMs + (milliseconds - state.averageMs) * 0.04;
+  const sample = Math.min(milliseconds, 100);
+  state.averageMs = state.averageMs == null ? sample : state.averageMs + (sample - state.averageMs) * 0.04;
   state.slowMs = state.averageMs > 24 ? state.slowMs + milliseconds : 0;
   state.fastMs = state.averageMs < 18 ? state.fastMs + milliseconds : 0;
   if (state.sinceChangeMs >= 5500) {

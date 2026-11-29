@@ -1131,6 +1131,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   shadowHz={qualityProfile.shadowHz}
                   lighting={lighting}
                   shafts={qualityProfile.shafts}
+                  compactFixtures={qualityProfile.compactFixtures}
                 >
                   <Suspense fallback={null}>
                     <OtokarPickPlace preview={preview}
@@ -1345,7 +1346,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               {inVR && <VRSoundscape targets={robotTargets} ducked={guide.active && !guide.session?.paused} mix={audioMix} />}
               {inVR && xrStats && <VRStatsHud />}
               {sceneComplete && realistic && qualityProfile.post &&
-                <PostEffects aoQuality={qualityProfile.ao} hdrMsaa={quality !== "balanced"} exposureValue={exposure} />}
+                <PostEffects aoQuality={qualityProfile.ao} hdrMsaa={quality !== "balanced"} bloomEnabled={qualityProfile.bloom}
+                  exposureValue={exposure} />}
               {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
                 <SpatialScene settings={engineering} layers={layers} projection={projection?.view} projectionCell={projection?.cell}
                   store={spatialStore} mapOpen={spatialMode === "map"} diagnostics={spatialMode === "diagnostics"}

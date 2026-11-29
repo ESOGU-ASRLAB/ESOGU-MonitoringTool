@@ -35,6 +35,9 @@ test('adaptive resolution requires sustained observations and ignores suspended 
   expect(state.tier).toBe(1);
   for (let i = 0; i < 450; i++) sampleAdaptive(state, 14);
   expect(state.tier).toBe(0);
+  // Sustained GPU stalls can exceed 250 ms without the tab suspending.
+  for (let i = 0; i < 15; i++) sampleAdaptive(state, 400);
+  expect(state.tier).toBe(1);
 });
 
 test('audio mix bounds values and keeps the two channels independent', () => {

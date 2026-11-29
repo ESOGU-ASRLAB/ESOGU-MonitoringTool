@@ -10,26 +10,27 @@ const POSITIONS = [
   [-6, 8.65, -11.2], [6, 8.65, -11.2],
   [-6, 8.65, 11.2], [6, 8.65, 11.2],
 ];
+const COMPACT_POSITIONS = [[-6, 8.65, 0], [6, 8.65, 0]];
 
 // The two strips follow the measured bounds of the clerestory panes in the
 // warehouse mesh. One area source per wall approximates their diffused skylight.
 const CLERESTORY = { x: 15.98, y: 5.85, width: 45.8, height: 1.05 };
 
-export default function FactoryFixtureBanks({ lighting, shafts }) {
+export default function FactoryFixtureBanks({ lighting, shafts, compact }) {
   useLayoutEffect(() => {
     if (!UniformsLib.LTC_FLOAT_1) RectAreaLightUniformsLib.init();
   }, []);
 
   return (
     <>
-      {POSITIONS.map((position) => (
+      {(compact ? COMPACT_POSITIONS : POSITIONS).map((position) => (
         <rectAreaLight
           key={position.join(',')}
           name="factory-fixture-bank"
           position={position}
           rotation={[-Math.PI / 2, 0, 0]}
           width={6.4}
-          height={18}
+          height={compact ? 36 : 18}
           color={ROOM.lamp}
           intensity={LIGHTING.fixtureBanks * lighting.fixtures}
         />
