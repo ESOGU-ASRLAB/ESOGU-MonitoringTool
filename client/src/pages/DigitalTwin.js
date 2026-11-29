@@ -569,12 +569,47 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     const shot = cameraRequest?.shot;
     const cell = ASSET_CELLS.find((group) => group.shot === shot || group.assets.some((asset) => asset.shot === shot));
     const feed = (id) => {
-      const { status, ageMs } = readRobotFeed(id);
-      return { status, ageMs };
+      const f = readRobotFeed(id);
+      return {
+        status: f.status,
+        transport: f.transport,
+        ageMs: f.ageMs,
+        timestamp: f.timestamp ?? null,
+        cadenceMs: f.cadenceMs ?? null,
+        joints: f.joints ?? null,
+        rail: f.rail ?? null,
+      };
     };
-    return { assetId: infoTarget, cellId: selectedCell ?? cell?.id, spatial: !inVR,
-      history: historyContext.current?.() ?? { mode: baseMode },
-      feeds: { ur10e: feed('ur10e'), kawasaki: feed('kawasaki') } };
+    const urFeed = feed('ur10e');
+    const kawFeed = feed('kawasaki');
+    const hist = historyContext.current?.() ?? { mode: baseMode };
+    const latestTimestamp = Math.max(urFeed.timestamp || 0, kawFeed.timestamp || 0) || null;
+    const activeEngineeringTool = engineering.measuring
+      ? 'measure'
+      : engineering.section.enabled
+        ? 'section'
+        : engineering.xray
+          ? 'xray'
+          : engineering.wireframe
+            ? 'wireframe'
+            : engineering.isolate
+              ? 'isolate'
+              : null;
+    return {
+      assetId: infoTarget,
+      cellId: selectedCell ?? cell?.id,
+      language,
+      spatial: !inVR,
+      visualizationMode: presenting ? 'presentation' : projection ? `orthographic-${projection.view}` : walkingMode ? 'walk' : 'orbit',
+      cameraPreset: shot ?? (projection ? projection.view : walkingMode ? 'walk' : 'orbit'),
+      dataMode: historyMode || baseMode,
+      latestTimestamp,
+      replayTimestamp: hist.replayTimestamp ?? null,
+      engineeringTool: activeEngineeringTool,
+      quality,
+      history: hist,
+      feeds: { ur10e: urFeed, kawasaki: kawFeed },
+    };
   };
 
   useEffect(() => {
@@ -689,24 +724,63 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
         fov: Math.min(WALK_MAX_FOV, openingFov(desktopCameraRef.current.aspect)) },
     });
   };
-  const runSpatialAction = ({ id, target }) => {
+  const runSpatialAction = ({ id, target, enabled }) => {
     if (inVR) return;
     switch (id) {
+      case "select-asset":
+      case "open-asset-info":
+        if (ASSET_BY_ID[target]) pickTarget(target);
+        break;
+      case "focus-asset":
+        if (ASSET_BY_ID[target]) focusAsset(target);
+        break;
+      case "open-replay":
       case "replay-timeline":
+      case "open-analytics":
       case "history-analytics":
       case "history-events":
       case "history-quality":
-        openHistory({ "replay-timeline": "timeline", "history-analytics": "analytics", "history-events": "events", "history-quality": "quality" }[id],
-          target === "ur10e" || target === "kawasaki" ? target : undefined);
+        openHistory({
+          "open-replay": "timeline",
+          "replay-timeline": "timeline",
+          "open-analytics": "analytics",
+          "history-analytics": "analytics",
+          "history-events": "events",
+          "history-quality": "quality",
+        }[id], target === "ur10e" || target === "kawasaki" ? target : undefined);
+        break;
+      case "seek-replay":
+        if (Number.isFinite(Number(target)) && historyContext.current?.()?.seek) {
+          openHistory("timeline");
+          historyContext.current().seek(Number(target));
+        }
         break;
       case "return-live":
         setManual(false);
         setPreview(null);
         if (historyRequest) setHistoryRequest({ view: "live" });
         break;
+      case "open-map":
       case "map":
+        openSpatial("map");
+        break;
+      case "open-engineering":
       case "engineering":
-        openSpatial(id);
+        openSpatial("engineering");
+        break;
+      case "toggle-frames":
+        updateLayers({ frames: !layers.frames });
+        break;
+      case "toggle-layer":
+        if (Object.hasOwn(layers, target)) {
+          updateLayers({ [target]: typeof enabled === "boolean" ? enabled : !layers[target] });
+        }
+        break;
+      case "start-tour":
+        guide.start();
+        break;
+      case "stop-tour":
+        guide.stop();
         break;
       case "focus-cell":
         focusCell(target);
@@ -719,8 +793,13 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
           pickTarget(target);
           openSpatial("engineering");
           updateEngineering({ isolate: target });
+        } else if (ASSET_CELL_BY_ID[target]) {
+          selectCell(target);
+          openSpatial("engineering");
+          updateEngineering({ isolate: target });
         }
         break;
+      case "restore-view":
       case "restore":
         openSpatial("");
         leaveEngineering();

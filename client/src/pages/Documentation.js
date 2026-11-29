@@ -43,7 +43,15 @@ export default function Documentation() {
   const monitoringTitle = tr ? 'Varlıklar ve telemetri' : 'Assets and telemetry';
   const historyTitle = tr ? 'Kayıt, tekrar oynatma ve analiz' : 'Recording, replay and analytics';
   const graphicsTitle = tr ? 'Sunum, aydınlatma ve XR' : 'Presentation, lighting and XR';
-  const sections = [SECTIONS[0], { id: 'monitoring', title: monitoringTitle }, { id: 'history', title: historyTitle }, { id: 'graphics-xr', title: graphicsTitle }, ...SECTIONS.slice(1)];
+  const copilotTitle = tr ? 'Endüstriyel AI Asistanı ve bilgi grafiği' : 'Industrial AI Copilot and knowledge graph';
+  const sections = [
+    SECTIONS[0],
+    { id: 'monitoring', title: monitoringTitle },
+    { id: 'history', title: historyTitle },
+    { id: 'graphics-xr', title: graphicsTitle },
+    { id: 'ai-copilot', title: copilotTitle },
+    ...SECTIONS.slice(1),
+  ];
   return (
     <div className="doc-page">
       <DocSidebar label={tr ? 'Teknik kılavuz' : 'Technical guide'} sections={sections} />
@@ -100,6 +108,17 @@ export default function Documentation() {
         <p>{tr
           ? 'Yerel PNG yakalama yalnızca kullanıcı izin onayı verdikten sonra mevcut 3B tuvali indirir ve dışa aktarma yüklemesi yapmaz. Kalite ve tanılama paneli isteğe bağlı uyarlanabilir çözünürlük içerir. Fabrika sesi ve XR bölümünde ana, ortam ve ekipman ses kazançları, VR performans göstergesi ve yavaş VR yürüyüşü ayarlanabilir; ortam sesleri kayıtlı örneklerle simüle edilir.'
           : 'Local PNG capture downloads the current 3D canvas only after permission confirmation and performs no automatic upload. Quality and diagnostics offers optional adaptive resolution. Factory audio and XR exposes separate master, ambient and equipment gains, a VR performance display and slower VR walking; all soundscape tracks are simulated from recorded samples.'}</p>
+
+        <Anchor id="ai-copilot">{copilotTitle}</Anchor>
+        <p>{tr
+          ? 'Dijital İkiz Asistanı varsayılan olarak çevrimdışı deterministik modda çalışır; başlangıçta harici bir AI modeli yüklemez ve izin listeli dokümantasyon indeksini yalnızca panel açıldığında tembel olarak getirir. İsteğe bağlı yerel veya bulut sağlayıcılar yalnızca sunucu tarafı ortam değişkenleriyle etkinleştirilebilir; istemci paketlerinde API anahtarı saklanmaz.'
+          : 'The Digital Twin Assistant runs in offline deterministic mode by default, loads no external AI runtime during startup, and lazily fetches the allowlisted documentation index only when opened. Optional local or cloud providers require explicit server-side configuration; no API keys are stored in client bundles.'}</p>
+        <p>{tr
+          ? 'Yanıtlar kayıtlı varlık grafiği, çalışma zamanı telemetri durumu ve yalnızca izin verilen dokümantasyon parçalarıyla temellendirilir. Gizli kaynak CAD dosyaları, .env kimlik bilgileri ve yetkisiz kayıtlar indekslemeden hariç tutulur. Her yanıt açık veri sınıflandırması, kaynak alıntıları, bilinen araştırma sınırları ve yalnızca salt okunur 3B görselleştirme eylemleri sunar; OEE, RUL, enerji tüketimi veya ekipman sağlık puanı üretilmez.'
+          : 'Responses are grounded in the registered asset knowledge graph, live/recorded telemetry metadata, and allowlisted documentation chunks. Confidential source CAD files, .env credentials, and unauthorized records are strictly excluded from indexing. Every response displays an explicit data classification, expandable citations, known engineering limitations, and allowlisted read-only 3D visualization actions; OEE, RUL, energy consumption, and equipment health scores are never fabricated.'}</p>
+        <p>{tr
+          ? 'Raporlar sekmesi deterministik hesaplamalarla yerel Markdown ve JSON mühendislik raporları üretir ve hiçbir veriyi dış sunuculara yüklemez.'
+          : 'The Reports tab generates local Markdown and JSON engineering reports from deterministic calculations without uploading session data.'}</p>
 
         <Anchor id="labs">ESOGU laboratories</Anchor>
         <div className="doc-labs">

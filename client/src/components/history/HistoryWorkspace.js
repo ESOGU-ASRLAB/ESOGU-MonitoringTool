@@ -133,15 +133,34 @@ export default function HistoryWorkspace({ request, visible, inVR, language, pre
   useEffect(() => {
     contextRef.current = () => {
       const current = recorder.snapshot();
-      const mode = playbackMode(replay.snapshot()) || baseMode;
-      return { mode, count: series.length, dataset: dataset?.kind, latestEvent: current.events.at(-1),
+      const snap = replay.snapshot();
+      const mode = playbackMode(snap) || baseMode;
+      const range = snap.start != null && snap.end != null ? { start: snap.start, end: snap.end } : null;
+      return {
+        mode,
+        robotId,
+        count: series.length,
+        dataset: dataset?.kind ?? null,
+        range,
+        replayTimestamp: snap.timestamp ?? null,
+        samples: series,
+        events: current.events.slice(-10),
+        latestEvent: current.events.at(-1),
         latestEventLabel: current.events.length ? eventLabel(current.events.at(-1), language) : null,
         recordingQuality: current.recordingQuality ? {
-          accepted: current.recordingQuality.accepted, rejected: current.recordingQuality.rejected,
+          accepted: current.recordingQuality.accepted,
+          rejected: current.recordingQuality.rejected,
+          duplicates: current.recordingQuality.duplicates ?? 0,
+          outOfOrder: current.recordingQuality.outOfOrder ?? 0,
           gaps: current.recordingQuality.gaps,
-        } : null };
+        } : null,
+        seek: (time) => {
+          if (snap.status === 'live') replay.load(robotId, series, dataset?.kind);
+          replay.seek(time);
+        },
+      };
     };
-  }, [contextRef, recorder, replay, baseMode, series.length, dataset, language]);
+  }, [contextRef, recorder, replay, baseMode, series, dataset, language, robotId]);
 
   const selectDataset = (next) => {
     replay.live();

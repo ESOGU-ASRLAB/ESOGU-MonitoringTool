@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import GuideAvatar from './GuideAvatar';
 import { TOUR_STOPS } from './guideContent';
-import { answerGuide, normalize } from './guideAnswers';
 import { getGuideTopics } from './guidePresentation';
 import { GUIDE_UI } from './guideLanguage';
+import CopilotPanel from '../copilot/CopilotPanel';
 import './DigitalGuide.css';
 
 function Icon({ name }) {
@@ -22,51 +22,21 @@ function Icon({ name }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.chat}</svg>;
 }
 
-function TopicAnswer({ item, onFocus, compact, ui }) {
-  return <article className="guide-answer-topic">
-    <h4>{item.title}</h4>
-    <p>{compact ? item.summary : item.intro}</p>
-    {item.sceneTopic && <button type="button" className="guide-text-button" onClick={() => onFocus(item.sceneTopic)}><Icon name="play" />{ui.show}</button>}
-  </article>;
-}
-
-function Answer({ answer, onFocus, onFocusAsset, onAction, ui }) {
-  return <div className="guide-answer">
-    {answer.intro && <p>{answer.intro}</p>}
-    {answer.items.map((topic) => <TopicAnswer key={topic.id} item={topic} onFocus={onFocus} compact={answer.items.length > 1} ui={ui} />)}
-    {answer.assetId && <button type="button" className="guide-text-button" onClick={() => onFocusAsset(answer.assetId)}>{ui.show}</button>}
-    {answer.action && <button type="button" className="guide-text-button" onClick={() => onAction(answer.action)}>{ui.show}</button>}
-    {answer.extra && <p className="guide-live-note">{answer.extra}</p>}
-  </div>;
-}
-
 export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssistantOpen, readContext, onFocusAsset, onAction, afterControls, children }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState('chat');
-  const [query, setQuery] = useState('');
-  const [messages, setMessages] = useState([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [routeOpen, setRouteOpen] = useState(false);
-  const [filter, setFilter] = useState('');
-  const previousTopic = useRef(null);
-  const endRef = useRef(null);
-  const inputRef = useRef(null);
   const launcherRef = useRef(null);
   const resumeAfterChat = useRef(false);
   const { session, item, narration, settings, active, pause } = guide;
   const language = settings.language;
   const ui = GUIDE_UI[language];
   const topics = useMemo(() => getGuideTopics(language), [language]);
-  // Keep questions and their context; switching language updates all answers
-  // without losing history or changing the historical connection status.
-  const answers = useMemo(() => messages.map((message) => answerGuide(message.question, { ...message.options, language })), [messages, language]);
   const index = session ? TOUR_STOPS.indexOf(session.id) : 0;
   const showVoiceNotice = narration.supported && !narration.hasLanguageVoice;
   const hasSettings = guide.hasDetail || showVoiceNotice;
   const showSettings = Boolean(session && hasSettings && settingsOpen);
 
-  useEffect(() => { if (open && tab === 'chat') inputRef.current?.focus(); }, [open, tab]);
-  useEffect(() => { if (open) endRef.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }, [messages, open]);
   useEffect(() => {
     const escape = (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -88,8 +58,6 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
     onAssistantOpen?.();
     resumeAfterChat.current = guide.active && !session?.paused;
     if (resumeAfterChat.current) guide.pause();
-    if (session?.id) previousTopic.current = session.id;
-    setTab('chat');
     setRouteOpen(false);
     setSettingsOpen(false);
     setOpen(true);
@@ -101,18 +69,8 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
     requestAnimationFrame(() => launcherRef.current?.focus());
   };
   const focus = (id) => { setOpen(false); setRouteOpen(false); guide.go(id, 'focus'); };
-  const ask = (question) => {
-    const value = question.trim().slice(0, 600);
-    if (!value) return;
-    const options = { previousTopic: previousTopic.current, liveStatus, animate, context: readContext?.() };
-    const answer = answerGuide(value, { ...options, language });
-    previousTopic.current = answer.topicId || previousTopic.current;
-    setMessages((old) => [...old.slice(-39), { question: value, options }]);
-    setQuery('');
-  };
   const setOption = (key, value) => guide.setSettings((old) => ({ ...old, [key]: value }));
   const startTour = () => { setOpen(false); setSettingsOpen(false); setRouteOpen(false); guide.start(); };
-  const filtered = topics.filter((topic) => normalize(`${topic.title} ${topic.group} ${topic.aliases.join(' ')}`).includes(normalize(filter)));
 
   const viewControls = (
     <div className="view-controls" role="group" aria-label={language === 'tr' ? '3B sahne kontrolleri' : '3D view controls'}>
@@ -171,30 +129,18 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
 
     {routeOpen && !open && <section className="guide-route" aria-label={ui.topics}><div className="guide-panel-heading"><button className="guide-icon-button" type="button" onClick={() => setRouteOpen(false)} aria-label={ui.close}><Icon name="close" /></button></div><div className="guide-topic-list">{topics.map((topic, i) => <button type="button" key={topic.id} className={item?.id === topic.id ? 'selected' : ''} onClick={() => { setRouteOpen(false); guide.go(topic.id, session?.mode || 'tour'); }}><span>{i + 1}</span><div>{topic.title}</div></button>)}</div></section>}
 
-    {open && <section id="asrlab-guide-panel" className="guide-panel" role="dialog" aria-modal="false" aria-label={ui.guide}>
-      <div className="guide-panel-heading"><GuideAvatar small /><h2>{ui.guide}</h2><button className="guide-icon-button" type="button" onClick={closeChat} aria-label={ui.close}><Icon name="close" /></button></div>
-      <div className="guide-tabs" role="tablist" aria-label={ui.guide}><button type="button" id="guide-chat-tab" role="tab" aria-selected={tab === 'chat'} aria-controls="guide-chat-content" onClick={() => setTab('chat')}>{ui.ask}</button><button type="button" id="guide-topics-tab" role="tab" aria-selected={tab === 'topics'} aria-controls="guide-topics-content" onClick={() => setTab('topics')}>{ui.explore}</button></div>
-      {session && <div className="guide-paused-banner">{session.phase === 'complete' ? ui.focusComplete : ui.paused}<button type="button" onClick={() => { setOpen(false); if (session.paused) guide.pause(); }}>{ui.returnTour}</button></div>}
-      {tab === 'chat' ? <>
-        <div className="guide-messages" id="guide-chat-content" role="tabpanel" aria-labelledby="guide-chat-tab">
-          {messages.length === 0 && <>
-            <p className="guide-welcome">{ui.welcomeText}</p>
-            <div className="guide-suggestions">
-              {ui.suggestions.map((text) => <button type="button" key={text} onClick={() => ask(text)}>{text}</button>)}
-            </div>
-          </>}
-          {messages.map((message, i) => (
-            <React.Fragment key={i}>
-              <div className="guide-user-message">{message.question}</div>
-              <Answer answer={answers[i]} onFocus={focus} ui={ui}
-                onFocusAsset={(id) => { setOpen(false); onFocusAsset?.(id); }}
-                onAction={(action) => { setOpen(false); onAction?.(action); }} />
-            </React.Fragment>
-          ))}
-          <div ref={endRef} />
-        </div>
-        <form className="guide-form" onSubmit={(event) => { event.preventDefault(); ask(query); }}><label className="guide-sr-only" htmlFor="guide-question">{ui.placeholder}</label><input ref={inputRef} id="guide-question" value={query} maxLength={600} onChange={(event) => setQuery(event.target.value)} placeholder={ui.placeholder} autoComplete="off" /><button type="submit" disabled={!query.trim()}>{ui.ask}</button></form>
-      </> : <div className="guide-topic-browser" id="guide-topics-content" role="tabpanel" aria-labelledby="guide-topics-tab"><label className="guide-sr-only" htmlFor="guide-topic-filter">{ui.search}</label><input id="guide-topic-filter" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={ui.search} /><div className="guide-topic-list">{filtered.map((topic) => <button type="button" key={topic.id} onClick={() => focus(topic.id)}><Icon name="play" /><div>{topic.title}<small>{topic.group}</small></div></button>)}{!filtered.length && <p className="guide-empty">{ui.empty}</p>}</div></div>}
-    </section>}
+    {open && (
+      <CopilotPanel
+        language={language}
+        guide={guide}
+        liveStatus={liveStatus}
+        animate={animate}
+        readContext={readContext}
+        onFocusAsset={onFocusAsset}
+        onAction={onAction}
+        onFocusTopic={focus}
+        onClose={closeChat}
+      />
+    )}
   </div>}</>;
 }

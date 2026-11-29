@@ -1,4 +1,4 @@
-import { GAP_MS } from './replay';
+import { GAP_MS } from './replay.js';
 
 export const SERIES = [
   ...Array.from({ length: 6 }, (_, index) => ({ id: 'j' + (index + 1), label: 'J' + (index + 1), unit: '°' })),

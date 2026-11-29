@@ -1,4 +1,4 @@
-import { TELEMETRY_FRESH_MS } from '../telemetrySchema';
+import { TELEMETRY_FRESH_MS } from '../telemetrySchema.js';
 
 export const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 2, 4];
 export const GAP_MS = TELEMETRY_FRESH_MS;
