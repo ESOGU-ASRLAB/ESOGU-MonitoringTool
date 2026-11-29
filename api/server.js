@@ -16,6 +16,7 @@ const { MongoClient } = require('mongodb');
 const { attachPresence } = require('./presence');
 const { toJointState, advanceJointState } = require('./jointState');
 const { clientIp, createRateLimiter, createConnectionLimiter } = require('./limits');
+const { createCopilotRouter } = require('./copilot/router');
 
 const PORT = Number(process.env.PORT || 3001);
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -256,6 +257,8 @@ app.get('/api/telemetry/joint-states/stream', (req, res) => {
     stopPollingIfIdle();
   });
 });
+
+app.use('/api/copilot', createCopilotRouter({ allowAnyOrigin, originAllowed }));
 
 app.use((req, res) => {
   res.status(404).json({ ok: false, error: 'not found' });
