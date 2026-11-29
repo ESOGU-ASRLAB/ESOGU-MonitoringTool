@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 1,
+  "executedAt": "2026-11-29T23:20:16.101Z",
+  "label": "SYNTHETIC TEST DATA",
+  "cases": [
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "UNAVAILABLE",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "status": "unavailable",
+        "accepted": 0
+      },
+      "actual": {
+        "accepted": 0,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "unavailable",
+        "gaps": 0,
+        "segments": 0
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "STALE",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "status": "stale"
+      },
+      "actual": {
+        "accepted": 1,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "stale",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "DUPLICATE",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "duplicate": 1,
+        "accepted": 1
+      },
+      "actual": {
+        "accepted": 1,
+        "rejected": 0,
+        "duplicate": 1,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "live",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "DELAYED",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "status": "stale",
+        "accepted": 2
+      },
+      "actual": {
+        "accepted": 2,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "stale",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "MISSING-TIME",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "rejected": 1
+      },
+      "actual": {
+        "accepted": 0,
+        "rejected": 1,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "connecting",
+        "gaps": 0,
+        "segments": 0
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "INVALID-TIME",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "rejected": 1
+      },
+      "actual": {
+        "accepted": 0,
+        "rejected": 1,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "connecting",
+        "gaps": 0,
+        "segments": 0
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "INVALID-NUMBER",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "rejected": 1
+      },
+      "actual": {
+        "accepted": 0,
+        "rejected": 1,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "connecting",
+        "gaps": 0,
+        "segments": 0
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "INCOMPLETE",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "rejected": 1
+      },
+      "actual": {
+        "accepted": 0,
+        "rejected": 1,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "connecting",
+        "gaps": 0,
+        "segments": 0
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "OUT-OF-ORDER",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "outOfOrder": 1,
+        "accepted": 2
+      },
+      "actual": {
+        "accepted": 2,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 1,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "live",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "DISCONNECT",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "disconnects": 1,
+        "status": "stale"
+      },
+      "actual": {
+        "accepted": 1,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 1,
+        "reconnects": 0,
+        "status": "stale",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "RECONNECT",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "disconnects": 1,
+        "reconnects": 1,
+        "status": "live",
+        "accepted": 2
+      },
+      "actual": {
+        "accepted": 2,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 1,
+        "reconnects": 1,
+        "status": "live",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "UNCHANGED",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "duplicate": 1,
+        "status": "stale"
+      },
+      "actual": {
+        "accepted": 1,
+        "rejected": 0,
+        "duplicate": 1,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "stale",
+        "gaps": 0,
+        "segments": 1
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "GAP",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "gaps": 1,
+        "segments": 2
+      },
+      "actual": {
+        "accepted": 2,
+        "rejected": 0,
+        "duplicate": 0,
+        "outOfOrder": 0,
+        "disconnects": 0,
+        "reconnects": 0,
+        "status": "live",
+        "gaps": 1,
+        "segments": 2
+      },
+      "status": "PASSED"
+    },
+    {
+      "classification": "synthetic",
+      "label": "SYNTHETIC TEST DATA",
+      "caseId": "IMPORT",
+      "parameters": {
+        "delayMs": 12000,
+        "gapMs": 20000
+      },
+      "expected": {
+        "rejectedImport": true
+      },
+      "actual": {
+        "rejectedImport": true
+      },
+      "status": "PASSED"
+    }
+  ]
+}

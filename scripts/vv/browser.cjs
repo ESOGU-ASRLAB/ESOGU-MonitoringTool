@@ -1,0 +1,97 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../../client/node_modules/playwright');
+const origin = new URL(process.env.PLATFORM_ORIGIN || 'http://127.0.0.1:4174').origin;
+const output = path.resolve(process.env.PLATFORM_CHECK_OUTPUT || '.tmp/phase6/browser');
+
+async function main() {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await chromium.launch({ executablePath: process.env.PLATFORM_BROWSER,
+    args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] });
+  const errors = [];
+  const checked = [];
+  async function context(options) {
+    const scope = await browser.newContext(options);
+    await scope.route((url) => url.origin !== origin, (route) => route.abort());
+    const page = await scope.newPage();
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', (error) => errors.push(error.message));
+    return page;
+  }
+  try {
+    const desktop = await context({ viewport: { width: 1536, height: 864 }, acceptDownloads: true });
+    await desktop.goto(origin);
+    await desktop.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { timeout: 120000 });
+    assert.equal(await desktop.evaluate(() => performance.getEntriesByName('matisse:vv-module').length), 0);
+    await desktop.getByRole('link', { name: 'V&V Center', exact: true }).click();
+    const dialog = desktop.getByRole('dialog', { name: 'Verification & Validation' });
+    await dialog.waitFor();
+    checked.push('lazy isolated dialog');
+    const tab = (name) => dialog.getByRole('button', { name, exact: true }).click();
+    await tab('Traceability');
+    let search = dialog.getByRole('searchbox', { name: 'Search requirements' });
+    await search.fill('TCP');
+    assert.equal(await dialog.locator('tbody tr').count(), 1);
+    await dialog.getByLabel('Verification or validation status').selectOption('BLOCKED');
+    await dialog.getByText('REQ-TCP', { exact: true }).waitFor();
+    const csv = desktop.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'CSV' }).click();
+    assert.match((await csv).suggestedFilename(), /traceability\.csv$/);
+    await search.fill('');
+    await dialog.getByLabel('Verification or validation status').selectOption('');
+    await desktop.screenshot({ path: path.join(output, 'desktop.png') });
+    checked.push('traceability filter and CSV');
+    await tab('Evidence');
+    await dialog.getByRole('searchbox', { name: 'Search evidence' }).fill('EV-BASE-GPU');
+    await dialog.locator('#EV-BASE-GPU summary').click();
+    await dialog.getByText('SHA-256', { exact: true }).waitFor();
+    await tab('Telemetry');
+    const run = dialog.getByRole('button', { name: 'Run synthetic case' });
+    assert(await run.isDisabled());
+    await dialog.getByLabel('Enable synthetic test mode').check();
+    await dialog.getByLabel('Fault scenario').selectOption('GAP');
+    await run.click();
+    await dialog.getByText(/"gaps": 1/).waitFor();
+    await tab('Experiments');
+    await dialog.getByText(/Local execution records/).waitFor();
+    checked.push('authorized evidence and isolated synthetic audit');
+    await tab('Kinematics');
+    await dialog.getByRole('button', { name: 'Calculate synthetic example' }).click();
+    await dialog.getByText(/"rmse": 1.581/).waitFor();
+    await tab('Reports');
+    await dialog.getByRole('button', { name: 'Generate report' }).click();
+    const download = desktop.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Markdown', exact: true }).click();
+    assert.match((await download).suggestedFilename(), /^REPORT-VERIFICATION-.*\.md$/);
+    await dialog.getByRole('button', { name: 'Close V&V' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    checked.push('comparison and deterministic report');
+    await desktop.getByRole('button', { name: 'Digital Twin Assistant' }).click();
+    const assistant = desktop.locator('#asrlab-guide-panel');
+    await assistant.locator('#guide-question').fill('Has physical TCP calibration been completed?');
+    await assistant.locator('.guide-form button[type=submit]').click();
+    await assistant.getByText(/Physical TCP calibration is blocked/).waitFor();
+    await desktop.context().close();
+    checked.push('read-only V&V Copilot');
+
+    const mobile = await context({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await mobile.goto(origin + '/vv/');
+    await mobile.getByRole('heading', { name: 'Verification & Validation' }).waitFor();
+    assert.equal(await mobile.locator('.twin-render-surface canvas').count(), 0);
+    await mobile.getByRole('navigation', { name: 'V&V sections' }).getByRole('button', { name: 'Requirements' }).tap();
+    await mobile.getByRole('searchbox', { name: 'Search requirements' }).fill('TCP');
+    await mobile.locator('#REQ-TCP summary').tap();
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390);
+    await mobile.screenshot({ path: path.join(output, 'mobile.png') });
+    await mobile.getByRole('button', { name: 'Türkçe' }).click();
+    await mobile.getByRole('heading', { name: 'Doğrulama ve Geçerleme' }).waitFor();
+    await mobile.context().close();
+    assert.deepEqual(errors, []);
+    checked.push('mobile direct route, touch and Turkish UI');
+    console.log(JSON.stringify({ executedAt: new Date().toISOString(), chrome: browser.version(),
+      status: 'PASSED', checked, errors }, null, 2));
+  } finally { await browser.close(); }
+}
+
+main().catch((error) => { console.error(error); process.exitCode = 1; });

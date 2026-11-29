@@ -1,0 +1,75 @@
+{
+  "reportId": "MATISSE-RPT-RENDERING-PERFORMANCE-20261129-002",
+  "title": "Rendering performance report",
+  "category": "rendering-performance",
+  "language": "en",
+  "createdAt": "2026-11-29T23:32:31.993Z",
+  "projectRevision": "2603f22",
+  "dataSource": "artifacts/platform-phase-4/benchmark-summary.json",
+  "reportingPeriod": "Phase 4 Repeatable Benchmark Suite (5x Intel Arc 140V + 3x SwiftShader)",
+  "dataClassification": "DOCUMENTATION",
+  "metrics": {
+    "revision": "2603f22",
+    "hardwareRenderer": "Intel(R) Arc(TM) 140V GPU (16GB) Direct3D11",
+    "viewport": "960x600",
+    "lod": "vr",
+    "hardwareBalanced": {
+      "runs": 5,
+      "drawCallsBefore": 1669,
+      "drawCallsAfter": 1569,
+      "drawCallsDelta": -100,
+      "gpuGeometriesBefore": 665,
+      "gpuGeometriesAfter": 563,
+      "instancedMeshesBefore": 16,
+      "instancedMeshesAfter": 31,
+      "frameTimeP50Ms": 33.3,
+      "frameTimeP95BeforeMs": 59.5,
+      "frameTimeP95AfterMs": 52.1,
+      "frameTimeP99BeforeMs": 224.9,
+      "frameTimeP99AfterMs": 151.2,
+      "coldInteractiveMedianMs": 1501.1,
+      "warmInteractiveBeforeMs": 1264.8,
+      "warmInteractiveAfterMs": 1130.1,
+      "warmCompleteBeforeMs": 2562.3,
+      "warmCompleteAfterMs": 2483.5
+    },
+    "hardwarePerformancePreset": {
+      "runs": 5,
+      "drawCalls": 1545,
+      "coldInteractiveMedianMs": 1201.4,
+      "completeTransferBytes": 20693594,
+      "transferSavingsBytes": 728268,
+      "estimatedTextureVramMB": 185.13,
+      "vramSavingsMB": 40.9
+    },
+    "swiftShaderBalanced": {
+      "runs": 3,
+      "completeBeforeMs": 51125.9,
+      "completeAfterMs": 45853.1,
+      "completeDeltaSeconds": -5.27,
+      "interactiveAfterMs": 3376
+    },
+    "activeClientQuality": "balanced"
+  },
+  "evidence": [
+    {
+      "sourcePath": "artifacts/platform-phase-4/benchmark-summary.json",
+      "note": "Median/min/max hardware GPU and separate SwiftShader runs"
+    },
+    {
+      "sourcePath": "docs/platform-phase-4.md",
+      "note": "Draw-call, geometry, VRAM, and progressive-loading analysis"
+    }
+  ],
+  "limitations": [
+    "MongoDB Atlas currently exposes only one latest-state document for the monitoring robots.",
+    "Four observed read-only database checks in Phase 3 returned an unchanged source timestamp.",
+    "Production historical-data integration remains blocked pending an authorized time-series archive.",
+    "Physical robot telemetry synchronization and live motion fidelity have not been independently validated on site.",
+    "Physical TCP calibration has not been completed; displayed TCP trajectories are model-derived from URDF/scene transforms.",
+    "Physical Meta Quest / VR headset hardware testing remains pending; WebXR verification uses the Meta Quest 3 IWER emulator.",
+    "Hardware GPU benchmarks reflect one Intel Arc 140V Windows laptop; headless D3D11 rendering timing caps near 30 Hz.",
+    "Offline static-mesh collision screening reported 16 virtual axis1_carriage vs axis1_chain contacts at a1=0..8000 mm because offline BVH does not run the GPU vertex-shader chain fold; runtime-versus-offline geometry correlation remains an open follow-up."
+  ],
+  "confidentialityNotice": "Generated locally only; no automatic upload or transmission occurs. Do not share confidential CAD or restricted project views without authorization."
+}

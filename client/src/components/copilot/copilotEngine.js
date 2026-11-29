@@ -735,6 +735,14 @@ export async function queryCopilot(
     retriever,
   });
   const rawQuestion = String(question || '').trim().slice(0, 600);
+  const normalized = normalize(rawQuestion);
+  const verificationIntent = /\b(?:req|exp|ev)-[a-z0-9-]+\b|\b(?:verification|validation|requirements?|traceability|reproduc(?:e|ible)|experiments?|gereksinim|dogrulama|gecerleme|izlenebilirlik|deneyler)\b|physical tcp calibration|fiziksel tcp kalibrasyon|software tests|yazilim test|(?:latest|son|guncel).*(?:benchmark|performance|kiyaslama|performans)/i
+    .test(normalized);
+  if (verificationIntent && !base.policyBlocked) {
+    const { answerVerification, verificationTools } = await import('../../vv/copilot.js');
+    const { execute } = createToolRegistry({ getRuntimeState: () => ({ language, verification: verificationTools }) });
+    return { ...base, classification: DATA_CLASSIFICATIONS.DOCUMENTATION, ...answerVerification(normalized, rawQuestion, language, execute) };
+  }
   if (!rawQuestion || base.policyBlocked || !allowRemoteProvider || !providerStatus?.configured || typeof fetchImpl !== 'function') {
     return base;
   }

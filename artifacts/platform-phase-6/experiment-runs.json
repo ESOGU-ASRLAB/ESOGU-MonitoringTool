@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "assessedRevision": "REV-PHASE52",
+  "revisions": [
+    {
+      "id": "REV-PHASE3",
+      "commit": "dd608834952213c6345e051420109cb71de65ef9",
+      "branch": "platform/historical-analytics",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "60f9f909c150d03b9f9548f6d202a4e01f1dd7b8cb2f2dfe813501dede00290f"
+    },
+    {
+      "id": "REV-PHASE4",
+      "commit": "2603f22d1a5d2e2c1b8b3eafe1b44d68319c7ab3",
+      "branch": "platform/advanced-graphics-xr",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "d3a219f89ac70021a638247e5d2717925e6f54daf4224330daff4d410e4d95e1"
+    },
+    {
+      "id": "REV-PHASE5",
+      "commit": "3b504eee3635845df554bc3e892c0bee098748aa",
+      "branch": "platform/industrial-ai-intelligence",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "08fd56a8970ba52fb8d8bfb27c83c49ee6e3cb8ab68363ddb1bf02aaf29dc03e"
+    },
+    {
+      "id": "REV-PHASE51",
+      "commit": "56b97c1643ddceb841e2d7aef13243fba2830567",
+      "branch": "platform/critical-performance-recovery",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "330342420ac178d406c28aa1801f46ecdfe268b54222d40fa86bca129e33fdc9"
+    },
+    {
+      "id": "REV-PHASE52",
+      "commit": "fd3de5053a5797eb2fe1b68a02cba68947387fd6",
+      "branch": "platform/critical-performance-recovery",
+      "tag": "phase-5.2-rc.1",
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "330342420ac178d406c28aa1801f46ecdfe268b54222d40fa86bca129e33fdc9"
+    }
+  ],
+  "runs": [
+    {
+      "id": "RUN-ARCH-ASSET",
+      "caseId": "CASE-ASSET",
+      "experimentId": "EXP-INTERACTION",
+      "revision": "REV-PHASE52",
+      "classification": "browser",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BASE-BROWSER"
+      ],
+      "archived": true,
+      "executedAt": null,
+      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "command": "See Phase 5.2 validation report",
+      "environment": {
+        "os": "Windows",
+        "build": "CRA production"
+      },
+      "repetitions": 1,
+      "limitation": "Archived report retains scope and manual acceptance limitations."
+    },
+    {
+      "id": "RUN-ARCH-CAMERA",
+      "caseId": "CASE-CAMERA",
+      "experimentId": "EXP-INTERACTION",
+      "revision": "REV-PHASE52",
+      "classification": "browser",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BASE-BROWSER"
+      ],
+      "archived": true,
+      "executedAt": null,
+      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "command": "See Phase 5.2 validation report",
+      "environment": {
+        "os": "Windows",
+        "build": "CRA production"
+      },
+      "repetitions": 1,
+      "limitation": "Archived report retains scope and manual acceptance limitations."
+    },
+    {
+      "id": "RUN-ARCH-ENGINEERING",
+      "caseId": "CASE-ENGINEERING",
+      "experimentId": "EXP-INTERACTION",
+      "revision": "REV-PHASE52",
+      "classification": "browser",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BASE-BROWSER"
+      ],
+      "archived": true,
+      "executedAt": null,
+      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "command": "See Phase 5.2 validation report",
+      "environment": {
+        "os": "Windows",
+        "build": "CRA production"
+      },
+      "repetitions": 1,
+      "limitation": "Archived report retains scope and manual acceptance limitations."
+    },
+    {
+      "id": "RUN-ARCH-QUALITY",
+      "caseId": "CASE-QUALITY",
+      "experimentId": "EXP-RENDER",
+      "revision": "REV-PHASE52",
+      "classification": "browser",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BASE-BROWSER"
+      ],
+      "archived": true,
+      "executedAt": null,
+      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "command": "See Phase 5.2 validation report",
+      "environment": {
+        "os": "Windows",
+        "build": "CRA production"
+      },
+      "repetitions": 1,
+      "limitation": "Archived report retains scope and manual acceptance limitations."
+    },
+    {
+      "id": "RUN-ARCH-HISTORY",
+      "caseId": "CASE-HISTORY",
+      "experimentId": "EXP-REPLAY",
+      "revision": "REV-PHASE52",
+      "classification": "browser",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BASE-BROWSER"
+      ],
+      "archived": true,
+      "executedAt": null,
+      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "command": "See Phase 5.2 validation report",
+      "environment": {
+        "os": "Windows",
+        "build": "CRA production"
+      },
+      "repetitions": 1,
+      "limitation": "Archived report retains scope and manual acceptance limitations."
+    }
+  ]
+}

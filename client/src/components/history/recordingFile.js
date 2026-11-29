@@ -1,6 +1,6 @@
-import { normalizeSample, SCHEMA_VERSION, SOURCE_CLASS, UNITS, validRobot, validTimestamp } from '../telemetrySchema';
-import { MAX_SAMPLES, orderedSamples } from './historyAdapter';
-import { EVENT_INFO, MAX_EVENTS } from './recorder';
+import { normalizeSample, SCHEMA_VERSION, SOURCE_CLASS, UNITS, validRobot, validTimestamp } from '../telemetrySchema.js';
+import { MAX_SAMPLES, orderedSamples } from './historyAdapter.js';
+import { EVENT_INFO, MAX_EVENTS } from './recorder.js';
 
 export const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const LIMITATIONS = ['Source time depends on publisher clock', 'SSE samples are polled snapshots', 'Gaps do not establish missing sample counts',

@@ -1,4 +1,4 @@
-import { normalizeSample, validRobot, validTimestamp } from '../telemetrySchema';
+import { normalizeSample, validRobot, validTimestamp } from '../telemetrySchema.js';
 
 export const MAX_SAMPLES = 20000;
 

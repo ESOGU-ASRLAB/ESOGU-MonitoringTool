@@ -1,0 +1,472 @@
+{
+  "executedAt": "2026-11-29T23:34:03.259Z",
+  "classification": "model",
+  "toleranceMm": 0.001,
+  "robots": [
+    {
+      "id": "ur10e",
+      "axes": [
+        "+z",
+        "+y",
+        "+y",
+        "+y",
+        "-z",
+        "+y"
+      ],
+      "baseM": [
+        -0.147,
+        0.58635,
+        0
+      ],
+      "yawRad": 0,
+      "chainNodes": 20,
+      "maximumErrorMm": 5.087681048627601e-13,
+      "runs": [
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "railM": 0,
+          "expectedM": [
+            1.277132,
+            0.7177520000000001,
+            -0.48778900000000003
+          ],
+          "projectorErrorMm": 2.482534153247273e-13,
+          "mountedErrorMm": 2.482534153247273e-13
+        },
+        {
+          "jointsDeg": [
+            17,
+            -73,
+            28,
+            -112,
+            41,
+            13
+          ],
+          "railM": 0.41,
+          "expectedM": [
+            0.19097289576330653,
+            2.0861969147595425,
+            -0.8148159464958398
+          ],
+          "projectorErrorMm": 5.034405433428661e-13,
+          "mountedErrorMm": 5.087681048627601e-13
+        },
+        {
+          "jointsDeg": [
+            -23,
+            37,
+            -61,
+            74,
+            -19,
+            54
+          ],
+          "railM": 1.65,
+          "expectedM": [
+            0.8305277871443498,
+            0.5071416525926149,
+            -1.805062693421887
+          ],
+          "projectorErrorMm": 4.710277376051325e-13,
+          "mountedErrorMm": 4.577566798522238e-13
+        },
+        {
+          "jointsDeg": [
+            37,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            0.7535815786751043,
+            0.7177520000000002,
+            -1.4305382714514219
+          ],
+          "projectorErrorMm": 3.14018491736755e-13,
+          "mountedErrorMm": 3.14018491736755e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            37,
+            0,
+            0,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            0.9309310496628045,
+            -0.08433757436007516,
+            -0.6877890000000001
+          ],
+          "projectorErrorMm": 1.2412670766236365e-13,
+          "mountedErrorMm": 1.2412670766236365e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            37,
+            0,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            1.054547743427281,
+            0.283911779437809,
+            -0.687789
+          ],
+          "projectorErrorMm": 5.551115123125783e-14,
+          "mountedErrorMm": 5.551115123125783e-14
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            37,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            1.1696472831552684,
+            0.6279080430414734,
+            -0.687789
+          ],
+          "projectorErrorMm": 0,
+          "mountedErrorMm": 0
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            0,
+            37,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            1.3879827644797158,
+            0.7177520000000001,
+            -0.5248910129090809
+          ],
+          "projectorErrorMm": 3.3306690738754696e-13,
+          "mountedErrorMm": 3.3306690738754696e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            37
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            1.2392766795189374,
+            0.6046103729184351,
+            -0.687789
+          ],
+          "projectorErrorMm": 2.220446049250313e-13,
+          "mountedErrorMm": 2.220446049250313e-13
+        }
+      ]
+    },
+    {
+      "id": "kawasaki",
+      "axes": [
+        "-z",
+        "+z",
+        "-z",
+        "+z",
+        "-z",
+        "+z"
+      ],
+      "baseM": [
+        -2.301949,
+        0.17,
+        0
+      ],
+      "yawRad": 1.5707963267948966,
+      "adapter": {
+        "position": [
+          0.001,
+          0.263,
+          0.26
+        ],
+        "rotation": [
+          0,
+          3.141592653589793,
+          0
+        ]
+      },
+      "chainNodes": 18,
+      "maximumErrorMm": 5.438959822042073e-13,
+      "runs": [
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "railM": 0,
+          "expectedM": [
+            -2.0169490000000003,
+            1.706,
+            -0.0009999999999999423
+          ],
+          "projectorErrorMm": 5.168415296131269e-13,
+          "mountedErrorMm": 5.168415296131269e-13
+        },
+        {
+          "jointsDeg": [
+            17,
+            -73,
+            28,
+            -112,
+            41,
+            13
+          ],
+          "railM": 0.41,
+          "expectedM": [
+            -2.7675262166344505,
+            0.7006211223204292,
+            -0.7524144554779275
+          ],
+          "projectorErrorMm": 5.438959822042073e-13,
+          "mountedErrorMm": 5.438959822042073e-13
+        },
+        {
+          "jointsDeg": [
+            -23,
+            37,
+            -61,
+            74,
+            -19,
+            54
+          ],
+          "railM": 1.65,
+          "expectedM": [
+            -1.2139192057119015,
+            1.0121962086941498,
+            -2.0663946385123766
+          ],
+          "projectorErrorMm": 4.965068306494546e-13,
+          "mountedErrorMm": 4.965068306494546e-13
+        },
+        {
+          "jointsDeg": [
+            37,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            -2.021983112248818,
+            1.706,
+            -0.18595462442119876
+          ],
+          "projectorErrorMm": 2.482534153247273e-13,
+          "mountedErrorMm": 2.482534153247273e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            37,
+            0,
+            0,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            -1.4122647481610802,
+            1.557210730678416,
+            -0.20099999999999985
+          ],
+          "projectorErrorMm": 5.438959822042073e-13,
+          "mountedErrorMm": 5.438959822042073e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            37,
+            0,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            -2.3607252246487085,
+            1.5374388331561173,
+            -0.20100000000000004
+          ],
+          "projectorErrorMm": 4.518280359883027e-13,
+          "mountedErrorMm": 4.518280359883027e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            37,
+            0,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            -2.0169490000000003,
+            1.706,
+            -0.20099999999999996
+          ],
+          "projectorErrorMm": 5.087681048627601e-13,
+          "mountedErrorMm": 5.087681048627601e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            0,
+            37,
+            0
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            -2.130090224352585,
+            1.6681434758888911,
+            -0.20099999999999998
+          ],
+          "projectorErrorMm": 1.1102230246251565e-13,
+          "mountedErrorMm": 1.1102230246251565e-13
+        },
+        {
+          "jointsDeg": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            37
+          ],
+          "railM": 0.2,
+          "expectedM": [
+            -2.0169490000000003,
+            1.706,
+            -0.20099999999999996
+          ],
+          "projectorErrorMm": 5.155369359468229e-13,
+          "mountedErrorMm": 5.155369359468229e-13
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "ur10e": {
+      "source": "client/src/meshes/Universal_Robots_ROS2_Description/urdf/ur_macro.xacro",
+      "joints": [
+        {
+          "joint": "shoulder_pan_joint",
+          "originM": [
+            -0.000004,
+            0,
+            0.09955
+          ],
+          "axis": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "joint": "shoulder_lift_joint",
+          "originM": [
+            0,
+            0.086,
+            0.09
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "joint": "elbow_joint",
+          "originM": [
+            0.612099,
+            0.021891,
+            -0.000601
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "joint": "wrist_1_joint",
+          "originM": [
+            0.571598,
+            0.002,
+            0
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "joint": "wrist_2_joint",
+          "originM": [
+            0,
+            0.054,
+            -0.061699
+          ],
+          "axis": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "joint": "wrist_3_joint",
+          "originM": [
+            0,
+            0.061698,
+            -0.054
+          ],
+          "axis": [
+            0,
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    "kawasaki": "Authored visualization chain. No independent manufacturer calibration dataset."
+  },
+  "scope": "Scene-local model transforms in metres, authored ROS Z-up to Three.js Y-up, joints in degrees, rail along scene -Z. Independent scalar composition uses the same approved authored offsets. No physical calibration."
+}

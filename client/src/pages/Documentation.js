@@ -44,12 +44,14 @@ export default function Documentation() {
   const historyTitle = tr ? 'Kayıt, tekrar oynatma ve analiz' : 'Recording, replay and analytics';
   const graphicsTitle = tr ? 'Sunum, aydınlatma ve XR' : 'Presentation, lighting and XR';
   const copilotTitle = tr ? 'Endüstriyel AI Asistanı ve bilgi grafiği' : 'Industrial AI Copilot and knowledge graph';
+  const verificationTitle = tr ? 'Doğrulama ve Geçerleme Merkezi' : 'Verification & Validation Center';
   const sections = [
     SECTIONS[0],
     { id: 'monitoring', title: monitoringTitle },
     { id: 'history', title: historyTitle },
     { id: 'graphics-xr', title: graphicsTitle },
     { id: 'ai-copilot', title: copilotTitle },
+    { id: 'verification', title: verificationTitle },
     ...SECTIONS.slice(1),
   ];
   return (
@@ -119,6 +121,15 @@ export default function Documentation() {
         <p>{tr
           ? 'Raporlar sekmesi deterministik hesaplamalarla yerel Markdown ve JSON mühendislik raporları üretir ve hiçbir veriyi dış sunuculara yüklemez.'
           : 'The Reports tab generates local Markdown and JSON engineering reports from deterministic calculations without uploading session data.'}</p>
+
+        <Anchor id="verification">{verificationTitle}</Anchor>
+        <p>{tr
+          ? 'D&G Merkezi gereksinimleri, yürütülen deneyleri ve onaylı kanıt üstverisini yazılım ve model revizyonuna bağlar. Yazılım doğrulaması, model hesapları ve fiziksel geçerleme farklı kanıt sınıflarına sahiptir.'
+          : 'The V&V Center links requirements, recorded experiments, and approved evidence metadata to software and model revisions. Software verification, model calculations, and physical validation use distinct evidence classes.'}</p>
+        <p>{tr
+          ? 'Sentetik test modu yerel ve isteğe bağlıdır. Fiziksel ölçüm karşılaştırmaları yetkili kaynak, ortak koordinat referansı, birim ve belirsizlik gerektirir. Kullanıcı kabulü ve fiziksel geçerleme açık öğeler olarak gösterilir.'
+          : 'Synthetic test mode is local and opt-in. Physical comparisons require authorized data, a common coordinate frame, units, and measurement uncertainty. Manual acceptance and physical validation are tracked as open items.'}</p>
+        <p><a href="/vv/">{verificationTitle}</a></p>
 
         <Anchor id="labs">ESOGU laboratories</Anchor>
         <div className="doc-labs">

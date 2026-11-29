@@ -66,11 +66,13 @@ function lazyWithRecovery(load) {
 // and Worker call useGLTF.preload at import time, which would start ~2 MB of
 // GLB downloads on pages that show no 3D at all.
 const DigitalTwin = lazyWithRecovery(() => import('./pages/DigitalTwin'));
+const Verification = lazyWithRecovery(() => import('./pages/Verification'));
 
 // Pages chosen by path: the technical guide at /docs, the VR guide at /vr, the
 // twin otherwise.
 const isDocs = () => /^\/docs\/?$/.test(window.location.pathname);
 const isVR = () => /^\/vr\/?$/.test(window.location.pathname);
+const isVerification = () => /^\/vv\/?$/.test(window.location.pathname);
 
 // The twin moves its arms at the stream's pace; the guides only show the
 // badge, so they ask the API to poll MongoDB every 2 s instead of 4 times a second.
@@ -87,7 +89,7 @@ function readAmbientSoundEnabled() {
 }
 
 export default function App() {
-  const onGuide = isDocs() || isVR();
+  const onGuide = isDocs() || isVR() || isVerification();
   // One telemetry stream per page, for the navbar's badge on every page and
   // for the twin's arms (telemetryStream.js).
   const liveStatus = useTelemetryStream(onGuide ? GUIDE_STREAM_MS : TWIN_STREAM_MS); // 'connecting' | 'live' | 'offline'
@@ -96,6 +98,7 @@ export default function App() {
   const [ambientSoundDucked, setAmbientSoundDucked] = useState(false);
   const [immersiveAudio, setImmersiveAudio] = useState(false);
   const [audioMix, setAudioMix] = useState(DEFAULT_AUDIO_MIX);
+  const [showVerification, setShowVerification] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem(AMBIENT_SOUND_STORAGE_KEY, String(ambientSoundEnabled)); } catch { /* Storage is optional. */ }
@@ -107,6 +110,7 @@ export default function App() {
       <Navbar
         liveStatus={onGuide ? liveStatus : workspaceDataMode || liveStatus}
         workspace={!onGuide}
+        onOpenVerification={onGuide ? undefined : () => setShowVerification(true)}
         ambientSoundEnabled={ambientSoundEnabled}
         onToggleAmbientSound={() => setAmbientSoundEnabled((enabled) => !enabled)}
       />
@@ -114,11 +118,12 @@ export default function App() {
       <main className="app-main">
         {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : (
           <Suspense fallback={<SceneLoading />}>
-            <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode} onBackgroundAudioDucked={setAmbientSoundDucked}
-              onImmersiveAudio={setImmersiveAudio} audioMix={audioMix} setAudioMix={setAudioMix} />
+            {isVerification() ? <Verification /> : <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode}
+              onBackgroundAudioDucked={setAmbientSoundDucked} onImmersiveAudio={setImmersiveAudio} audioMix={audioMix} setAudioMix={setAudioMix} />}
           </Suspense>
         )}
       </main>
+      {showVerification && <Suspense fallback={<SceneLoading />}><Verification onClose={() => setShowVerification(false)} /></Suspense>}
       <Footer />
     </div>
     </LanguageProvider>

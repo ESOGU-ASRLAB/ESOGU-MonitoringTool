@@ -1,5 +1,5 @@
-import { STREAMED_ROBOT_IDS, TELEMETRY_FRESH_MS } from '../telemetrySchema';
-import { MAX_SAMPLES, orderedSamples } from './historyAdapter';
+import { STREAMED_ROBOT_IDS, TELEMETRY_FRESH_MS } from '../telemetrySchema.js';
+import { MAX_SAMPLES, orderedSamples } from './historyAdapter.js';
 
 export const MAX_EVENTS = 256;
 export const EVENT_INFO = Object.freeze({

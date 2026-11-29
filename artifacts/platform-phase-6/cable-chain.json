@@ -1,0 +1,231 @@
+{
+  "executedAt": "2026-11-29T23:22:39.427Z",
+  "classification": "model",
+  "thresholdMm": 20,
+  "staticBelowThreshold": 16,
+  "foldedBelowThreshold": 22,
+  "note": "null means no distance found within the 20 mm screening cutoff. LOD lo, sampled authored axis positions, CPU fold mapped to matching triangle vertices. GPU precision and real cable geometry are outside scope.",
+  "status": "INCONCLUSIVE",
+  "record": [
+    {
+      "robot": "robot1",
+      "axis1Mm": 0,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 200,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 500,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 1000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 2000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 4000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 6000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 8000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 10000,
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 12000,
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 15247,
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 9.094947017729282e-13,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 0,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 200,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 500,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 1000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 2000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 4000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 6000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 8000,
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 10000,
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 12000,
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 15247,
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 9.094947017729282e-13,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    }
+  ]
+}

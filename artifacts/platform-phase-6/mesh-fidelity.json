@@ -1,0 +1,470 @@
+{
+  "executedAt": "2026-11-29T23:20:23.723Z",
+  "classification": "cad",
+  "sourceCadStatus": "BLOCKED",
+  "method": "Fixed-stride vertex samples, directional nearest triangle-surface distances in mm. This sampling is not area-uniform and does not bound maximum deviation.",
+  "pairs": [
+    {
+      "reference": {
+        "identity": "robot1/hi/axis1_chain.glb",
+        "sha256": "61cb228dcab0e005aa0853b687c04d20c82ec45bf4d137a0a6090535d0fa7960",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.494303703308105,
+            3.0501458644866943,
+            -0.9776692986488342
+          ],
+          [
+            -2.960770606994629,
+            3.266309976577759,
+            -0.5974288582801819
+          ]
+        ],
+        "vertices": 160317,
+        "triangles": 320690,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "derived": {
+        "identity": "robot1/lo/axis1_chain.glb",
+        "sha256": "d3ea65177bbaf99a0829cfeaba893a397da4fe253145d8eceadc3969d5fa9170",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.494303703308105,
+            3.0501458644866943,
+            -0.9776692986488342
+          ],
+          [
+            -2.9607696533203125,
+            3.266309976577759,
+            -0.5974287986755371
+          ]
+        ],
+        "vertices": 30384,
+        "triangles": 60270,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "models": "Visualization LOD only",
+      "conversionMethod": "Repository display GLB tiers. Refer to scripts/otokar/optimize_stages.mjs and build_vr_tier.mjs.",
+      "toleranceMm": null,
+      "referenceToDerived": {
+        "samples": 96,
+        "meanMm": 0.5169826860973948,
+        "maximumMm": 2.9397161149408313
+      },
+      "derivedToReference": {
+        "samples": 96,
+        "meanMm": 0.10671621796936637,
+        "maximumMm": 0.9707448525960876
+      }
+    },
+    {
+      "reference": {
+        "identity": "robot1/hi/axis1_chain.glb",
+        "sha256": "61cb228dcab0e005aa0853b687c04d20c82ec45bf4d137a0a6090535d0fa7960",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.494303703308105,
+            3.0501458644866943,
+            -0.9776692986488342
+          ],
+          [
+            -2.960770606994629,
+            3.266309976577759,
+            -0.5974288582801819
+          ]
+        ],
+        "vertices": 160317,
+        "triangles": 320690,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "derived": {
+        "identity": "robot1/vr/axis1_chain.glb",
+        "sha256": "956c7d39293cc03890a52a373235328067818dada81ab2655b7fcd7b457a100c",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.494303703308105,
+            3.0501458644866943,
+            -0.9776692986488342
+          ],
+          [
+            -2.9607696533203125,
+            3.266309976577759,
+            -0.5974287986755371
+          ]
+        ],
+        "vertices": 10009,
+        "triangles": 18114,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "models": "Visualization LOD only",
+      "conversionMethod": "Repository display GLB tiers. Refer to scripts/otokar/optimize_stages.mjs and build_vr_tier.mjs.",
+      "toleranceMm": null,
+      "referenceToDerived": {
+        "samples": 96,
+        "meanMm": 1.2091691587360558,
+        "maximumMm": 5.2435680739707555
+      },
+      "derivedToReference": {
+        "samples": 96,
+        "meanMm": 0.09365597696328935,
+        "maximumMm": 0.9707447468302982
+      }
+    },
+    {
+      "reference": {
+        "identity": "robot2/hi/axis1_chain.glb",
+        "sha256": "ffff20ca772b66ee0c8c4a96947919a305a886ae70d79463aea1dc3ea0bc8351",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.496603965759277,
+            -3.54066801071167,
+            -0.9776902794837952
+          ],
+          [
+            -2.963070869445801,
+            -3.3245038986206055,
+            -0.5974498391151428
+          ]
+        ],
+        "vertices": 160256,
+        "triangles": 320588,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "derived": {
+        "identity": "robot2/lo/axis1_chain.glb",
+        "sha256": "f112ec31f40f07501927140b15f333ec99b1cd6e02fc4328635b16ee81f7f9f9",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.496603965759277,
+            -3.54066801071167,
+            -0.9776902794837952
+          ],
+          [
+            -2.9631404876708984,
+            -3.3245058059692383,
+            -0.5974529385566711
+          ]
+        ],
+        "vertices": 30401,
+        "triangles": 60234,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "models": "Visualization LOD only",
+      "conversionMethod": "Repository display GLB tiers. Refer to scripts/otokar/optimize_stages.mjs and build_vr_tier.mjs.",
+      "toleranceMm": null,
+      "referenceToDerived": {
+        "samples": 96,
+        "meanMm": 0.5341016849101834,
+        "maximumMm": 3.079153397644597
+      },
+      "derivedToReference": {
+        "samples": 96,
+        "meanMm": 0.12138564859579955,
+        "maximumMm": 1.505214185854959
+      }
+    },
+    {
+      "reference": {
+        "identity": "robot2/hi/axis1_chain.glb",
+        "sha256": "ffff20ca772b66ee0c8c4a96947919a305a886ae70d79463aea1dc3ea0bc8351",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.496603965759277,
+            -3.54066801071167,
+            -0.9776902794837952
+          ],
+          [
+            -2.963070869445801,
+            -3.3245038986206055,
+            -0.5974498391151428
+          ]
+        ],
+        "vertices": 160256,
+        "triangles": 320588,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "derived": {
+        "identity": "robot2/vr/axis1_chain.glb",
+        "sha256": "55b2f759c73393de7fcf5539ef833613d80d5e6fe8c566185c4345158aff83f1",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -11.496603965759277,
+            -3.54066801071167,
+            -0.9776902794837952
+          ],
+          [
+            -2.9636611938476562,
+            -3.324518918991089,
+            -0.5974761247634888
+          ]
+        ],
+        "vertices": 9841,
+        "triangles": 18010,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "models": "Visualization LOD only",
+      "conversionMethod": "Repository display GLB tiers. Refer to scripts/otokar/optimize_stages.mjs and build_vr_tier.mjs.",
+      "toleranceMm": null,
+      "referenceToDerived": {
+        "samples": 96,
+        "meanMm": 1.5003392319939453,
+        "maximumMm": 4.900394834436122
+      },
+      "derivedToReference": {
+        "samples": 96,
+        "meanMm": 0.07467544890021542,
+        "maximumMm": 0.4722319824515819
+      }
+    },
+    {
+      "reference": {
+        "identity": "bus/hi/body.glb",
+        "sha256": "5ad4187508dae36f2521dffd3519854efca9a88ec7ab711fb4680464efcaa0b8",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -9.613097190856934,
+            -1.259576678276062,
+            0.1391068994998932
+          ],
+          [
+            2.353163719177246,
+            1.2566760778427124,
+            2.9891557693481445
+          ]
+        ],
+        "vertices": 588895,
+        "triangles": 1199012,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "derived": {
+        "identity": "bus/lo/body.glb",
+        "sha256": "8eeb1a32c5931fd0c4aaa194ab4469f637a08ff8147be62df33e6814855020b1",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -9.613097190856934,
+            -1.259576678276062,
+            0.1401069015264511
+          ],
+          [
+            2.353163719177246,
+            1.2566760778427124,
+            2.988694906234741
+          ]
+        ],
+        "vertices": 230681,
+        "triangles": 399554,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "models": "Visualization LOD only",
+      "conversionMethod": "Repository display GLB tiers. Refer to scripts/otokar/optimize_stages.mjs and build_vr_tier.mjs.",
+      "toleranceMm": null,
+      "referenceToDerived": {
+        "samples": 96,
+        "meanMm": 0.3893828412812404,
+        "maximumMm": 4.629007227493357
+      },
+      "derivedToReference": {
+        "samples": 96,
+        "meanMm": 0.09380286447374166,
+        "maximumMm": 0.4608035087585449
+      }
+    },
+    {
+      "reference": {
+        "identity": "bus/hi/body.glb",
+        "sha256": "5ad4187508dae36f2521dffd3519854efca9a88ec7ab711fb4680464efcaa0b8",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -9.613097190856934,
+            -1.259576678276062,
+            0.1391068994998932
+          ],
+          [
+            2.353163719177246,
+            1.2566760778427124,
+            2.9891557693481445
+          ]
+        ],
+        "vertices": 588895,
+        "triangles": 1199012,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "derived": {
+        "identity": "bus/vr/body.glb",
+        "sha256": "edf40a91e1468baf6043a756763657ba5602529ec47e86e3419e621d999c9e03",
+        "units": "m",
+        "modelFrame": "GLB scene origins",
+        "nodes": [
+          {
+            "name": null,
+            "children": []
+          }
+        ],
+        "boundsM": [
+          [
+            -9.606523513793945,
+            -1.259576678276062,
+            0.1401069015264511
+          ],
+          [
+            2.353163719177246,
+            1.2560237646102905,
+            2.949899673461914
+          ]
+        ],
+        "vertices": 44911,
+        "triangles": 50364,
+        "material": [
+          "runtime material assignment"
+        ],
+        "normalCount": 0,
+        "invalidNormals": null
+      },
+      "models": "Visualization LOD only",
+      "conversionMethod": "Repository display GLB tiers. Refer to scripts/otokar/optimize_stages.mjs and build_vr_tier.mjs.",
+      "toleranceMm": null,
+      "referenceToDerived": {
+        "samples": 96,
+        "meanMm": 7.962623941312434,
+        "maximumMm": 156.8993219840063
+      },
+      "derivedToReference": {
+        "samples": 96,
+        "meanMm": 0.21560504105540676,
+        "maximumMm": 0.5197525024414062
+      }
+    }
+  ]
+}

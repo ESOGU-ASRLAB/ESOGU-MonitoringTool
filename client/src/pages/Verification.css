@@ -1,0 +1,61 @@
+.vv-page { height: 100%; overflow: auto; background: #eef3f9; }
+.vv-workspace { color: #182d45; font-size: .9375rem; }
+.vv-page .vv-workspace { max-width: 1260px; margin: 0 auto; padding: 32px 28px 42px; }
+.vv-dialog { width: min(1080px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 0;
+  border: 1px solid #aabbd0; border-radius: 12px; background: #eef3f9; color: #182d45; overflow: auto; }
+.vv-dialog::backdrop { background: rgb(15 29 47 / 54%); }
+.vv-dialog .vv-workspace { padding: 22px; }
+.vv-header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
+.vv-header h1 { font-size: clamp(1.35rem, 3vw, 2rem); margin: 0; line-height: 1.15; }
+.vv-workspace button, .vv-workspace select, .vv-workspace input, .vv-chip {
+  font: inherit; color: inherit; border: 1px solid #b9c9dd; border-radius: 6px; background: #fff; padding: 8px 10px; max-width: 100%;
+}
+.vv-workspace button { cursor: pointer; }
+.vv-workspace button:disabled { opacity: .6; cursor: default; }
+.vv-workspace a { color: #184ca3; }
+.vv-workspace :focus-visible { outline: 2px solid #165ac0; outline-offset: 2px; }
+.vv-layout { display: grid; grid-template-columns: 175px minmax(0, 1fr); gap: 18px; align-items: start; }
+.vv-layout nav { display: grid; gap: 4px; }
+.vv-layout nav button { text-align: left; background: transparent; border-color: transparent; }
+.vv-layout nav button[aria-current] { color: #15458f; background: #dce9fb; font-weight: 650; }
+.vv-layout > section { min-width: 0; background: #fff; border: 1px solid #ccd8e8; border-radius: 9px; padding: 19px; }
+.vv-layout h2 { margin: 0 0 13px; font-size: 1.25rem; }
+.vv-layout h3 { font-size: 1rem; }
+.vv-layout p { line-height: 1.5; }
+.vv-layout code { overflow-wrap: anywhere; }
+.vv-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.vv-controls label { display: grid; gap: 4px; min-width: 0; }
+.vv-controls .vv-check, .vv-check { display: inline-flex; align-items: center; gap: 6px; align-self: center; }
+.vv-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(127px, 1fr)); gap: 8px; }
+.vv-metrics > div { padding: 12px; display: grid; gap: 6px; border-radius: 6px; background: #f0f5fc; }
+.vv-metrics b { font-size: 1.33rem; font-variant-numeric: tabular-nums; }
+.vv-record { border: 1px solid #d4deeb; margin-top: 8px; border-radius: 6px; }
+.vv-record > summary { display: grid; grid-template-columns: minmax(110px, auto) 1fr auto; gap: 8px; align-items: center; padding: 9px; cursor: pointer; }
+.vv-record > summary:hover, .vv-record[open] > summary { background: #f4f7fb; }
+.vv-record-body { padding: 0 12px 10px; overflow-wrap: anywhere; }
+.vv-facts { display: grid; grid-template-columns: minmax(75px, 150px) minmax(0, 1fr); gap: 7px 11px; }
+.vv-facts dt { color: #465c74; }
+.vv-facts dd { margin: 0; overflow-wrap: anywhere; }
+.vv-status { display: inline-block; border-radius: 20px; padding: 3px 8px; white-space: nowrap; background: #e8edf4; color: #33455d; font-size: .82rem; }
+.vv-status[data-status="PASSED"] { background: #d9f1e6; color: #155640; }
+.vv-status[data-status="FAILED"] { background: #fae4e6; color: #8f2633; }
+.vv-status[data-status="BLOCKED"], .vv-status[data-status="INCONCLUSIVE"] { background: #fff0cd; color: #6f4b03; }
+.vv-status[data-status="RUNNING"] { background: #ddecff; color: #174481; }
+.vv-count { color: #465c74; }
+.vv-table { overflow: auto; }
+.vv-table table { width: 100%; border-collapse: collapse; text-align: left; min-width: 640px; }
+.vv-table td, .vv-table th { vertical-align: top; border-bottom: 1px solid #d4deeb; padding: 9px; }
+.vv-table thead { background: #f4f7fb; }
+.vv-workspace .vv-link { border: 0; padding: 3px 5px; color: #184ca3; text-decoration: underline; }
+.vv-chip { display: inline-block; margin: 0 6px 5px 0; }
+.vv-workspace pre { max-height: 420px; overflow: auto; margin: 10px 0; padding: 10px; background: #f4f7fb; border-radius: 5px; }
+.vv-warning { background: #fff2d8; color: #61470d; padding: 8px 10px; border-radius: 5px; }
+@media (max-width: 680px) {
+  .vv-page .vv-workspace, .vv-dialog .vv-workspace { padding: 12px; }
+  .vv-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .vv-layout nav { display: flex; overflow: auto; }
+  .vv-layout nav button { flex: 0 0 auto; }
+  .vv-layout > section { padding: 12px; }
+  .vv-record > summary { grid-template-columns: 1fr auto; }
+  .vv-record > summary > code { grid-column: 1 / -1; }
+}

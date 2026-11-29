@@ -1,0 +1,1514 @@
+{
+  "schemaVersion": 1,
+  "requirements": [
+    {
+      "id": "REQ-ASSETS",
+      "title": {
+        "en": "Registered asset synchronization",
+        "tr": "Kayıtlı varlık eşzamanlama"
+      },
+      "description": {
+        "en": "Select a registered asset and verify the detail card and camera target.",
+        "tr": "Kayıtlı varlığı seç ve bilgi kartı ile kamera hedefini doğrula."
+      },
+      "category": "Functional",
+      "source": "Phase 4 traceability matrix",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "Asset Explorer and minimap",
+      "component": "spatial/SpatialWorkspace.js",
+      "acceptance": {
+        "en": "Select a registered asset and verify the detail card and camera target.",
+        "tr": "Kayıtlı varlığı seç ve bilgi kartı ile kamera hedefini doğrula."
+      },
+      "cases": [
+        "CASE-ASSET"
+      ],
+      "assets": [
+        "ur10e",
+        "robot1"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "REQ-CAMERA",
+      "title": {
+        "en": "Factory camera transitions",
+        "tr": "Fabrika kamerası geçişleri"
+      },
+      "description": {
+        "en": "Walk, overview and orthographic controls set the intended camera mode.",
+        "tr": "Yürüme, genel görünüm ve ortografik kontroller hedef kamera modunu seçer."
+      },
+      "category": "Visualization",
+      "source": "Phase 4 traceability matrix",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "Factory navigation",
+      "component": "pages/DigitalTwin.js",
+      "acceptance": {
+        "en": "Walk, overview and orthographic controls set the intended camera mode.",
+        "tr": "Yürüme, genel görünüm ve ortografik kontroller hedef kamera modunu seçer."
+      },
+      "cases": [
+        "CASE-CAMERA",
+        "CASE-ENGINEERING"
+      ],
+      "assets": [],
+      "limitations": []
+    },
+    {
+      "id": "REQ-SSE",
+      "title": {
+        "en": "Reject invalid and older telemetry",
+        "tr": "Geçersiz ve eski telemetriyi reddetme"
+      },
+      "description": {
+        "en": "Fixture freshness, input rejection, interruption and gap expectations all hold.",
+        "tr": "Güncellik, girdi reddi, kesinti ve boşluk beklentileri sağlanır."
+      },
+      "category": "Telemetry",
+      "source": "Phase 3 recording and quality report",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "Joint-state ingestion",
+      "component": "components/telemetryStream.js",
+      "acceptance": {
+        "en": "Fixture freshness, input rejection, interruption and gap expectations all hold.",
+        "tr": "Güncellik, girdi reddi, kesinti ve boşluk beklentileri sağlanır."
+      },
+      "cases": [
+        "CASE-FAULT",
+        "CASE-PHYSICAL-ROBOT"
+      ],
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "limitations": [
+        "LIM-ROBOT"
+      ]
+    },
+    {
+      "id": "REQ-REPLAY",
+      "title": {
+        "en": "Playback honors timestamp gaps",
+        "tr": "Tekrar oynatma zaman boşluklarını korur"
+      },
+      "description": {
+        "en": "Fixture freshness, input rejection, interruption and gap expectations all hold.",
+        "tr": "Güncellik, girdi reddi, kesinti ve boşluk beklentileri sağlanır."
+      },
+      "category": "Reliability",
+      "source": "Phase 3 recording and quality report",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "History",
+      "component": "components/history/replay.js",
+      "acceptance": {
+        "en": "Fixture freshness, input rejection, interruption and gap expectations all hold.",
+        "tr": "Güncellik, girdi reddi, kesinti ve boşluk beklentileri sağlanır."
+      },
+      "cases": [
+        "CASE-FAULT",
+        "CASE-HISTORY"
+      ],
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "limitations": [
+        "LIM-HISTORY"
+      ]
+    },
+    {
+      "id": "REQ-GPU",
+      "title": {
+        "en": "Protect Phase 5.2 frame timing",
+        "tr": "Faz 5.2 kare sürelerini koruma"
+      },
+      "description": {
+        "en": "Repeated matched runs stay within the versioned budget.",
+        "tr": "Tekrarlı eş koşullu ölçümler sürümlü bütçe içinde kalır."
+      },
+      "category": "Performance",
+      "source": "Phase 5.2 performance budget",
+      "origin": "existing",
+      "priority": "critical",
+      "subsystem": "Rendering",
+      "component": "scripts/performance-budget.json",
+      "acceptance": {
+        "en": "Repeated matched runs stay within the versioned budget.",
+        "tr": "Tekrarlı eş koşullu ölçümler sürümlü bütçe içinde kalır."
+      },
+      "cases": [
+        "CASE-GPU",
+        "CASE-QUALITY",
+        "CASE-MANUAL"
+      ],
+      "assets": [],
+      "limitations": [
+        "LIM-GPU",
+        "LIM-ENGINEERING",
+        "LIM-MANUAL"
+      ]
+    },
+    {
+      "id": "REQ-TCP",
+      "title": {
+        "en": "Verify model-derived TCP transforms",
+        "tr": "Model kaynaklı TCP dönüşümlerini doğrulama"
+      },
+      "description": {
+        "en": "Approved model fixtures agree within 0.001 mm.",
+        "tr": "Onaylı model fikstürleri 0,001 mm içinde uyuşur."
+      },
+      "category": "Data provenance",
+      "source": "Phase 3 TCP scope",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "Robot visualization",
+      "component": "components/history/tcpModel.js",
+      "acceptance": {
+        "en": "Approved model fixtures agree within 0.001 mm.",
+        "tr": "Onaylı model fikstürleri 0,001 mm içinde uyuşur."
+      },
+      "cases": [
+        "CASE-TCP",
+        "CASE-PHYSICAL-TCP"
+      ],
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "limitations": [
+        "LIM-TCP",
+        "LIM-MODEL"
+      ]
+    },
+    {
+      "id": "REQ-CAD",
+      "title": {
+        "en": "Trace display mesh fidelity",
+        "tr": "Görüntüleme ağlarının sadakatini izleme"
+      },
+      "description": {
+        "en": "Model inventories and sampled directional distances are reproducible.",
+        "tr": "Model envanterleri ve örneklenmiş yönlü mesafeler tekrarlanabilir."
+      },
+      "category": "Visualization",
+      "source": "Phase 4 CAD audit",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "Bus inspection model",
+      "component": "scripts/vv/mesh-fidelity.mjs",
+      "acceptance": {
+        "en": "Model inventories and sampled directional distances are reproducible.",
+        "tr": "Model envanterleri ve örneklenmiş yönlü mesafeler tekrarlanabilir."
+      },
+      "cases": [
+        "CASE-CAD",
+        "CASE-CAD-SOURCE",
+        "CASE-CHAIN"
+      ],
+      "assets": [
+        "robot1",
+        "robot2"
+      ],
+      "limitations": [
+        "LIM-CAD",
+        "LIM-MODEL"
+      ]
+    },
+    {
+      "id": "REQ-COPILOT",
+      "title": {
+        "en": "Ground assistant responses in evidence",
+        "tr": "Asistan yanıtlarını kanıta dayandırma"
+      },
+      "description": {
+        "en": "Evidence questions resolve locally with explicit provenance and fallback.",
+        "tr": "Kanıt soruları açık köken ve yedek yol ile yerel olarak yanıtlanır."
+      },
+      "category": "Research integrity",
+      "source": "Phase 5 Copilot evaluation",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "Industrial AI Copilot",
+      "component": "components/copilot/copilotEngine.js",
+      "acceptance": {
+        "en": "Evidence questions resolve locally with explicit provenance and fallback.",
+        "tr": "Kanıt soruları açık köken ve yedek yol ile yerel olarak yanıtlanır."
+      },
+      "cases": [
+        "CASE-COPILOT",
+        "CASE-PROVIDER"
+      ],
+      "assets": [],
+      "limitations": [
+        "LIM-LLM",
+        "LIM-HISTORY"
+      ]
+    },
+    {
+      "id": "REQ-SAFE-ACTIONS",
+      "title": {
+        "en": "Restrict visualization requests",
+        "tr": "Görselleştirme isteklerini sınırlandırma"
+      },
+      "description": {
+        "en": "Unknown actions and unregistered targets are rejected.",
+        "tr": "Bilinmeyen eylemler ve kayıtsız hedefler reddedilir."
+      },
+      "category": "Security",
+      "source": "Phase 5 read-only action allowlist",
+      "origin": "existing",
+      "priority": "critical",
+      "subsystem": "Copilot actions",
+      "component": "components/copilot/visualizationActions.js",
+      "acceptance": {
+        "en": "Unknown actions and unregistered targets are rejected.",
+        "tr": "Bilinmeyen eylemler ve kayıtsız hedefler reddedilir."
+      },
+      "cases": [
+        "CASE-ACTIONS"
+      ],
+      "assets": [],
+      "limitations": []
+    },
+    {
+      "id": "REQ-XR",
+      "title": {
+        "en": "Restore scene state after XR",
+        "tr": "XR sonrasında sahne durumunu geri yükleme"
+      },
+      "description": {
+        "en": "XR entry, engineering restoration and clean exit complete.",
+        "tr": "XR girişi, mühendislik görünümünün geri yüklenmesi ve çıkış tamamlanır."
+      },
+      "category": "XR",
+      "source": "Phase 4 WebXR regression",
+      "origin": "existing",
+      "priority": "high",
+      "subsystem": "XR integration",
+      "component": "components/xrSession.js",
+      "acceptance": {
+        "en": "XR entry, engineering restoration and clean exit complete.",
+        "tr": "XR girişi, mühendislik görünümünün geri yüklenmesi ve çıkış tamamlanır."
+      },
+      "cases": [
+        "CASE-XR",
+        "CASE-PHYSICAL-XR"
+      ],
+      "assets": [],
+      "limitations": [
+        "LIM-XR"
+      ]
+    },
+    {
+      "id": "REQ-VV",
+      "title": {
+        "en": "Trace results to revisions and evidence",
+        "tr": "Sonuçları revizyona ve kanıta bağlama"
+      },
+      "description": {
+        "en": "Status, revision and content digests remain traceable and exports retain provenance.",
+        "tr": "Durum, revizyon ve içerik özetleri izlenir ve dışa aktarma kökeni korur."
+      },
+      "category": "Research integrity",
+      "source": "Phase 6 brief",
+      "origin": "proposed",
+      "priority": "high",
+      "subsystem": "V&V Center",
+      "component": "vv/model.js",
+      "acceptance": {
+        "en": "Status, revision and content digests remain traceable and exports retain provenance.",
+        "tr": "Durum, revizyon ve içerik özetleri izlenir ve dışa aktarma kökeni korur."
+      },
+      "cases": [
+        "CASE-INTEGRITY"
+      ],
+      "assets": [],
+      "limitations": [
+        "LIM-MANUAL"
+      ]
+    },
+    {
+      "id": "REQ-ACCESS",
+      "title": {
+        "en": "Support responsive V&V navigation",
+        "tr": "Uyarlanabilir D&G gezinmesini destekleme"
+      },
+      "description": {
+        "en": "Lazy loading, filters, local experiments and report exports pass.",
+        "tr": "İsteğe bağlı yükleme, filtreler, yerel deneyler ve rapor dışa aktarma geçer."
+      },
+      "category": "Accessibility",
+      "source": "Phase 6 brief",
+      "origin": "proposed",
+      "priority": "high",
+      "subsystem": "V&V Center",
+      "component": "pages/Verification.js",
+      "acceptance": {
+        "en": "Lazy loading, filters, local experiments and report exports pass.",
+        "tr": "İsteğe bağlı yükleme, filtreler, yerel deneyler ve rapor dışa aktarma geçer."
+      },
+      "cases": [
+        "CASE-VV-BROWSER"
+      ],
+      "assets": [],
+      "limitations": []
+    }
+  ],
+  "cases": [
+    {
+      "id": "CASE-ASSET",
+      "title": {
+        "en": "Asset selection synchronization",
+        "tr": "Varlık seçimi eşzamanlama"
+      },
+      "classification": "browser",
+      "scope": "verification",
+      "method": "browser",
+      "fixture": "Asset Explorer and minimap fixture",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Select a registered asset and verify the detail card and camera target.",
+        "tr": "Kayıtlı varlığı seç ve bilgi kartı ile kamera hedefini doğrula."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-CAMERA",
+      "title": {
+        "en": "Camera mode transitions",
+        "tr": "Kamera modu geçişleri"
+      },
+      "classification": "browser",
+      "scope": "verification",
+      "method": "browser",
+      "fixture": "Opening camera and overview fixture",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Walk, overview and orthographic controls set the intended camera mode.",
+        "tr": "Yürüme, genel görünüm ve ortografik kontroller hedef kamera modunu seçer."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-ENGINEERING",
+      "title": {
+        "en": "Engineering material restoration",
+        "tr": "Mühendislik malzemelerinin geri yüklenmesi"
+      },
+      "classification": "browser",
+      "scope": "verification",
+      "method": "browser",
+      "fixture": "X-Ray and section-plane fixture",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Original layers and materials are restored after inspection.",
+        "tr": "İnceleme sonrasında özgün katmanlar ve malzemeler geri yüklenir."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-FAULT",
+      "title": {
+        "en": "Synthetic telemetry and replay faults",
+        "tr": "Sentetik telemetri ve oynatma hataları"
+      },
+      "classification": "synthetic",
+      "scope": "verification",
+      "method": "synthetic",
+      "fixture": "Isolated fixture runner with fixed source time",
+      "environment": "Local deterministic fixture",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Fixture freshness, input rejection, interruption and gap expectations all hold.",
+        "tr": "Güncellik, girdi reddi, kesinti ve boşluk beklentileri sağlanır."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-HISTORY",
+      "title": {
+        "en": "History import and playback",
+        "tr": "Geçmiş içe aktarma ve oynatma"
+      },
+      "classification": "browser",
+      "scope": "verification",
+      "method": "browser",
+      "fixture": "Deterministic history fixtures",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Replay and analytics synchronize while malformed imports are rejected.",
+        "tr": "Bozuk dosyalar reddedilir ve oynatma ile analiz eşzamanlı kalır."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-GPU",
+      "title": {
+        "en": "Matched hardware rendering budgets",
+        "tr": "Eş koşullarda donanım çizim bütçeleri"
+      },
+      "classification": "gpu",
+      "scope": "verification",
+      "method": "gpu",
+      "fixture": "Headed Chrome and matched Phase 5.2 reference",
+      "environment": "Headed Chrome / identified hardware",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Repeated matched runs stay within the versioned budget.",
+        "tr": "Tekrarlı eş koşullu ölçümler sürümlü bütçe içinde kalır."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-QUALITY",
+      "title": {
+        "en": "Quality profile transitions",
+        "tr": "Kalite profili geçişleri"
+      },
+      "classification": "browser",
+      "scope": "verification",
+      "method": "browser",
+      "fixture": "Balanced, Performance and High profile selection",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Explicit transitions update render targets and preserve scene interaction.",
+        "tr": "Açık profil geçişleri çizim hedeflerini günceller ve etkileşimi korur."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-TCP",
+      "title": {
+        "en": "TCP forward transformation consistency",
+        "tr": "TCP ileri dönüşüm tutarlılığı"
+      },
+      "classification": "model",
+      "scope": "verification",
+      "method": "model",
+      "fixture": "Mounted scene hierarchy and independent scalar transforms",
+      "environment": "Local deterministic fixture",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Approved model fixtures agree within 0.001 mm.",
+        "tr": "Onaylı model fikstürleri 0,001 mm içinde uyuşur."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-CAD",
+      "title": {
+        "en": "Derived mesh inventory and tier comparison",
+        "tr": "Türetilmiş ağ envanteri ve kademe karşılaştırması"
+      },
+      "classification": "cad",
+      "scope": "verification",
+      "method": "cad",
+      "fixture": "Repository visualization GLB tiers",
+      "environment": "Local deterministic fixture",
+      "assets": [
+        "robot1",
+        "robot2"
+      ],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Model inventories and sampled directional distances are reproducible.",
+        "tr": "Model envanterleri ve örneklenmiş yönlü mesafeler tekrarlanabilir."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-CAD-SOURCE",
+      "title": {
+        "en": "Authorized source CAD fidelity",
+        "tr": "Yetkili kaynak CAD sadakati"
+      },
+      "classification": "cad",
+      "scope": "validation",
+      "method": "cad",
+      "fixture": "Authorized source CAD and conversion provenance",
+      "environment": "Authorized observation or review",
+      "assets": [
+        "robot1",
+        "robot2"
+      ],
+      "initialStatus": "BLOCKED",
+      "expected": {
+        "en": "Reference CAD and display tiers can be paired and reviewed under approved tolerances.",
+        "tr": "Başvuru CAD modeli ve görüntüleme kademeleri yetkili toleranslarla karşılaştırılır."
+      },
+      "preconditions": {
+        "en": "Authorized evidence for this case.",
+        "tr": "Bu vaka için yetkili kanıt."
+      },
+      "limitations": {
+        "en": "Requires independently attributable evidence.",
+        "tr": "Bağımsız kaynağı belirlenebilir kanıt gerektirir."
+      }
+    },
+    {
+      "id": "CASE-CHAIN",
+      "title": {
+        "en": "Compare static and folded cable-chain states",
+        "tr": "Statik ve katlanmış kablo zinciri durumlarını karşılaştırma"
+      },
+      "classification": "model",
+      "scope": "verification",
+      "method": "model",
+      "fixture": "Phase 4 sampled axis positions",
+      "environment": "Local deterministic fixture",
+      "assets": [
+        "robot1",
+        "robot2"
+      ],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Compare equivalent authored poses with an independent offline fold and report unresolved contacts.",
+        "tr": "Eş model pozlarını bağımsız katlama ile karşılaştır ve açık temasları raporla."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-COPILOT",
+      "title": {
+        "en": "Deterministic evidence retrieval and unavailable provider",
+        "tr": "Belirlenimci kanıt getirme ve erişilemeyen sağlayıcı"
+      },
+      "classification": "software",
+      "scope": "verification",
+      "method": "software",
+      "fixture": "Offline and mocked provider fixtures",
+      "environment": "Local deterministic fixture",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Evidence questions resolve locally with explicit provenance and fallback.",
+        "tr": "Kanıt soruları açık köken ve yedek yol ile yerel olarak yanıtlanır."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-ACTIONS",
+      "title": {
+        "en": "Invalid visualization requests",
+        "tr": "Geçersiz görselleştirme istekleri"
+      },
+      "classification": "software",
+      "scope": "verification",
+      "method": "software",
+      "fixture": "Allowlist and schema fixtures",
+      "environment": "Local deterministic fixture",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Unknown actions and unregistered targets are rejected.",
+        "tr": "Bilinmeyen eylemler ve kayıtsız hedefler reddedilir."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-XR",
+      "title": {
+        "en": "XR emulator session transitions",
+        "tr": "XR emülatörü oturum geçişleri"
+      },
+      "classification": "xr-emulator",
+      "scope": "verification",
+      "method": "xr-emulator",
+      "fixture": "Meta Quest 3 IWER",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "XR entry, engineering restoration and clean exit complete.",
+        "tr": "XR girişi, mühendislik görünümünün geri yüklenmesi ve çıkış tamamlanır."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-PHYSICAL-XR",
+      "title": {
+        "en": "Physical headset observation",
+        "tr": "Fiziksel başlık gözlemi"
+      },
+      "classification": "physical-headset",
+      "scope": "validation",
+      "method": "physical-headset",
+      "fixture": "Authorized physical Quest session",
+      "environment": "Authorized observation or review",
+      "assets": [],
+      "initialStatus": "BLOCKED",
+      "expected": {
+        "en": "Measure and record the real headset interaction and frame pacing.",
+        "tr": "Gerçek başlık etkileşimini ve kare akışını ölç ve kaydet."
+      },
+      "preconditions": {
+        "en": "Authorized evidence for this case.",
+        "tr": "Bu vaka için yetkili kanıt."
+      },
+      "limitations": {
+        "en": "Requires independently attributable evidence.",
+        "tr": "Bağımsız kaynağı belirlenebilir kanıt gerektirir."
+      }
+    },
+    {
+      "id": "CASE-PHYSICAL-ROBOT",
+      "title": {
+        "en": "Physical telemetry cross-check",
+        "tr": "Fiziksel telemetri çapraz kontrolü"
+      },
+      "classification": "physical-robot",
+      "scope": "validation",
+      "method": "physical-robot",
+      "fixture": "Synchronized authorized robot observations",
+      "environment": "Authorized observation or review",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "initialStatus": "BLOCKED",
+      "expected": {
+        "en": "Match source states against timestamped independent observations.",
+        "tr": "Kaynak durumları zaman damgalı bağımsız gözlemlerle eşleştir."
+      },
+      "preconditions": {
+        "en": "Authorized evidence for this case.",
+        "tr": "Bu vaka için yetkili kanıt."
+      },
+      "limitations": {
+        "en": "Requires independently attributable evidence.",
+        "tr": "Bağımsız kaynağı belirlenebilir kanıt gerektirir."
+      }
+    },
+    {
+      "id": "CASE-PHYSICAL-TCP",
+      "title": {
+        "en": "Physical TCP calibration",
+        "tr": "Fiziksel TCP kalibrasyonu"
+      },
+      "classification": "physical-robot",
+      "scope": "validation",
+      "method": "physical-robot",
+      "fixture": "Authorized metrology and calibration metadata",
+      "environment": "Authorized observation or review",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "initialStatus": "BLOCKED",
+      "expected": {
+        "en": "Compare calibrated physical positions with digital output in the same frame and units.",
+        "tr": "Kalibre edilmiş fiziksel konumları aynı referans ve birimlerde model çıktısıyla karşılaştır."
+      },
+      "preconditions": {
+        "en": "Authorized evidence for this case.",
+        "tr": "Bu vaka için yetkili kanıt."
+      },
+      "limitations": {
+        "en": "Requires independently attributable evidence.",
+        "tr": "Bağımsız kaynağı belirlenebilir kanıt gerektirir."
+      }
+    },
+    {
+      "id": "CASE-PROVIDER",
+      "title": {
+        "en": "Real external provider inference",
+        "tr": "Gerçek harici sağlayıcı çıkarımı"
+      },
+      "classification": "expert",
+      "scope": "validation",
+      "method": "expert",
+      "fixture": "Authorized provider and independently reviewed answers",
+      "environment": "Authorized observation or review",
+      "assets": [],
+      "initialStatus": "BLOCKED",
+      "expected": {
+        "en": "Review actual provider output against trusted evidence.",
+        "tr": "Gerçek sağlayıcı çıktısını güvenilir kanıta göre incele."
+      },
+      "preconditions": {
+        "en": "Authorized evidence for this case.",
+        "tr": "Bu vaka için yetkili kanıt."
+      },
+      "limitations": {
+        "en": "Requires independently attributable evidence.",
+        "tr": "Bağımsız kaynağı belirlenebilir kanıt gerektirir."
+      }
+    },
+    {
+      "id": "CASE-INTEGRITY",
+      "title": {
+        "en": "Evidence integrity and traceability",
+        "tr": "Kanıt bütünlüğü ve izlenebilirlik"
+      },
+      "classification": "software",
+      "scope": "verification",
+      "method": "software",
+      "fixture": "Approved manifests and tamper fixtures",
+      "environment": "Local deterministic fixture",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Status, revision and content digests remain traceable and exports retain provenance.",
+        "tr": "Durum, revizyon ve içerik özetleri izlenir ve dışa aktarma kökeni korur."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-VV-BROWSER",
+      "title": {
+        "en": "V&V workspace browser workflow",
+        "tr": "D&G çalışma alanı tarayıcı akışı"
+      },
+      "classification": "browser",
+      "scope": "verification",
+      "method": "browser",
+      "fixture": "Desktop and mobile Chrome",
+      "environment": "Production browser build",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "Lazy loading, filters, local experiments and report exports pass.",
+        "tr": "İsteğe bağlı yükleme, filtreler, yerel deneyler ve rapor dışa aktarma geçer."
+      },
+      "preconditions": {
+        "en": "Use the identified revision and fixture.",
+        "tr": "Belirtilen revizyonu ve fikstürü kullan."
+      },
+      "limitations": {
+        "en": "Result applies to the declared model, software and conditions.",
+        "tr": "Sonuç, belirtilen model, yazılım ve koşullar için geçerlidir."
+      }
+    },
+    {
+      "id": "CASE-MANUAL",
+      "title": {
+        "en": "Manual Phase 5.2 acceptance",
+        "tr": "Faz 5.2 el ile kabul"
+      },
+      "classification": "expert",
+      "scope": "validation",
+      "method": "expert",
+      "fixture": "User acceptance checklist on actual computer",
+      "environment": "Authorized observation or review",
+      "assets": [],
+      "initialStatus": "NOT_RUN",
+      "expected": {
+        "en": "User confirms whether the original freezing recurs.",
+        "tr": "Kullanıcı önceki donmanın tekrarlanıp tekrarlanmadığını onaylar."
+      },
+      "preconditions": {
+        "en": "Authorized evidence for this case.",
+        "tr": "Bu vaka için yetkili kanıt."
+      },
+      "limitations": {
+        "en": "Requires independently attributable evidence.",
+        "tr": "Bağımsız kaynağı belirlenebilir kanıt gerektirir."
+      }
+    }
+  ],
+  "experiments": [
+    {
+      "id": "EXP-RENDER",
+      "title": {
+        "en": "Rendering performance",
+        "tr": "Çizim performansı"
+      },
+      "objective": {
+        "en": "Rendering performance",
+        "tr": "Çizim performansı"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "quality, viewport, workspace state"
+      ],
+      "dependent": [
+        "FPS, intervals, draws, resource counts"
+      ],
+      "controls": [
+        "renderer, camera path, duration"
+      ],
+      "dataset": "Headed Chrome captures",
+      "seed": null,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-GPU",
+        "CASE-QUALITY"
+      ],
+      "acceptance": {
+        "en": "Repeated matched runs stay within the versioned budget.",
+        "tr": "Tekrarlı eş koşullu ölçümler sürümlü bütçe içinde kalır."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-TELEMETRY",
+      "title": {
+        "en": "Telemetry robustness and freshness",
+        "tr": "Telemetri dayanıklılığı ve güncellik"
+      },
+      "objective": {
+        "en": "Telemetry robustness and freshness",
+        "tr": "Telemetri dayanıklılığı ve güncellik"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "fault class, delay, gap"
+      ],
+      "dependent": [
+        "status and observed counters"
+      ],
+      "controls": [
+        "fixture clock, initial sample"
+      ],
+      "dataset": "Versioned synthetic fixtures",
+      "seed": 0,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-FAULT"
+      ],
+      "acceptance": {
+        "en": "Fixture freshness, input rejection, interruption and gap expectations all hold.",
+        "tr": "Güncellik, girdi reddi, kesinti ve boşluk beklentileri sağlanır."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-REPLAY",
+      "title": {
+        "en": "Replay consistency",
+        "tr": "Tekrar oynatma tutarlılığı"
+      },
+      "objective": {
+        "en": "Replay consistency",
+        "tr": "Tekrar oynatma tutarlılığı"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "input sequence"
+      ],
+      "dependent": [
+        "gap and import outcomes"
+      ],
+      "controls": [
+        "deterministic fixture clock"
+      ],
+      "dataset": "Recorded demo and synthetic cases",
+      "seed": null,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-HISTORY",
+        "CASE-FAULT"
+      ],
+      "acceptance": {
+        "en": "Replay and analytics synchronize while malformed imports are rejected.",
+        "tr": "Bozuk dosyalar reddedilir ve oynatma ile analiz eşzamanlı kalır."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-TRANSFORM",
+      "title": {
+        "en": "Model transform consistency",
+        "tr": "Model dönüşüm tutarlılığı"
+      },
+      "objective": {
+        "en": "Model transform consistency",
+        "tr": "Model dönüşüm tutarlılığı"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "fixture pose, display tier"
+      ],
+      "dependent": [
+        "model error and distances"
+      ],
+      "controls": [
+        "model revision, units, frame"
+      ],
+      "dataset": "Approved model hierarchy and display meshes",
+      "seed": null,
+      "design": "exploratory",
+      "cases": [
+        "CASE-TCP",
+        "CASE-CHAIN",
+        "CASE-CAD"
+      ],
+      "acceptance": {
+        "en": "Approved model fixtures agree within 0.001 mm.",
+        "tr": "Onaylı model fikstürleri 0,001 mm içinde uyuşur."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-INTERACTION",
+      "title": {
+        "en": "Asset interaction reliability",
+        "tr": "Varlık etkileşimi güvenilirliği"
+      },
+      "objective": {
+        "en": "Asset interaction reliability",
+        "tr": "Varlık etkileşimi güvenilirliği"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "input mode and selected asset"
+      ],
+      "dependent": [
+        "selection, frame, and restored state"
+      ],
+      "controls": [
+        "browser build and scene layout"
+      ],
+      "dataset": "Browser fixtures",
+      "seed": null,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-ASSET",
+        "CASE-CAMERA",
+        "CASE-ENGINEERING",
+        "CASE-VV-BROWSER"
+      ],
+      "acceptance": {
+        "en": "Select a registered asset and verify the detail card and camera target.",
+        "tr": "Kayıtlı varlığı seç ve bilgi kartı ile kamera hedefini doğrula."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-RETRIEVAL",
+      "title": {
+        "en": "Copilot evidence retrieval",
+        "tr": "Copilot kanıt getirme"
+      },
+      "objective": {
+        "en": "Copilot evidence retrieval",
+        "tr": "Copilot kanıt getirme"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "question language and intent"
+      ],
+      "dependent": [
+        "classification, citations and tool output"
+      ],
+      "controls": [
+        "authorized manifests, offline provider"
+      ],
+      "dataset": "Allowlisted evidence metadata",
+      "seed": null,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-COPILOT",
+        "CASE-ACTIONS"
+      ],
+      "acceptance": {
+        "en": "Evidence questions resolve locally with explicit provenance and fallback.",
+        "tr": "Kanıt soruları açık köken ve yedek yol ile yerel olarak yanıtlanır."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-XR",
+      "title": {
+        "en": "XR emulator behavior",
+        "tr": "XR emülatörü davranışı"
+      },
+      "objective": {
+        "en": "XR emulator behavior",
+        "tr": "XR emülatörü davranışı"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "session transition"
+      ],
+      "dependent": [
+        "restored state and headset profile"
+      ],
+      "controls": [
+        "IWER device profile and build"
+      ],
+      "dataset": "Meta Quest 3 IWER",
+      "seed": null,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-XR"
+      ],
+      "acceptance": {
+        "en": "XR entry, engineering restoration and clean exit complete.",
+        "tr": "XR girişi, mühendislik görünümünün geri yüklenmesi ve çıkış tamamlanır."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    },
+    {
+      "id": "EXP-AUDIT",
+      "title": {
+        "en": "Evidence integrity",
+        "tr": "Kanıt bütünlüğü"
+      },
+      "objective": {
+        "en": "Evidence integrity",
+        "tr": "Kanıt bütünlüğü"
+      },
+      "question": {
+        "en": "Do the observed outputs satisfy the registered case criteria?",
+        "tr": "Gözlenen çıktılar kayıtlı vaka ölçütlerini karşılıyor mu?"
+      },
+      "hypothesis": null,
+      "independent": [
+        "entry revision and hash"
+      ],
+      "dependent": [
+        "accepted and rejected records"
+      ],
+      "controls": [
+        "canonical schema and approved evidence list"
+      ],
+      "dataset": "Versioned registry and reports",
+      "seed": null,
+      "design": "confirmatory",
+      "cases": [
+        "CASE-INTEGRITY"
+      ],
+      "acceptance": {
+        "en": "Status, revision and content digests remain traceable and exports retain provenance.",
+        "tr": "Durum, revizyon ve içerik özetleri izlenir ve dışa aktarma kökeni korur."
+      },
+      "limitations": {
+        "en": "Conclusions are scoped to the recorded run. Statistical significance was not evaluated.",
+        "tr": "Çıkarımlar kayıtlı koşuyla sınırlıdır. İstatistiksel anlamlılık değerlendirilmedi."
+      }
+    }
+  ],
+  "limitations": [
+    {
+      "id": "LIM-HISTORY",
+      "subsystem": "Historical data",
+      "description": {
+        "en": "Only the latest telemetry document was observed. Production history was unavailable.",
+        "tr": "Yalnızca son telemetri belgesi gözlendi. Üretim geçmişi erişilebilir değildi."
+      },
+      "impact": {
+        "en": "Limits conclusions for Historical data.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Authorized, timestamped historical export",
+        "tr": "Yetkili, zaman damgalı geçmiş dışa aktarımı"
+      },
+      "closure": {
+        "en": "Provide a verified time range and provenance for recorded samples.",
+        "tr": "Kayıtlar için doğrulanmış zaman aralığı ve köken sağla."
+      },
+      "status": "BLOCKED",
+      "evidence": [
+        "EV-HISTORY"
+      ]
+    },
+    {
+      "id": "LIM-ROBOT",
+      "subsystem": "Physical telemetry",
+      "description": {
+        "en": "Independent robot telemetry observations are missing.",
+        "tr": "Bağımsız robot telemetri gözlemleri eksik."
+      },
+      "impact": {
+        "en": "Limits conclusions for Physical telemetry.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Synchronized robot observations",
+        "tr": "Eşzamanlı robot gözlemleri"
+      },
+      "closure": {
+        "en": "Align authorized physical observations with source timestamps.",
+        "tr": "Yetkili fiziksel gözlemleri kaynak zamanıyla eşleştir."
+      },
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "LIM-TCP",
+      "subsystem": "Physical TCP calibration",
+      "description": {
+        "en": "Physical TCP calibration remains pending.",
+        "tr": "Fiziksel TCP kalibrasyonu bekliyor."
+      },
+      "impact": {
+        "en": "Limits conclusions for Physical TCP calibration.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Physical metrology and signed calibration metadata",
+        "tr": "Fiziksel metroloji ve onaylı kalibrasyon üstverisi"
+      },
+      "closure": {
+        "en": "Compare frame-aligned physical and digital TCP samples with uncertainty.",
+        "tr": "Aynı referanstaki fiziksel ve dijital TCP örneklerini belirsizlikle karşılaştır."
+      },
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "LIM-XR",
+      "subsystem": "Physical headset",
+      "description": {
+        "en": "Physical Meta Quest observations are pending.",
+        "tr": "Fiziksel Meta Quest gözlemleri bekliyor."
+      },
+      "impact": {
+        "en": "Limits conclusions for Physical headset.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Authorized physical headset session",
+        "tr": "Yetkili fiziksel başlık oturumu"
+      },
+      "closure": {
+        "en": "Repeat controls and performance on a physical headset.",
+        "tr": "Kontrolleri ve performansı fiziksel başlıkta tekrarla."
+      },
+      "status": "BLOCKED",
+      "evidence": [
+        "EV-XR"
+      ]
+    },
+    {
+      "id": "LIM-LLM",
+      "subsystem": "Copilot",
+      "description": {
+        "en": "Real external LLM inference was not verified.",
+        "tr": "Gerçek harici LLM çıkarımı doğrulanmadı."
+      },
+      "impact": {
+        "en": "Limits conclusions for Copilot.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Authorized opt-in provider and review dataset",
+        "tr": "Yetkili isteğe bağlı sağlayıcı ve inceleme veri kümesi"
+      },
+      "closure": {
+        "en": "Review provider results with evidence and document the model revision.",
+        "tr": "Sağlayıcı sonuçlarını kanıtla incele ve model revizyonunu belgele."
+      },
+      "status": "BLOCKED",
+      "evidence": [
+        "EV-COPILOT"
+      ]
+    },
+    {
+      "id": "LIM-GPU",
+      "subsystem": "Performance",
+      "description": {
+        "en": "Hardware performance applies to the tested machine and renderer.",
+        "tr": "Donanım performansı test edilen makine ve çizici için geçerlidir."
+      },
+      "impact": {
+        "en": "Limits conclusions for Performance.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Additional matched hardware repetitions",
+        "tr": "Ek eş koşullu donanım tekrarları"
+      },
+      "closure": {
+        "en": "Capture repeat baselines for each supported configuration.",
+        "tr": "Desteklenen her yapılandırmada tekrarlı referans ölç."
+      },
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-BASE-GPU"
+      ]
+    },
+    {
+      "id": "LIM-MANUAL",
+      "subsystem": "Release acceptance",
+      "description": {
+        "en": "The user has not confirmed Phase 5.2 manual acceptance.",
+        "tr": "Kullanıcı Faz 5.2 el ile kabulünü onaylamadı."
+      },
+      "impact": {
+        "en": "Limits conclusions for Release acceptance.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "User acceptance on the actual computer",
+        "tr": "Gerçek bilgisayarda kullanıcı kabulü"
+      },
+      "closure": {
+        "en": "Complete the Phase 5.2 checklist and record whether freezing recurs.",
+        "tr": "Faz 5.2 listesini tamamla ve donmanın tekrarını kaydet."
+      },
+      "status": "NOT_RUN",
+      "evidence": [
+        "EV-BASE-REPORT"
+      ]
+    },
+    {
+      "id": "LIM-ENGINEERING",
+      "subsystem": "Engineering frame timing",
+      "description": {
+        "en": "Engineering tail warnings were provisional in the Phase 5.2 report.",
+        "tr": "Faz 5.2 raporunda mühendislik uç gecikme uyarıları geçiciydi."
+      },
+      "impact": {
+        "en": "Limits conclusions for Engineering frame timing.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Repeated matched Engineering captures",
+        "tr": "Eş koşullu tekrarlı mühendislik ölçümleri"
+      },
+      "closure": {
+        "en": "Resolve repeat warnings under matched hardware and workload.",
+        "tr": "Eş donanım ve iş yükünde yinelenen uyarıları çöz."
+      },
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-BASE-REPORT"
+      ]
+    },
+    {
+      "id": "LIM-MODEL",
+      "subsystem": "Model measurements",
+      "description": {
+        "en": "Model-derived dimensions and TCP positions are not certified physical measurements.",
+        "tr": "Model kaynaklı boyutlar ve TCP konumları sertifikalı fiziksel ölçümler değildir."
+      },
+      "impact": {
+        "en": "Limits conclusions for Model measurements.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Authorized calibration and measurement criteria",
+        "tr": "Yetkili kalibrasyon ve ölçüm ölçütleri"
+      },
+      "closure": {
+        "en": "Document model assumptions and obtain independently traceable measurements.",
+        "tr": "Model varsayımlarını belgele ve bağımsız izlenebilir ölçümler al."
+      },
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "LIM-CAD",
+      "subsystem": "Source CAD",
+      "description": {
+        "en": "An authorized source-to-display CAD pairing is unavailable for this assessment.",
+        "tr": "Bu değerlendirme için yetkili kaynak CAD ve görüntüleme modeli eşleştirmesi yok."
+      },
+      "impact": {
+        "en": "Limits conclusions for Source CAD.",
+        "tr": "Bu alt sistem için çıkarımları sınırlar."
+      },
+      "dependency": {
+        "en": "Authorized source identity and conversion record",
+        "tr": "Yetkili kaynak kimliği ve dönüştürme kaydı"
+      },
+      "closure": {
+        "en": "Compare paired revisions with approved tolerances and provenance.",
+        "tr": "Eş revizyonları onaylı toleranslar ve kökenle karşılaştır."
+      },
+      "status": "BLOCKED",
+      "evidence": [
+        "EV-CAD-ARCHIVE"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "FIND-CHAIN",
+      "status": "INCONCLUSIVE",
+      "description": {
+        "en": "The archived static scan reported 16 virtual carriage–chain contacts. Closure requires a matched deformed-surface comparison with relevant tolerances.",
+        "tr": "Arşiv statik taraması 16 sanal araba–zincir teması bildirdi. Kapanış için eş deforme yüzeylerin ilgili toleranslarla karşılaştırılması gerekir."
+      },
+      "evidence": [
+        "EV-CHAIN-ARCHIVE"
+      ]
+    },
+    {
+      "id": "FIND-TAIL",
+      "status": "INCONCLUSIVE",
+      "description": {
+        "en": "Phase 5.2 retained an intermittent Engineering tail warning.",
+        "tr": "Faz 5.2 aralıklı mühendislik uç gecikme uyarısını korudu."
+      },
+      "evidence": [
+        "EV-BASE-REPORT"
+      ]
+    }
+  ]
+}

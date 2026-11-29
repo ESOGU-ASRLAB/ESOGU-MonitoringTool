@@ -6,6 +6,9 @@
     "performance": { "scenario": "performance", "seconds": 30, "runs": 3 },
     "engineering": { "scenario": "engineering", "seconds": 30, "runs": 3 },
     "copilot": { "scenario": "copilot", "seconds": 20, "runs": 3 },
+    "replay": { "scenario": "history", "seconds": 20, "runs": 2 },
+    "walking": { "scenario": "walking", "seconds": 20, "runs": 2 },
+    "vv-workflows": { "scenario": "vv-workflows", "seconds": 30, "runs": 2, "compareAgainst": "default" },
     "extended": { "scenario": "extended", "seconds": 600, "runs": 1 }
   },
   "referenceDirectories": [

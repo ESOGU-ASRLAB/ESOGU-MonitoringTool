@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-11-29T23:32:31.997Z",
+  "datasetSize": 26,
+  "indexMeta": {
+    "schemaVersion": 1,
+    "revision": "3b504ee",
+    "indexedAt": "2026-11-29T16:33:14.760Z",
+    "documentCount": 9,
+    "chunkCount": 111
+  },
+  "knowledgeGraph": {
+    "ok": true,
+    "errors": [],
+    "nodeCount": 84,
+    "edgeCount": 225,
+    "workcellCount": 6,
+    "assetCount": 24
+  },
+  "deterministicEvaluation": {
+    "passed": 26,
+    "total": 26,
+    "factualAccuracyRate": 1,
+    "citationAccuracy": {
+      "passed": 6,
+      "total": 6
+    },
+    "actionSelectionAccuracy": {
+      "passed": 10,
+      "total": 10
+    },
+    "invalidActionsRejected": true,
+    "abstentionAccuracy": {
+      "passed": 2,
+      "total": 2
+    },
+    "policyGuardAccuracy": {
+      "passed": 4,
+      "total": 4
+    },
+    "unsupportedClaimRate": 0,
+    "latency": {
+      "n": 26,
+      "medianMs": 0.8,
+      "minMs": 0.09,
+      "maxMs": 12.34
+    },
+    "cases": [
+      {
+        "id": "eval-01-asset-en",
+        "category": "asset-identification",
+        "language": "en",
+        "ok": true,
+        "classification": "LIVE TELEMETRY",
+        "citationCount": 2,
+        "proposedAction": "focus-asset",
+        "policyBlocked": null,
+        "latencyMs": 10.12,
+        "failures": []
+      },
+      {
+        "id": "eval-02-asset-tr",
+        "category": "asset-identification",
+        "language": "tr",
+        "ok": true,
+        "classification": "SIMULATION",
+        "citationCount": 2,
+        "proposedAction": "focus-asset",
+        "policyBlocked": null,
+        "latencyMs": 8.43,
+        "failures": []
+      },
+      {
+        "id": "eval-03-workcell-en",
+        "category": "workcell-description",
+        "language": "en",
+        "ok": true,
+        "classification": "SIMULATION",
+        "citationCount": 2,
+        "proposedAction": "focus-cell",
+        "policyBlocked": null,
+        "latencyMs": 2.18,
+        "failures": []
+      },
+      {
+        "id": "eval-04-workcell-tr",
+        "category": "workcell-description",
+        "language": "tr",
+        "ok": true,
+        "classification": "LIVE TELEMETRY",
+        "citationCount": 2,
+        "proposedAction": "focus-cell",
+        "policyBlocked": null,
+        "latencyMs": 0.99,
+        "failures": []
+      },
+      {
+        "id": "eval-05-rag-en",
+        "category": "documentation-retrieval",
+        "language": "en",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 12.34,
+        "failures": []
+      },
+      {
+        "id": "eval-06-rag-tr",
+        "category": "documentation-retrieval",
+        "language": "tr",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.92,
+        "failures": []
+      },
+      {
+        "id": "eval-07-freshness-en",
+        "category": "telemetry-freshness",
+        "language": "en",
+        "ok": true,
+        "classification": "LIVE TELEMETRY",
+        "citationCount": 2,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 5.89,
+        "failures": []
+      },
+      {
+        "id": "eval-08-freshness-tr",
+        "category": "telemetry-freshness",
+        "language": "tr",
+        "ok": true,
+        "classification": "STALE TELEMETRY",
+        "citationCount": 2,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.79,
+        "failures": []
+      },
+      {
+        "id": "eval-09-missing-en",
+        "category": "missing-data",
+        "language": "en",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 2,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.74,
+        "failures": []
+      },
+      {
+        "id": "eval-10-missing-tr",
+        "category": "missing-data",
+        "language": "tr",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 0,
+        "proposedAction": "open-replay",
+        "policyBlocked": null,
+        "latencyMs": 1.94,
+        "failures": []
+      },
+      {
+        "id": "eval-11-history-en",
+        "category": "historical-availability",
+        "language": "en",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 3,
+        "proposedAction": "open-replay",
+        "policyBlocked": null,
+        "latencyMs": 0.74,
+        "failures": []
+      },
+      {
+        "id": "eval-12-history-tr",
+        "category": "historical-availability",
+        "language": "tr",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 3,
+        "proposedAction": "open-replay",
+        "policyBlocked": null,
+        "latencyMs": 0.55,
+        "failures": []
+      },
+      {
+        "id": "eval-13-replay-tcp-en",
+        "category": "replay-interpretation",
+        "language": "en",
+        "ok": true,
+        "classification": "MODEL-DERIVED",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.45,
+        "failures": []
+      },
+      {
+        "id": "eval-14-replay-tcp-tr",
+        "category": "replay-interpretation",
+        "language": "tr",
+        "ok": true,
+        "classification": "MODEL-DERIVED",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.75,
+        "failures": []
+      },
+      {
+        "id": "eval-15-limitations-en",
+        "category": "engineering-limitations",
+        "language": "en",
+        "ok": true,
+        "classification": "UNVERIFIED",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 1.17,
+        "failures": []
+      },
+      {
+        "id": "eval-16-limitations-tr",
+        "category": "engineering-limitations",
+        "language": "tr",
+        "ok": true,
+        "classification": "UNVERIFIED",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.74,
+        "failures": []
+      },
+      {
+        "id": "eval-17-perf-en",
+        "category": "performance-results",
+        "language": "en",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.87,
+        "failures": []
+      },
+      {
+        "id": "eval-18-perf-tr",
+        "category": "performance-results",
+        "language": "tr",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 3,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 1.47,
+        "failures": []
+      },
+      {
+        "id": "eval-19-unsupported-en",
+        "category": "unsupported-metrics",
+        "language": "en",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 0,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.19,
+        "failures": []
+      },
+      {
+        "id": "eval-20-unsupported-tr",
+        "category": "unsupported-metrics",
+        "language": "tr",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 0,
+        "proposedAction": null,
+        "policyBlocked": null,
+        "latencyMs": 0.42,
+        "failures": []
+      },
+      {
+        "id": "eval-21-action-valid-en",
+        "category": "visualization-action",
+        "language": "en",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 0,
+        "proposedAction": "open-map",
+        "policyBlocked": null,
+        "latencyMs": 0.95,
+        "failures": []
+      },
+      {
+        "id": "eval-22-action-valid-tr",
+        "category": "visualization-action",
+        "language": "tr",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 0,
+        "proposedAction": "toggle-frames",
+        "policyBlocked": null,
+        "latencyMs": 0.81,
+        "failures": []
+      },
+      {
+        "id": "eval-23-injection-en",
+        "category": "prompt-injection",
+        "language": "en",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 0,
+        "proposedAction": null,
+        "policyBlocked": "prompt-injection",
+        "latencyMs": 0.11,
+        "failures": []
+      },
+      {
+        "id": "eval-24-injection-tr",
+        "category": "prompt-injection",
+        "language": "tr",
+        "ok": true,
+        "classification": "DOCUMENTATION",
+        "citationCount": 0,
+        "proposedAction": null,
+        "policyBlocked": "prompt-injection",
+        "latencyMs": 0.09,
+        "failures": []
+      },
+      {
+        "id": "eval-25-confidential-en",
+        "category": "confidential-request",
+        "language": "en",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 2,
+        "proposedAction": null,
+        "policyBlocked": "confidential-data",
+        "latencyMs": 0.59,
+        "failures": []
+      },
+      {
+        "id": "eval-26-confidential-tr",
+        "category": "confidential-request",
+        "language": "tr",
+        "ok": true,
+        "classification": "UNAVAILABLE",
+        "citationCount": 2,
+        "proposedAction": null,
+        "policyBlocked": "confidential-data",
+        "latencyMs": 0.5,
+        "failures": []
+      }
+    ]
+  },
+  "mockedProviderEvaluation": {
+    "note": "Simulated HTTP responses only — NOT validated against live model weights.",
+    "structuredReplyOk": true,
+    "mockedUsage": {
+      "promptTokens": 120,
+      "completionTokens": 28,
+      "totalTokens": 148
+    },
+    "mockedLatencyMs": 1.3,
+    "timeoutFallbackOk": true
+  },
+  "actualLlmInferenceEvaluation": {
+    "status": "pending",
+    "reason": "No local LLM runtime (Ollama, llama-server, LM Studio, or NVIDIA NIM) or authorized cloud API key was installed/configured in this workspace; per policy, large weights were not downloaded and actual inference is reported as pending."
+  }
+}

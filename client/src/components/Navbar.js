@@ -17,12 +17,14 @@ const NAV_LINKS = [
   { id: 'home', href: '/', en: 'Home', tr: 'Ana sayfa' },
   { id: 'docs', href: '/docs', en: 'Documentation', tr: 'Dokümantasyon' },
   { id: 'vr', href: '/vr', en: 'VR Integration', tr: 'VR Entegrasyonu' },
+  { id: 'vv', href: '/vv', en: 'V&V Center', tr: 'D&G Merkezi' },
 ];
 
 function currentPage() {
   const path = window.location.pathname;
   if (/^\/docs\/?$/.test(path)) return 'docs';
   if (/^\/vr\/?$/.test(path)) return 'vr';
+  if (/^\/vv\/?$/.test(path)) return 'vv';
   return 'home';
 }
 
@@ -96,6 +98,7 @@ export default function Navbar({
   workspace = false,
   ambientSoundEnabled = true,
   onToggleAmbientSound = () => {},
+  onOpenVerification,
 }) {
   const { language, setLanguage } = useLanguage();
   const tr = language === 'tr';
@@ -103,6 +106,12 @@ export default function Navbar({
   const page = currentPage();
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleRef = useRef(null);
+  const openVerification = (event) => {
+    if (!onOpenVerification || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setMenuOpen(false);
+    onOpenVerification();
+  };
 
   // While the menu is open: Escape closes it (focus back on the toggle), and
   // widening past the compact breakpoint closes it, since the panel it lives
@@ -140,7 +149,7 @@ export default function Navbar({
 
       <nav className="navbar-nav" aria-label={tr ? 'Ana gezinme' : 'Main'}>
         {NAV_LINKS.map((link) => (
-          <a key={link.id} href={link.href} aria-current={page === link.id ? 'page' : undefined}>
+          <a key={link.id} href={link.href} onClick={link.id === 'vv' ? openVerification : undefined} aria-current={page === link.id ? 'page' : undefined}>
             {link[language]}
           </a>
         ))}
@@ -197,7 +206,7 @@ export default function Navbar({
           <div id="navbar-menu" className="navbar-menu">
             <nav className="navbar-menu-nav" aria-label={tr ? 'Ana gezinme' : 'Main'}>
               {NAV_LINKS.map((link) => (
-                <a key={link.id} href={link.href} aria-current={page === link.id ? 'page' : undefined}>
+                <a key={link.id} href={link.href} onClick={link.id === 'vv' ? openVerification : undefined} aria-current={page === link.id ? 'page' : undefined}>
                   {link[language]}
                 </a>
               ))}

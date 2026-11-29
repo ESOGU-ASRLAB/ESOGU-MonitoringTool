@@ -544,6 +544,19 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     setCellSelection(asset.cellId);
     cameraViews.select(asset.shot);
   };
+  const applyVerificationLink = useRef(null);
+  applyVerificationLink.current = () => {
+    if (!window.location.search.includes("vvAsset=")) return;
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("vvAsset");
+    if (!Object.hasOwn(ASSET_BY_ID, id)) return;
+    focusAsset(id);
+    setLayers((previous) => ({ ...previous, frames: true }));
+    if (params.get("vvHistory") === "1" && (id === "ur10e" || id === "kawasaki")) openHistory("analytics", id);
+  };
+  useEffect(() => {
+    if (sceneComplete) applyVerificationLink.current();
+  }, [sceneComplete]);
   const selectCell = (id) => {
     if (!ASSET_CELL_BY_ID[id]) return;
     closeInfo();

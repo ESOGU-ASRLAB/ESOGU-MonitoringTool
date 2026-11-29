@@ -1,0 +1,167 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
+import { resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { assertCatalog } from '../../client/src/vv/model.js';
+import { ASSETS } from '../../client/src/components/assetRegistry.js';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const archive = 'artifacts/platform-phase-6/';
+const browserData = 'client/src/vv/';
+const options = process.argv.slice(2);
+const commitOption = options.find((arg) => arg.startsWith('--revision='))?.slice(11);
+const verify = options.includes('--verify');
+const hash = (buffer) => createHash('sha256').update(buffer).digest('hex');
+const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 16 * 1024 * 1024 });
+const bytes = (file) => readFileSync(resolve(root, file));
+const json = (file) => JSON.parse(bytes(file));
+const write = (file, data) => writeFileSync(resolve(root, file), JSON.stringify(data, null, 2) + '\n');
+const pair = (en, tr) => ({ en, tr });
+const normalize = (value) => value.split(sep).join('/');
+const rev = (reference) => String(git('rev-parse', '--verify', '--end-of-options', reference + '^{commit}')).trim();
+const src = 'client/src/components/';
+const modelInputs = [src + 'UR10eRobot.js', src + 'KawasakiRobot.js', src + 'history/tcpModel.js',
+  src + 'OtokarGantryRobot.js', src + 'otokarCableChain.js', 'client/src/pages/DigitalTwin.js'];
+const makeRevision = (id, commit, branch, tag) => ({
+  id, commit, branch, tag, lockSha256: hash(git('show', commit + ':client/package-lock.json')),
+  modelSha256: hash(Buffer.concat(modelInputs.map((file) => git('show', commit + ':' + file)))),
+});
+const phase51 = makeRevision('REV-PHASE51', rev('56b97c1'), 'platform/critical-performance-recovery', null);
+const phase52 = makeRevision('REV-PHASE52', rev('phase-5.2-rc.1'), 'platform/critical-performance-recovery', 'phase-5.2-rc.1');
+const phase3 = makeRevision('REV-PHASE3', rev('dd60883'), 'platform/historical-analytics', null);
+const phase4 = makeRevision('REV-PHASE4', rev('2603f22'), 'platform/advanced-graphics-xr', null);
+const phase5 = makeRevision('REV-PHASE5', rev('3b504ee'), 'platform/industrial-ai-intelligence', null);
+const revisions = [phase3, phase4, phase5, phase51, phase52];
+const implementation = commitOption ? makeRevision('REV-PHASE6', rev(commitOption), 'platform/verification-validation', null) : null;
+if (implementation) revisions.push(implementation);
+const assessedRevision = implementation?.id ?? phase52.id;
+const assetIds = new Set(ASSETS.map(({ id }) => id));
+const catalog = json(browserData + 'catalog.json');
+
+const allowlist = [
+  ['EV-BASE-REPORT', 'Phase 5.2 validation report', 'Faz 5.2 doğrulama raporu', 'browser', 'INCONCLUSIVE', 'artifacts/platform-phase-5.2/validation-report.md', phase52.id],
+  ['EV-BASE-BROWSER', 'Phase 5.2 browser checks', 'Faz 5.2 tarayıcı denetimleri', 'browser', 'PASSED', 'artifacts/platform-phase-5.2/validation-report.md', phase52.id],
+  ['EV-BASE-GPU', 'Phase 5.1 and 5.2 GPU measurements', 'Faz 5.1 ve 5.2 GPU ölçümleri', 'gpu', 'INCONCLUSIVE', archive + 'archived-performance.json', phase52.id],
+  ['EV-CAD-ARCHIVE', 'Display mesh inventory', 'Görüntüleme ağı envanteri', 'cad', 'PASSED', 'artifacts/platform-phase-4/cad-visualization-inventory.json', phase4.id],
+  ['EV-CHAIN-ARCHIVE', 'Static carriage-chain screen', 'Statik araba-zincir taraması', 'cad', 'FAILED', 'artifacts/platform-phase-4/cad-cell-collisions-threshold.txt', phase4.id],
+  ['EV-HISTORY', 'Historical availability observation', 'Geçmiş veri erişim gözlemi', 'browser', 'INCONCLUSIVE', 'artifacts/platform-phase-3/mongodb-readonly.json', phase3.id],
+  ['EV-COPILOT', 'Deterministic Copilot evaluation', 'Belirlenimci Copilot değerlendirmesi', 'software', 'PASSED', 'artifacts/platform-phase-5/evaluation-results.json', phase5.id],
+  ['EV-XR', 'Archived IWER emulator results', 'Arşiv IWER emülatörü sonuçları', 'xr-emulator', 'PASSED', 'artifacts/platform-phase-5/webxr.json', phase5.id],
+  ['EV-FAULT', 'Synthetic telemetry faults', 'Sentetik telemetri hataları', 'synthetic', 'PASSED', archive + 'synthetic-telemetry.json', 'REV-PHASE6'],
+  ['EV-TCP', 'Offline TCP verification', 'Çevrimdışı TCP doğrulaması', 'model', 'PASSED', archive + 'kinematics.json', 'REV-PHASE6'],
+  ['EV-CAD', 'Directional display-tier comparisons', 'Yönlü görüntüleme kademesi karşılaştırmaları', 'cad', 'PASSED', archive + 'mesh-fidelity.json', 'REV-PHASE6'],
+  ['EV-CHAIN', 'Static and CPU-folded surface measurements', 'Statik ve CPU katlanmış yüzey ölçümleri', 'model', 'INCONCLUSIVE', archive + 'cable-chain.json', 'REV-PHASE6'],
+];
+const executions = [
+  ['FAULT', 'TELEMETRY', 'EV-FAULT', 'synthetic-telemetry.mjs', 'PASSED'],
+  ['TCP', 'TRANSFORM', 'EV-TCP', 'kinematics.mjs', 'PASSED'],
+  ['CAD', 'TRANSFORM', 'EV-CAD', 'mesh-fidelity.mjs', 'PASSED'],
+  ['CHAIN', 'TRANSFORM', 'EV-CHAIN', 'cable-chain.mjs', 'INCONCLUSIVE'],
+];
+
+function trustedBytes(file) {
+  const resolved = realpathSync(resolve(root, file));
+  if (normalize(relative(root, resolved)) !== file) throw new Error('Unexpected evidence location: ' + file);
+  return readFileSync(resolved);
+}
+
+function performanceRecord(directory, filename, revision, label, source, conditions) {
+  const meta = json(directory + '/browser.json');
+  const sourceBytes = bytes(directory + '/' + filename);
+  const raw = JSON.parse(gunzipSync(sourceBytes));
+  const { browser, summary, memory, sampleWindowMs } = raw;
+  const maximum = (key) => Math.max(...memory.map((row) => row[key]));
+  const elapsedMs = sampleWindowMs[1] - sampleWindowMs[0];
+  return { id: label, revision, source, sha256: hash(sourceBytes), classification: 'gpu', executedAt: null,
+    conditions: { browser: meta.chrome, renderer: browser.renderer, backend: meta.gpu.auxAttributes.glImplementationParts,
+      driver: meta.gpu.devices[0].driverVersion, viewport: browser.viewport, logicalDisplay: meta.display.screen,
+      nativeDpr: browser.nativeDpr, renderDpr: browser.dpr, quality: browser.quality ?? 'balanced',
+      path: raw.experiment, durationMs: raw.requestedDurationMs ?? conditions ?? meta.durationMs,
+      refreshHz: meta.display.refreshHzEstimate },
+    drawingBuffer: browser.drawingBuffer, averageFps: summary.averageFps, medianFps: summary.medianFps,
+    p95: summary.ms.p95, p99: summary.ms.p99, longFrames: summary.over['100'],
+    longFramesPerMinute: summary.over['100'] * 60000 / elapsedMs,
+    drawCalls: summary.calls, gpuMedianMs: summary.gpuMs?.p50 ?? null,
+    geometries: maximum('geometries'), textures: maximum('textures'),
+    resources: { first: memory[0], last: memory.at(-1) }, canvasCommits: raw.react.canvasCommits,
+  };
+}
+if (options.includes('--capture-archive')) {
+  const captures = [
+    performanceRecord('artifacts/platform-phase-5.1/stage2', '1920x1080-default-2.json.gz', phase51.id, 'PERF-51-HD-2',
+      'Phase 5.1 stage2 desktop run 2'),
+  ];
+  const desktop = '.tmp/phase52/repeat-desktop-set';
+  for (const viewport of ['1920x1080', '2250x958']) {
+    for (let index = 1; index <= 3; index++) {
+      const name = viewport + '-default-' + index + '.json.gz';
+      if (existsSync(resolve(root, desktop, name))) captures.push(performanceRecord(desktop, name, phase52.id,
+        'PERF-52-' + viewport.toUpperCase() + '-' + index, 'Phase 5.2 desktop repeat'));
+    }
+  }
+  const extended = '.tmp/phase52/final-extended';
+  const extendedFile = '1920x1080-extended-1.json.gz';
+  if (existsSync(resolve(root, extended, extendedFile))) captures.push(performanceRecord(extended, extendedFile,
+    phase52.id, 'PERF-52-EXTENDED', 'Phase 5.2 ten-minute extended run', 600000));
+  write(archive + 'archived-performance.json', { schemaVersion: 1, captures });
+}
+
+const evidence = allowlist.filter((entry) => entry[6] !== 'REV-PHASE6' || implementation)
+  .map(([id, en, tr, classification, status, reference, revision]) => {
+    const buffer = trustedBytes(reference);
+    const createdAt = reference.startsWith(archive) && reference.endsWith('.json')
+      ? JSON.parse(buffer).executedAt ?? null : null;
+    return { id, title: pair(en, tr), classification, status, access: 'APPROVED_METADATA', reference,
+      sha256: hash(buffer), createdAt, revision };
+  });
+const archived = (id, caseId, experimentId) => ({
+  id: 'RUN-ARCH-' + caseId, caseId: 'CASE-' + caseId, experimentId: 'EXP-' + experimentId,
+  revision: phase52.id, classification: 'browser', status: 'PASSED', evidence: [id],
+  archived: true, executedAt: null, fixtureSha256: evidence.find((item) => item.id === id).sha256,
+  command: 'See Phase 5.2 validation report', environment: { os: 'Windows', build: 'CRA production' }, repetitions: 1,
+  limitation: 'Archived report retains scope and manual acceptance limitations.',
+});
+const runs = [
+  ...['ASSET', 'CAMERA', 'ENGINEERING'].map((key) => archived('EV-BASE-BROWSER', key, 'INTERACTION')),
+  archived('EV-BASE-BROWSER', 'QUALITY', 'RENDER'),
+  archived('EV-BASE-BROWSER', 'HISTORY', 'REPLAY'),
+];
+if (implementation) {
+  for (const [caseKey, experiment, id, script, status] of executions) {
+    const item = evidence.find((entry) => entry.id === id);
+    const observed = json(item.reference);
+    if (status === 'PASSED' && (observed.cases?.some((entry) => entry.status !== 'PASSED')
+      || observed.robots?.some((entry) => !Number.isFinite(entry.maximumErrorMm) || entry.maximumErrorMm > observed.toleranceMm))) {
+      throw new Error('Failed evidence cannot be published as passed');
+    }
+    runs.push({ id: 'RUN-06-' + caseKey, caseId: 'CASE-' + caseKey, experimentId: 'EXP-' + experiment,
+      status, evidence: [id], revision: implementation.id, classification: item.classification,
+      executedAt: observed.executedAt, fixtureSha256: hash(bytes('scripts/vv/' + script)),
+      command: 'node scripts/vv/' + script, environment: { os: process.platform, build: 'offline Node.js ' + process.version },
+      repetitions: 1, limitation: observed.scope ?? observed.note ?? 'Versioned approved fixture or display model.' });
+  }
+}
+const modelResults = implementation ? {
+  kinematics: json(archive + 'kinematics.json').robots.map(({ id, maximumErrorMm, axes, runs }) =>
+    ({ asset: id, maximumErrorMm, axes, poses: runs.length, evidence: 'EV-TCP' })),
+  fidelity: { sourceCadStatus: 'BLOCKED', evidence: 'EV-CAD', chainEvidence: 'EV-CHAIN',
+    pairs: json(archive + 'mesh-fidelity.json').pairs.map(({ reference, derived, referenceToDerived, derivedToReference }) =>
+      ({ reference: reference.identity, derived: derived.identity, referenceToDerived, derivedToReference })),
+    chain: ((info) => ({ staticBelowThreshold: info.staticBelowThreshold, foldedBelowThreshold: info.foldedBelowThreshold,
+      thresholdMm: info.thresholdMm, status: info.status }))(json(archive + 'cable-chain.json')),
+  },
+} : null;
+const manifest = { schemaVersion: 1, assessedRevision, revisions, evidence, runs, models: modelResults,
+  performance: json(archive + 'archived-performance.json').captures };
+assertCatalog(catalog, manifest, assetIds);
+if (verify) {
+  const stored = json(browserData + 'approved.json');
+  if (JSON.stringify(stored) !== JSON.stringify(manifest)) throw new Error('Approved manifest differs from the reviewed inputs');
+} else {
+  mkdirSync(resolve(root, archive), { recursive: true });
+  write(browserData + 'approved.json', manifest);
+  write(archive + 'evidence-inventory.json', { schemaVersion: 1, evidence });
+  write(archive + 'experiment-runs.json', { schemaVersion: 1, assessedRevision, revisions, runs });
+}

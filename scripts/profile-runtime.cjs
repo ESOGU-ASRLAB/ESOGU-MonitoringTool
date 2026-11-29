@@ -35,7 +35,7 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 function serve(root) {
   return http.createServer((request, response) => {
     const url = new URL(request.url, 'http://localhost');
-    const route = /^\/(?:docs\/?|vr\/?)?$/.test(url.pathname) ? '/index.html' : url.pathname;
+    const route = /^\/(?:docs\/?|vr\/?|vv\/?)?$/.test(url.pathname) ? '/index.html' : url.pathname;
     const file = path.resolve(root, '.' + decodeURIComponent(route));
     const stat = file.startsWith(root + path.sep) && fs.statSync(file, { throwIfNoEntry: false });
     if (!stat?.isFile()) return response.writeHead(404).end();
@@ -731,6 +731,34 @@ async function exercise(page, experiment) {
     await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('docs-index.json')));
     return () => panel.getByRole('button', { name: 'Close assistant', exact: true }).click();
   }
+  if (experiment === 'vv-workflows') {
+    await page.getByRole('link', { name: 'V&V Center', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Verification & Validation' });
+    const section = (name) => dialog.getByRole('button', { name, exact: true });
+    await dialog.waitFor();
+    let active = true;
+    const visit = (async () => {
+      while (active) {
+        await section('Requirements').click();
+        await dialog.getByRole('searchbox', { name: 'Search requirements' }).fill('TCP');
+        await dialog.locator('#REQ-TCP').waitFor();
+        await section('Evidence').click();
+        await dialog.getByRole('searchbox', { name: 'Search evidence' }).fill('EV-BASE-GPU');
+        await dialog.locator('#EV-BASE-GPU summary').click();
+        await section('Reports').click();
+        await section('Generate report').click();
+        await dialog.getByRole('button', { name: 'Markdown', exact: true }).waitFor();
+        await page.waitForTimeout(4500);
+      }
+    })().then(() => null, (error) => error);
+    return async () => {
+      active = false;
+      const error = await visit;
+      if (error) throw error;
+      await section('Close V&V').click();
+      await dialog.waitFor({ state: 'hidden' });
+    };
+  }
   if (experiment === 'tour') {
     await button('Guided tour').click();
     await page.locator('.guide-tour').waitFor();
@@ -799,7 +827,8 @@ async function main() {
           const folders = options.baseline ? [path.resolve(options.baseline)] :
             budget.referenceDirectories.map((directory) => path.resolve(__dirname, directory));
           comparisons[size] = evaluate({ reports, metadata, expectedRuns: repetitions, compare: preset.compare !== false,
-            references: preset.compare === false ? [] : folders.flatMap((directory) => readReference(directory, experiment, size)) });
+            compareAgainst: preset.compareAgainst, references: preset.compare === false ? []
+              : folders.flatMap((directory) => readReference(directory, preset.compareAgainst ?? experiment, size)) });
           console.log(JSON.stringify({ size, status: comparisons[size].status, breaches: comparisons[size].breaches }));
         }
       }

@@ -9,6 +9,8 @@ import {
 import { analyzeTelemetryIntelligence, exploreStatisticalDeviations } from './telemetryIntelligence.js';
 
 const STREAMED_ROBOT_SET = new Set(['ur10e', 'kawasaki']);
+const VERIFICATION_TOOLS = new Set(['list_requirements', 'get_requirement_status', 'get_traceability_summary',
+  'list_experiments', 'get_experiment_result', 'get_evidence_metadata', 'get_validation_limitations', 'get_release_verification_summary']);
 
 /**
  * Declarative schema-validated read-only AI tool registry.
@@ -67,10 +69,18 @@ export const TOOL_SCHEMAS = Object.freeze({
     description: 'Return measured Phase 4 hardware GPU (Intel Arc 140V) and separate SwiftShader benchmark results.',
     params: {},
   },
+  list_requirements: { description: 'List approved V&V requirement statuses.', params: { limit: 'optional-int' } },
+  get_requirement_status: { description: 'Read one registered requirement and evidence.', params: { id: 'required-string' } },
+  get_traceability_summary: { description: 'Read the revision-scoped coverage counts.', params: {} },
+  list_experiments: { description: 'List registered reproducible experiment designs.', params: { limit: 'optional-int' } },
+  get_experiment_result: { description: 'Read registered experiment runs.', params: { id: 'required-string' } },
+  get_evidence_metadata: { description: 'Read approved evidence metadata by ID.', params: { id: 'required-string' } },
+  get_validation_limitations: { description: 'Read published physical and software evidence dependencies.', params: {} },
+  get_release_verification_summary: { description: 'Read the assessed revision and available V&V evidence.', params: {} },
 });
 
 export function validateToolInput(toolName, rawArgs = {}) {
-  const schema = TOOL_SCHEMAS[toolName];
+  const schema = Object.hasOwn(TOOL_SCHEMAS, toolName) ? TOOL_SCHEMAS[toolName] : null;
   if (!schema) return { ok: false, error: `Unknown or unpermitted tool: ${String(toolName)}` };
   if (rawArgs == null || typeof rawArgs !== 'object' || Array.isArray(rawArgs)) {
     return { ok: false, error: 'Tool arguments must be a plain object.' };
@@ -92,6 +102,7 @@ export function validateToolInput(toolName, rawArgs = {}) {
         return { ok: false, error: `Parameter "${key}" must be a bounded string.` };
       }
       clean[key] = val.trim();
+      if (rule.startsWith('required-') && !clean[key]) return { ok: false, error: `Missing required parameter "${key}" for ${toolName}.` };
     } else if (rule === 'required-robot' || rule === 'optional-robot') {
       if (typeof val !== 'string' || !STREAMED_ROBOT_SET.has(val)) {
         return { ok: false, error: `Parameter "${key}" must be "ur10e" or "kawasaki".` };
@@ -114,6 +125,10 @@ export function createToolRegistry({ retriever, getRuntimeState }) {
     if (!check.ok) return { ok: false, tool: toolName, error: check.error };
     const args = check.args;
     const runtime = getRuntimeState ? getRuntimeState() : {};
+    if (runtime.verification && Object.hasOwn(runtime.verification, toolName)) {
+      const data = runtime.verification[toolName](args);
+      return data == null ? { ok: false, tool: toolName, error: 'Unknown approved V&V identifier.' } : { ok: true, tool: toolName, data };
+    }
     const language = args.language === 'tr' || runtime.language === 'tr' ? 'tr' : 'en';
 
     switch (toolName) {
@@ -301,7 +316,8 @@ export function createToolRegistry({ retriever, getRuntimeState }) {
   };
 
   return {
-    listTools: () => Object.keys(TOOL_SCHEMAS),
+    listTools: () => Object.keys(TOOL_SCHEMAS).filter((name) => !VERIFICATION_TOOLS.has(name)
+      || Object.hasOwn(getRuntimeState?.().verification ?? {}, name)),
     schemas: TOOL_SCHEMAS,
     execute,
   };

@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "evidence": [
+    {
+      "id": "EV-BASE-REPORT",
+      "title": {
+        "en": "Phase 5.2 validation report",
+        "tr": "Faz 5.2 doğrulama raporu"
+      },
+      "classification": "browser",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-5.2/validation-report.md",
+      "sha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "createdAt": null,
+      "revision": "REV-PHASE52"
+    },
+    {
+      "id": "EV-BASE-BROWSER",
+      "title": {
+        "en": "Phase 5.2 browser checks",
+        "tr": "Faz 5.2 tarayıcı denetimleri"
+      },
+      "classification": "browser",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-5.2/validation-report.md",
+      "sha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "createdAt": null,
+      "revision": "REV-PHASE52"
+    },
+    {
+      "id": "EV-BASE-GPU",
+      "title": {
+        "en": "Phase 5.1 and 5.2 GPU measurements",
+        "tr": "Faz 5.1 ve 5.2 GPU ölçümleri"
+      },
+      "classification": "gpu",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/archived-performance.json",
+      "sha256": "fedfcf58753553a129b6c72c237610d5ce7e0a7ab9f0321f4f16216fa39d0eb7",
+      "createdAt": null,
+      "revision": "REV-PHASE52"
+    },
+    {
+      "id": "EV-CAD-ARCHIVE",
+      "title": {
+        "en": "Display mesh inventory",
+        "tr": "Görüntüleme ağı envanteri"
+      },
+      "classification": "cad",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-4/cad-visualization-inventory.json",
+      "sha256": "3b1ca6149408952baa4ceb97aa9481c468a24619a6ecf129b1cabfdad40c067b",
+      "createdAt": null,
+      "revision": "REV-PHASE4"
+    },
+    {
+      "id": "EV-CHAIN-ARCHIVE",
+      "title": {
+        "en": "Static carriage-chain screen",
+        "tr": "Statik araba-zincir taraması"
+      },
+      "classification": "cad",
+      "status": "FAILED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-4/cad-cell-collisions-threshold.txt",
+      "sha256": "f99a993182e517d4472ad731b3b17abd0e990c669d5af78674b366c90d8b7341",
+      "createdAt": null,
+      "revision": "REV-PHASE4"
+    },
+    {
+      "id": "EV-HISTORY",
+      "title": {
+        "en": "Historical availability observation",
+        "tr": "Geçmiş veri erişim gözlemi"
+      },
+      "classification": "browser",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-3/mongodb-readonly.json",
+      "sha256": "6ec0175582e6be9d35848cf06fc1ba4cfe90829d7e894e3469cdbb1cef95a1b5",
+      "createdAt": null,
+      "revision": "REV-PHASE3"
+    },
+    {
+      "id": "EV-COPILOT",
+      "title": {
+        "en": "Deterministic Copilot evaluation",
+        "tr": "Belirlenimci Copilot değerlendirmesi"
+      },
+      "classification": "software",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-5/evaluation-results.json",
+      "sha256": "26b68c3e5e1a43d03f65d377b187aa6199ad4ba495f7f7650d8f68913d952517",
+      "createdAt": null,
+      "revision": "REV-PHASE5"
+    },
+    {
+      "id": "EV-XR",
+      "title": {
+        "en": "Archived IWER emulator results",
+        "tr": "Arşiv IWER emülatörü sonuçları"
+      },
+      "classification": "xr-emulator",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-5/webxr.json",
+      "sha256": "b645ce0fd739277b51d39f613729b93260fb1295d9c2b81ec274ad0070cd8dfb",
+      "createdAt": null,
+      "revision": "REV-PHASE5"
+    }
+  ]
+}

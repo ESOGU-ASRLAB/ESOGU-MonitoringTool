@@ -113,7 +113,7 @@ function resourceGrowth(report) {
   return result;
 }
 
-function evaluate({ reports, references, metadata, compare, expectedRuns = reports.length }) {
+function evaluate({ reports, references, metadata, compare, compareAgainst, expectedRuns = reports.length }) {
   const usable = reports.filter(valid);
   const readings = usable.map((report) => ({
     conditions: conditions(report, metadata), metrics: metrics(report), growth: resourceGrowth(report),
@@ -122,7 +122,8 @@ function evaluate({ reports, references, metadata, compare, expectedRuns = repor
     valid(report) && !reading.conditions.recorded && !reading.conditions.traced
     && reading.conditions.rendererClass !== 'unknown' && reading.conditions.driverRenderer
     && (!referenceMetadata.machine || JSON.stringify(referenceMetadata.machine) === JSON.stringify(metadata.machine))
-    && JSON.stringify(reading.conditions) === JSON.stringify(conditions(report, referenceMetadata))));
+    && JSON.stringify({ ...reading.conditions, experiment: compareAgainst ?? reading.conditions.experiment })
+      === JSON.stringify(conditions(report, referenceMetadata))));
   const breaches = readings.map(({ metrics: values, growth }, index) => {
     const matched = referenceMatches[index].map(({ report }) => metrics(report));
     const warnings = [];
