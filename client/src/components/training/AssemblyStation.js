@@ -265,7 +265,7 @@ export default function AssemblyStation({ hands, busy, onRunning }) {
   }, [kit]);
 
   useFrame(({ clock }, delta) => {
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime;
     const r = run.current;
     const dt = Math.min(delta, 0.25);
 

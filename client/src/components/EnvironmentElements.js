@@ -15,7 +15,7 @@ import * as THREE from "three";
  */
 
 import { METAL, PAINT } from './scenePalette';
-import MeshFencePanel, { FENCE_BOUNDS } from './MeshFence';
+import MeshFence from './MeshFence';
 import ContactShadow from './ContactShadow';
 import { useRealism } from './realismContext';
 
@@ -96,17 +96,6 @@ function EnvMesh({
     </mesh>
     </>
   );
-}
-
-/*
- * A fence segment: its STL, or under the realistic look a guarding panel built
- * the way real ones are (MeshFence.js), in the same place.
- */
-function Barrier({ url, ...props }) {
-  const realistic = useRealism();
-  const bounds = FENCE_BOUNDS[url.split('/').pop()];
-  if (realistic && bounds) return <MeshFencePanel bounds={bounds} position={props.position} rotation={props.rotation} />;
-  return <EnvMesh url={url} {...props} />;
 }
 
 /* Nearby workcell furniture -- loads first, cheap enough to cast shadows.
@@ -285,6 +274,20 @@ const BARRIER_AT = (x, y, rotated = false) => {
   return [x - rawX, y - rawY, 0];
 };
 
+const GUARDING = [
+  { file: 'barrier.stl', position: spreadOffset(3.716, -0.005), opening: 'infeed' },
+  { file: 'barrier.stl', position: spreadOffset(-3.116, -0.005) },
+  { file: 'barrier_closekabinet.stl', position: spreadOffset(-5.134, -0.005) },
+  { file: 'barrier_kaw1.stl', position: KAW_WALL_OFFSET },
+  { file: 'barrier_kaw2.stl', position: KAW_WALL_OFFSET },
+  { file: 'barrier_kaw3.stl', position: KAW_WALL_OFFSET },
+  { file: 'barrier.stl', position: BARRIER_AT(-0.591, 3.594) },
+  { file: 'barrier.stl', position: BARRIER_AT(-2.241, 3.594) },
+  { file: 'barrier.stl', position: BARRIER_AT(1.117, 3.594) },
+  { file: 'barrier.stl', position: BARRIER_AT(1.7, 2.525, true), yaw: Math.PI / 2, opening: 'workTable' },
+  { file: 'barrier.stl', position: BARRIER_AT(1.7, -0.4, true), yaw: Math.PI / 2 },
+];
+
 /*
  * `infeedOpening` leaves out the south fence panel in front of the conveyor
  * (hall x 6.51..7.76): in a headset the pick-and-place training runs a roller
@@ -292,96 +295,22 @@ const BARRIER_AT = (x, y, rotated = false) => {
  * panel stood right across it.
  */
 function Facility({ infeedOpening, workTableOpening }) {
+  const realistic = useRealism();
+  const panels = useMemo(() => GUARDING.filter(({ opening }) =>
+    !(infeedOpening && opening === 'infeed') && !(workTableOpening && opening === 'workTable')),
+  [infeedOpening, workTableOpening]);
   return (
     <Suspense fallback={null}>
-      {!infeedOpening && (
-        <Barrier
-          url={`${FACILITY_BASE}/barrier.stl`}
-          material={FACILITY_GRAY}
-          position={spreadOffset(3.716, -0.005)}
-          receiveShadow
-        />
-      )}
-      <Barrier
-        url={`${FACILITY_BASE}/barrier.stl`}
-        material={FACILITY_GRAY}
-        position={spreadOffset(-3.116, -0.005)}
-        receiveShadow
-      />
-      <Barrier
-        url={`${FACILITY_BASE}/barrier_closekabinet.stl`}
-        material={FACILITY_GRAY}
-        position={spreadOffset(-5.134, -0.005)}
-        receiveShadow
-      />
-      <Barrier
-        url={`${FACILITY_BASE}/barrier_kaw1.stl`}
-        material={FACILITY_GRAY}
-        position={KAW_WALL_OFFSET}
-        receiveShadow
-      />
-      <Barrier
-        url={`${FACILITY_BASE}/barrier_kaw2.stl`}
-        material={FACILITY_GRAY}
-        position={KAW_WALL_OFFSET}
-        receiveShadow
-      />
-      <Barrier
-        url={`${FACILITY_BASE}/barrier_kaw3.stl`}
-        material={FACILITY_GRAY}
-        position={KAW_WALL_OFFSET}
-        receiveShadow
-      />
+      {realistic ? <MeshFence panels={panels} /> : panels.map(({ file, position, yaw }) => (
+        <EnvMesh key={file + position.join(',')} url={FACILITY_BASE + '/' + file} material={FACILITY_GRAY}
+          position={position} rotation={yaw && [0, 0, yaw]} receiveShadow />
+      ))}
       <EnvMesh
         url={`${FACILITY_BASE}/ifarlab_ray.stl`}
         material={RAIL}
         receiveShadow
       />
 
-      {/* Extra fence run: closes the open stretch along the top edge, from
-          the existing barrier_closetable wall back over to the left
-          (barrier_kaw) wall. */}
-      <Barrier
-        url={`${FACILITY_BASE}/barrier.stl`}
-        material={FACILITY_GRAY}
-        position={BARRIER_AT(-0.591, 3.594)}
-        receiveShadow
-      />
-      <Barrier
-        url={`${FACILITY_BASE}/barrier.stl`}
-        material={FACILITY_GRAY}
-        position={BARRIER_AT(-2.241, 3.594)}
-        receiveShadow
-      />
-
-      {/* Corner + side fence where the mannequin used to stand -- turned 90
-          degrees to run alongside the table, offset out from it so there's
-          clearance to the aluminum table / conveyor. */}
-      <Barrier
-        url={`${FACILITY_BASE}/barrier.stl`}
-        material={FACILITY_GRAY}
-        position={BARRIER_AT(1.117, 3.594)}
-        receiveShadow
-      />
-      {!workTableOpening && (
-        <Barrier
-          url={`${FACILITY_BASE}/barrier.stl`}
-          material={FACILITY_GRAY}
-          position={BARRIER_AT(1.7, 2.525, true)}
-          rotation={[0, 0, Math.PI / 2]}
-          receiveShadow
-        />
-      )}
-
-      {/* Fence added in front of the conveyor */}
-      <Barrier
-        url={`${FACILITY_BASE}/barrier.stl`}
-        material={FACILITY_GRAY}
-        position={BARRIER_AT(1.7, -0.4, true)}
-        rotation={[0, 0, Math.PI / 2]}
-        receiveShadow
-      />
-      
     </Suspense>
   );
 }

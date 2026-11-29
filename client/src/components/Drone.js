@@ -180,7 +180,7 @@ function DroneModel({ radius, height, center, speed, phase, tilt, color, follow,
     if (!group) return;
 
     if (follow) {
-      const target = follow(clock.getElapsedTime());
+      const target = follow(clock.elapsedTime);
       if (target.visible && target.z >= minZ) followTarget.set(target.x, height, target.z);
       else followTarget.set(wait[0], height, wait[1]);
       const state = followState.current || (followState.current = { position: followTarget.clone(), yaw: 0 });
@@ -190,13 +190,13 @@ function DroneModel({ radius, height, center, speed, phase, tilt, color, follow,
         const heading = Math.atan2(step.x, step.z);
         state.yaw += Math.atan2(Math.sin(heading - state.yaw), Math.cos(heading - state.yaw)) * Math.min(1, delta * 3);
       }
-      const bob = Math.sin(clock.getElapsedTime() * 1.7) * 0.12;
+      const bob = Math.sin(clock.elapsedTime * 1.7) * 0.12;
       group.position.set(state.position.x, state.position.y + bob, state.position.z);
       group.rotation.set(Math.min(step.length() * 2, 0.12), state.yaw, 0);
       return;
     }
 
-    const t = clock.getElapsedTime() * speed + phase;
+    const t = clock.elapsedTime * speed + phase;
     const x = center[0] + Math.cos(t) * radius;
     const z = center[2] + Math.sin(t) * radius;
     const y = height + Math.sin(t * 2.3) * 0.15;

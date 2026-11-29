@@ -57,7 +57,7 @@ function Door({ centreX, curtain, clip }) {
   useFrame(({ clock }) => {
     // The curtain slides up behind the housing; the clip plane at the head of
     // the opening hides whatever has rolled away.
-    if (curtainRef.current) curtainRef.current.position.y = HEIGHT / 2 + doorOpenness(centreX, clock.getElapsedTime()) * (HEIGHT - 0.12);
+    if (curtainRef.current) curtainRef.current.position.y = HEIGHT / 2 + doorOpenness(centreX, clock.elapsedTime) * (HEIGHT - 0.12);
   });
 
   return (

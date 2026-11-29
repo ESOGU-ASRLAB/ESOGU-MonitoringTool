@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { SoftShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { ROOM, LIGHTING, RENDER_FINISH } from './scenePalette';
@@ -122,6 +122,7 @@ export default function Scene({
   // Desktop adds the local work-bay fixtures to the shared lighting rig.
   realism = false,
   shadowResolution = null,
+  shadowHz,
   lighting = LIGHTING_PRESETS.standard,
   shafts = true,
 }) {
@@ -131,17 +132,30 @@ export default function Scene({
   const shadow = RENDER_FINISH.shadow;
   const shadowSize = headset ? shadow.headsetSize : shadowResolution ?? shadow.desktopSize;
   const shadowKey = useRef(null);
+  const nextShadow = useRef(0);
   gridTexture.repeat.set(floorSize / TILE_METERS, floorSize / TILE_METERS);
 
   useLayoutEffect(() => {
     const light = shadowKey.current;
+    nextShadow.current = 0;
+    if (light) light.shadow.needsUpdate = true;
     return () => {
       // Three allocates on first use. Release the old target on profile
       // changes so 1024 px XR shadows never keep a 2048 px backing texture.
       light?.shadow.map?.dispose();
       if (light) light.shadow.map = null;
     };
-  }, [shadowSize, castShadows]);
+  }, [shadowSize, castShadows, shadowHz]);
+
+  useFrame(({ clock }) => {
+    if (!shadowHz || !castShadows || !shadowKey.current) return;
+    const now = clock.elapsedTime;
+    const interval = 1 / shadowHz;
+    if (now < nextShadow.current && nextShadow.current - now < interval) return;
+    const late = Math.max(0, now - nextShadow.current);
+    nextShadow.current = now + interval - Math.min(late, interval / 2);
+    shadowKey.current.shadow.needsUpdate = true;
+  });
 
   return (
     <>
@@ -173,6 +187,7 @@ export default function Scene({
         position={interior ? [0, 19, -5] : [8, 14, 6]}
         intensity={interior ? (fixtureBanks ? LIGHTING.desktopKey : LIGHTING.key) * lighting.key : 1.2}
         castShadow={castShadows}
+        shadow-autoUpdate={shadowHz == null}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
         shadow-normalBias={shadow.normalBias}

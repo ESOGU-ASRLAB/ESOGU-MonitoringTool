@@ -11,16 +11,15 @@ import { trackHeads } from './otokarHeads';
  * is the scene rendered from that robot's own tool, small, into an offscreen
  * target, read back and drawn into the canvas the panel registered for it.
  *
- * Cost is kept down on purpose: one feed is rendered per slot, round-robin,
- * and a slot comes round every few frames, so each feed updates at ~6 fps and
- * the hall is drawn at most once extra per frame, at 160 x 108.
+ * Render one feed per time slot, round-robin. Keep one asynchronous
+ * readback in flight so a slow GPU cannot queue up camera work.
  *
  * The panel is outside the WebGL canvas, so it hands canvases in through
  * registerFeedCanvas and the frame loop here paints them.
  */
 export const FEED_W = 160;
 export const FEED_H = 108;
-const FRAME_INTERVAL = 2; // render one feed every N frames
+const FEED_INTERVAL = 1 / 12;
 
 const canvases = new Map();
 export function registerFeedCanvas(key, canvas) {
@@ -65,10 +64,17 @@ export default function RobotCameraFeeds({ ur, kawasaki }) {
   const image = useMemo(() => new ImageData(FEED_W, FEED_H), []);
   const heads = useRef([]);
   const headCache = useRef({});
-  const state = useRef({ frame: 0, next: 0 });
+  const state = useRef({ last: -Infinity, next: 0, pending: false, active: false, warned: false });
   const scratch = useMemo(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3(), quat: new THREE.Quaternion() }), []);
 
-  useEffect(() => () => target.dispose(), [target]);
+  useEffect(() => {
+    const feed = state.current;
+    feed.active = true;
+    return () => {
+      feed.active = false;
+      target.dispose();
+    };
+  }, [target]);
 
   // Where each robot's camera is and which way it looks, in world space.
   const views = {
@@ -114,29 +120,46 @@ export default function RobotCameraFeeds({ ur, kawasaki }) {
     if (gl.xr.isPresenting) return;
     if (!canvases.size) return;
     const s = state.current;
-    const now = clock.getElapsedTime();
-    heads.current = trackHeads(scene, now, headCache.current);
+    const now = clock.elapsedTime;
+    if (s.pending || (now >= s.last && now - s.last < FEED_INTERVAL)) return;
+    s.last = now;
 
-    s.frame += 1;
-    if (s.frame % FRAME_INTERVAL) return;
     const keys = [...canvases.keys()];
     const key = keys[s.next % keys.length];
     s.next += 1;
+    const canvas = canvases.get(key);
+    if (key === 'robot1' || key === 'robot2') heads.current = trackHeads(scene, now, headCache.current);
     if (!view(key)) return;
 
     camera.updateMatrixWorld();
     const previous = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    gl.render(scene, camera);
-    gl.readRenderTargetPixels(target, 0, 0, FEED_W, FEED_H, pixels);
-    gl.setRenderTarget(previous);
-
-    // WebGL reads bottom-up; flip into the ImageData row by row.
-    const row = FEED_W * 4;
-    for (let y = 0; y < FEED_H; y += 1) {
-      image.data.set(pixels.subarray((FEED_H - 1 - y) * row, (FEED_H - y) * row), y * row);
+    const { autoUpdate, needsUpdate } = gl.shadowMap;
+    try {
+      // The main view refreshes the map. This camera reuses the previous frame's map.
+      gl.shadowMap.autoUpdate = false;
+      gl.shadowMap.needsUpdate = false;
+      gl.setRenderTarget(target);
+      gl.render(scene, camera);
+    } finally {
+      gl.setRenderTarget(previous);
+      gl.shadowMap.autoUpdate = autoUpdate;
+      gl.shadowMap.needsUpdate = needsUpdate;
     }
-    canvases.get(key)?.getContext('2d').putImageData(image, 0, 0);
+    s.pending = true;
+    gl.readRenderTargetPixelsAsync(target, 0, 0, FEED_W, FEED_H, pixels).then(() => {
+      if (!s.active || canvases.get(key) !== canvas) return;
+      // WebGL reads bottom-up. Flip into the display canvas row by row.
+      const row = FEED_W * 4;
+      for (let y = 0; y < FEED_H; y += 1) {
+        image.data.set(pixels.subarray((FEED_H - 1 - y) * row, (FEED_H - y) * row), y * row);
+      }
+      canvas.getContext('2d').putImageData(image, 0, 0);
+    }).catch((error) => {
+      if (s.active && !s.warned) {
+        s.warned = true;
+        console.warn('Robot camera frame unavailable', error);
+      }
+    }).finally(() => { s.pending = false; });
   });
 
   return null;

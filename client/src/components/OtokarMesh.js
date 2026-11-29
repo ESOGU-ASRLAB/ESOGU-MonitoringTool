@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { OTOKAR_BODY_PALETTE } from './otokarCadPalette';
@@ -50,14 +51,13 @@ export function preloadOtokar(group, part, lod) {
  * edge that is the edge itself, for a triangle it is the triangle's box, which
  * on a tessellated structural member follows that member's run.
  */
-function cadPartColor(midpoint, direction, minZ, heightSpan, centerY, halfWidth) {
+function cadPartColor(midpoint, dx, dy, dz, minZ, heightSpan, centerY, halfWidth) {
   const height = THREE.MathUtils.clamp(
     (midpoint.z - minZ) / Math.max(heightSpan, 0.0001),
     0,
     1,
   );
   const side = Math.abs(midpoint.y - centerY) / Math.max(halfWidth, 0.0001);
-  const [dx, dy, dz] = direction;
 
   // Roof panel and cant rail.
   if (height > 0.84) return OTOKAR_BODY_PALETTE.roof;
@@ -114,14 +114,12 @@ function createCadSurfaceGeometry(geometry) {
     b.fromBufferAttribute(position, i + 1);
     c.fromBufferAttribute(position, i + 2);
     midpoint.copy(a).add(b).add(c).multiplyScalar(1 / 3);
-    const direction = [
-      Math.max(a.x, b.x, c.x) - Math.min(a.x, b.x, c.x),
-      Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y),
-      Math.max(a.z, b.z, c.z) - Math.min(a.z, b.z, c.z),
-    ];
+    const dx = Math.max(a.x, b.x, c.x) - Math.min(a.x, b.x, c.x);
+    const dy = Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y);
+    const dz = Math.max(a.z, b.z, c.z) - Math.min(a.z, b.z, c.z);
     // Color.set() applies the sRGB -> linear conversion, the same one
     // material.color goes through, so vertex and uniform colours match.
-    color.set(cadPartColor(midpoint, direction, bounds.min.z, size.z, centerY, size.y / 2));
+    color.set(cadPartColor(midpoint, dx, dy, dz, bounds.min.z, size.z, centerY, size.y / 2));
     for (let v = 0; v < 3; v += 1) {
       colors[(i + v) * 3] = color.r;
       colors[(i + v) * 3 + 1] = color.g;
@@ -146,20 +144,20 @@ export default function OtokarMesh({
 }) {
   const url = otokarMeshUrl(group, part, lod);
   const { scene } = useGLTF(url, DRACO_PATH);
+  const factoryScene = useThree((state) => state.scene);
 
   // With cadColors the tint comes per-triangle off the geometry, so the
   // uniform stays white -- MeshStandardMaterial MULTIPLIES the two, and any
   // other base colour would wash the whole palette through it.
   const built = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
+    () => overrideMaterial ? null : new THREE.MeshStandardMaterial({
         color: cadColors ? '#ffffff' : material.color,
         vertexColors: cadColors,
         metalness: material.metalness,
         roughness: material.roughness,
         flatShading: true,
       }),
-    [cadColors, material.color, material.metalness, material.roughness],
+    [overrideMaterial, cadColors, material.color, material.metalness, material.roughness],
   );
   /*
    * A caller may supply its own material instead -- the cable chain does, so it
@@ -167,6 +165,7 @@ export default function OtokarMesh({
    * is unchanged, so this stays an override rather than a separate code path.
    */
   const mat = overrideMaterial || built;
+  useEffect(() => () => built?.dispose(), [built]);
 
   // useGLTF caches one parsed scene per URL, so the same GLB mounted twice
   // (robot1 and robot2 share no files today, but the LOD pair and any future
@@ -201,6 +200,11 @@ export default function OtokarMesh({
     }
     return clone;
   }, [scene, mat, cadColors, onGeometry]);
+
+  useLayoutEffect(() => {
+    const data = factoryScene.userData;
+    data.inspectionGeometryRevision = (data.inspectionGeometryRevision ?? 0) + 1;
+  }, [factoryScene, object]);
 
   return <primitive object={object} position={position} rotation={rotation} visible={visible} />;
 }

@@ -133,7 +133,7 @@ function CleanerModel() {
   useFrame(({ clock }) => {
     const group = groupRef.current;
     if (!group) return;
-    const t = clock.getElapsedTime() % cycle;
+    const t = clock.elapsedTime % cycle;
     // The figure faces +z at yaw 0, so heading -z is yaw pi.
     let z;
     let yaw;

@@ -200,6 +200,7 @@ export default function SpatialScene({
   const peers = usePeers();
   const objects = useRef({ assets: new Map(), cells: new Map(), bounds: new Map() });
   const clock = useRef({ elapsed: 1, heading: 0 });
+  const geometryRevision = useRef(0);
   const axes = useRef(null);
   const restore = useRef(null);
   const styleActive = Boolean(projection || settings.isolate || settings.hidden.length || !settings.scenery ||
@@ -236,10 +237,13 @@ export default function SpatialScene({
       }
     }
     clock.current.elapsed += delta;
-    if (clock.current.elapsed < 0.3) return;
+    const revision = scene.userData.inspectionGeometryRevision ?? 0;
+    const replaced = revision !== geometryRevision.current;
+    if (clock.current.elapsed < 0.3 && !replaced) return;
+    geometryRevision.current = revision;
     clock.current.elapsed = 0;
     const cache = objects.current;
-    if (syncSceneObjects(scene, cache, scratch, false)) {
+    if (syncSceneObjects(scene, cache, scratch, replaced) || replaced) {
       restore.current?.();
       restore.current = styleActive ? applyEngineering({ scene, renderer: gl, settings, ...cache, projection, supportingIds }) : null;
       store.publish({ activeAssets: cache.assets.size });

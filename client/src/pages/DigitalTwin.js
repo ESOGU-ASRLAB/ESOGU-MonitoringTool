@@ -18,7 +18,7 @@ import IfarlabCellCopy from "../components/IfarlabCellCopy";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
 import { DEFAULT_AUDIO_MIX, LIGHTING_PRESETS } from "../components/factoryGraphics";
-import { AdaptiveResolution, CameraRestore, CaptureFrame, FactoryExposure } from "../components/FactoryRenderLifecycle";
+import { AdaptiveResolution, CameraRestore, CaptureFrame, FactoryAnimationClock, FactoryExposure } from "../components/FactoryRenderLifecycle";
 import { RealismContext } from "../components/realismContext";
 import { Workwear } from "../components/CeilingServices";
 import Factory from "../components/Factory";
@@ -55,8 +55,8 @@ import {
   useXRSessionActive,
   xrStore,
 } from "../components/xrSession";
-import { latestJointStates, readRobotFeed, subscribeJointStates } from "../components/telemetryStream";
-import { createHistoryPresentation } from "../components/historyPresentation";
+import { latestJointStates, readRobotFeed } from "../components/telemetryStream";
+import { createHistoryPresentation, MONITORING_HOME } from "../components/historyPresentation";
 import { setPresenceName, usePresence } from "../components/presence";
 import Visitors, { PresenceBroadcaster } from "../components/Visitors";
 import { VREntryDialog, VRRoster } from "../components/VisitorName";
@@ -298,10 +298,8 @@ function FactoryCameraController({
 
     const length = Math.hypot(forwardAmount, strafeAmount) || 1;
     const speed = WALK_SPEED * (keys.ShiftLeft || keys.ShiftRight ? RUN_FACTOR : 1);
-    moveCamera(
-      (forwardAmount / length) * speed * delta,
-      (strafeAmount / length) * speed * delta,
-    );
+    const step = speed * Math.min(delta, 0.08) / length;
+    moveCamera(forwardAmount * step, strafeAmount * step);
   });
 
   return null;
@@ -336,16 +334,12 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const { language } = useLanguage();
   const tr = language === "tr";
   const [selectedRobot, setSelectedRobot] = useState("gantry1");
-  const [jointAngles, setJointAngles] = useState([0, -90, 0, -90, 0, 0]);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneComplete, setSceneComplete] = useState(false);
   const markSceneReady = useCallback(() => setSceneReady(true), []);
   const markSceneComplete = useCallback(() => setSceneComplete(true), []);
   const [gripperOpen, setGripperOpen] = useState(0.5);
   const [showFactory, setShowFactory] = useState(true);
-  const [kawasakiAngles, setKawasakiAngles] = useState([0, 20, -30, 0, 45, 0]);
-  const [railPosition, setRailPosition] = useState(1.115); // UR10e's 7th-axis carriage, metres along its rail
-  const [agvRailPosition, setAgvRailPosition] = useState(0.530401); // Kawasaki AGV's position along its floor rail
   const [panelOpen, setPanelOpen] = useState(false);
   const [manual, setManual] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -369,7 +363,15 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   }, [panelOpen]);
   const changeManualMode = (enabled) => {
     setManual(enabled);
-    if (enabled && !manual) setPreview({ jointAngles, kawasakiAngles, railPosition, agvRailPosition });
+    if (enabled && !manual) {
+      const live = latestJointStates();
+      setPreview({
+        jointAngles: live?.ur10e ?? MONITORING_HOME.jointAngles,
+        kawasakiAngles: live?.kawasaki ?? MONITORING_HOME.kawasakiAngles,
+        railPosition: live?.ur10eRail ?? MONITORING_HOME.railPosition,
+        agvRailPosition: live?.agvRail ?? MONITORING_HOME.agvRailPosition,
+      });
+    }
     else if (!enabled) setPreview(null);
   };
   const changePreviewValue = (key) => (update) => setPreview((previous) => {
@@ -392,7 +394,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [points, setPoints] = useState([]);
   const [unit, setUnit] = useState("m");
   const [quality, setQuality] = useState(savedQuality);
-  const [adaptive, setAdaptive] = useState(false);
+  const [adaptiveOverride, setAdaptive] = useState(null);
+  const adaptive = adaptiveOverride ?? quality === "balanced";
   const [adaptiveFactor, setAdaptiveFactor] = useState(1);
   const [lightingId, setLightingId] = useState("standard");
   const [presentationOpen, setPresentationOpen] = useState(false);
@@ -438,10 +441,6 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   // passes. Scenario names stay in Mira's topic browser and narration, so
   // the production floor remains free of floating signs.
   const realistic = showFactory && !headsetShading;
-  // The Otokar tier: whatever the URL asks for, else the headset's own 'vr'
-  // tier (0.32 M triangles against 0.79 M on lo and 6 M on hi; see
-  // xrSession.js) and distance-based switching elsewhere.
-  const otokarLod = VR_OPTIONS.lod ?? (headsetShading ? "vr" : "auto");
   // Decoration the headset leaves out unless ?vrscenery=full.
   const fullScenery = !headsetShading || VR_OPTIONS.scenery === "full";
   // Everyone else looking at the hall, and this page's own place in it.
@@ -456,6 +455,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const closeInfo = useCallback(() => setInfoTarget(null), []);
   const selectedAsset = ASSET_BY_ID[infoTarget];
   const selectedCell = selectedAsset?.cellId ?? cellSelection;
+  const inspectFullDetail = selectedCell === "bus-inspection" || engineering.measuring || engineering.section.enabled;
+  const otokarLod = VR_OPTIONS.lod ?? (headsetShading ? "vr" :
+    inspectFullDetail ? "hi" : qualityProfile.inspectionLod ?? "auto");
   const pickable = (asset) => canSelectSceneAsset(asset, engineering, ASSET_BY_ID[engineering.isolate]);
   const infoRobot = ROBOTS[infoTarget] ? infoTarget : null;
   const infoContext = useMemo(() => ({ animate, language }), [animate, language]);
@@ -1033,26 +1035,6 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     if (!showFactory && walkingMode) setWalkingMode(false);
   }, [showFactory, walkingMode]);
 
-  /*
-   * Only the monitoring station receives these poses. The simulation cells
-   * use their own task controllers regardless of the stream state.
-   */
-  const applyJointStates = useCallback((payload) => {
-    if (Array.isArray(payload.ur10e) && payload.ur10e.length === 6 && payload.ur10e.every(Number.isFinite)) setJointAngles(payload.ur10e);
-    if (Array.isArray(payload.kawasaki) && payload.kawasaki.length === 6 && payload.kawasaki.every(Number.isFinite)) setKawasakiAngles(payload.kawasaki);
-    if (Number.isFinite(payload.ur10eRail)) setRailPosition(payload.ur10eRail);
-    if (Number.isFinite(payload.agvRail)) setAgvRailPosition(payload.agvRail);
-  }, []);
-
-  useEffect(() => subscribeJointStates((payload) => {
-    applyJointStates(payload);
-  }), [applyJointStates]);
-
-  useEffect(() => {
-    const latest = latestJointStates();
-    if (latest) applyJointStates(latest);
-  }, [applyJointStates]);
-
   const handleCameraArrive = (serial, shot) => {
     if (guide.request) {
       guide.arrive(serial, shot);
@@ -1083,13 +1065,13 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   onEngineering: (id) => { pickTarget(id); openSpatial("engineering"); } }}
                 selectedRobot={selectedRobot}
                 setSelectedRobot={setSelectedRobot}
-                jointAngles={preview?.jointAngles ?? jointAngles}
+                jointAngles={preview?.jointAngles}
                 setJointAngles={changePreviewValue('jointAngles')}
-                kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
+                kawasakiAngles={preview?.kawasakiAngles}
                 setKawasakiAngles={changePreviewValue('kawasakiAngles')}
-                railPosition={preview?.railPosition ?? railPosition}
+                railPosition={preview?.railPosition}
                 setRailPosition={changePreviewValue('railPosition')}
-                agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
+                agvRailPosition={preview?.agvRailPosition}
                 setAgvRailPosition={changePreviewValue('agvRailPosition')}
                 animate={animate}
                 gripperOpen={gripperOpen}
@@ -1129,6 +1111,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
           >
             <XR store={xrStore}>
                 <FactoryExposure value={exposure} />
+                <FactoryAnimationClock />
                 {scaleResolution && <AdaptiveResolution onTier={setAdaptiveFactor} />}
                 {presenting && !inVR && <CaptureFrame request={captureRequest} />}
                 {/* Both cells are now in one close composition; the bare-grid
@@ -1145,12 +1128,12 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   castShadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
                   realism={realistic}
                   shadowResolution={qualityProfile.shadows}
+                  shadowHz={qualityProfile.shadowHz}
                   lighting={lighting}
                   shafts={qualityProfile.shafts}
                 >
                   <Suspense fallback={null}>
-                    <OtokarPickPlace jointAngles={preview?.jointAngles ?? jointAngles} kawasakiAngles={preview?.kawasakiAngles ?? kawasakiAngles}
-                      railPosition={preview?.railPosition ?? railPosition} agvRailPosition={preview?.agvRailPosition ?? agvRailPosition}
+                    <OtokarPickPlace preview={preview}
                       urToolRef={liveUrTool} kawToolRef={liveKawTool} historyPresentation={historyPresentation}
                       trajectory={inVR ? null : historyTrajectory} />
                   </Suspense>
@@ -1361,7 +1344,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               {inVR && !guide.active && <TrainingStations />}
               {inVR && <VRSoundscape targets={robotTargets} ducked={guide.active && !guide.session?.paused} mix={audioMix} />}
               {inVR && xrStats && <VRStatsHud />}
-              {sceneComplete && realistic && qualityProfile.post && <PostEffects aoQuality={qualityProfile.ao} exposureValue={exposure} />}
+              {sceneComplete && realistic && qualityProfile.post &&
+                <PostEffects aoQuality={qualityProfile.ao} hdrMsaa={quality !== "balanced"} exposureValue={exposure} />}
               {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
                 <SpatialScene settings={engineering} layers={layers} projection={projection?.view} projectionCell={projection?.cell}
                   store={spatialStore} mapOpen={spatialMode === "map"} diagnostics={spatialMode === "diagnostics"}

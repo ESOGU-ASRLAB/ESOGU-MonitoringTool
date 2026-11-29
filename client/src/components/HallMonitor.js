@@ -107,7 +107,13 @@ function WorkcellDisplay({ page, centre }) {
   useEffect(() => {
     const ctx = canvas.getContext('2d');
     const draw = page === 'hall' ? drawOverview : drawCounters;
+    let displayed;
     const paint = () => {
+      const values = page === 'hall' ? [inspection.status, ifarlab.ur, ifarlab.kawasaki] :
+        [Math.round(THREE.MathUtils.clamp(inspection.progress, 0, 1) * 100), inspection.cycle, inspection.defects,
+          ifarlab.picks, ifarlab.scans, ifarlab.findings];
+      if (displayed && values.every((value, index) => value === displayed[index])) return;
+      displayed = values;
       draw(ctx);
       texture.needsUpdate = true;
     };

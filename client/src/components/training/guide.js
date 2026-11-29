@@ -226,7 +226,7 @@ function PathArrows({ path, color }) {
     dir.subVectors(to, from);
     const length = dir.length();
     dir.normalize();
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime;
     g.children.forEach((chevron, i) => {
       const s = (t * FLOW + i * CHEVRON_GAP) % (CHEVRONS * CHEVRON_GAP);
       chevron.visible = length > 0.12 && s < length - 0.06 && s > 0.06;
@@ -328,7 +328,7 @@ export default function Guide({ step, icon, text, button, anchor, path = () => f
     c.visible = Boolean(shown);
     if (!shown) return;
     c.position.copy(at);
-    c.position.y += 0.03 * Math.sin(clock.getElapsedTime() * 2);
+    c.position.y += 0.03 * Math.sin(clock.elapsedTime * 2);
     camera.getWorldPosition(head);
     c.rotation.set(0, Math.atan2(head.x - c.position.x, head.z - c.position.z), 0);
   });

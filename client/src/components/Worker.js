@@ -229,7 +229,7 @@ function WorkerModel({ stations, seed = 1, modes, assistTargetRef, assistActiveR
   useFrame(({ clock }, delta) => {
     const group = groupRef.current;
     if (!group || !stations.length) return;
-    const now = clock.getElapsedTime();
+    const now = clock.elapsedTime;
 
     const script = scriptRef?.current;
     if (script) {

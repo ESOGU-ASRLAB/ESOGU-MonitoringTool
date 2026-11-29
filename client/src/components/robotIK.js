@@ -18,14 +18,17 @@ const EPS = 1e-3;
 const toolPos = new THREE.Vector3();
 const toolDir = new THREE.Vector3();
 const toolQuat = new THREE.Quaternion();
+const toolScale = new THREE.Vector3();
 const probePos = new THREE.Vector3();
 const probeDir = new THREE.Vector3();
 const toolUp = new THREE.Vector3();
 const probeUp = new THREE.Vector3();
 
 function readTool(tool, localAxis, pos, dir) {
-  tool.getWorldPosition(pos);
-  tool.getWorldQuaternion(toolQuat);
+  // The finite differences only need the chain ending at the tool. Walking
+  // that chain avoids updating the sibling meshes on every perturbation.
+  tool.updateWorldMatrix(true, false);
+  tool.matrixWorld.decompose(pos, toolQuat, toolScale);
   dir.copy(localAxis).applyQuaternion(toolQuat);
 }
 
@@ -63,7 +66,6 @@ export function solveIK({
   upAxis = null, up = null, upWeight = 0.25,
 }) {
   const root = joints[0].object;
-  root.updateMatrixWorld(true);
   const n = joints.length;
   const holdRoll = Boolean(upAxis && up);
   const rows = holdRoll ? 9 : 6;
@@ -81,12 +83,11 @@ export function solveIK({
     const J = Array.from({ length: rows }, () => []);
     for (let j = 0; j < n; j += 1) {
       const { object, axis } = joints[j];
-      object.rotation[axis] += EPS;
-      object.updateMatrixWorld(true);
+      const angle = object.rotation[axis];
+      object.rotation[axis] = angle + EPS;
       readTool(tool, localAxis, probePos, probeDir);
       if (holdRoll) probeUp.copy(upAxis).applyQuaternion(toolQuat);
-      object.rotation[axis] -= EPS;
-      object.updateMatrixWorld(true);
+      object.rotation[axis] = angle;
       J[0][j] = (probePos.x - toolPos.x) / EPS;
       J[1][j] = (probePos.y - toolPos.y) / EPS;
       J[2][j] = (probePos.z - toolPos.z) / EPS;
@@ -111,6 +112,6 @@ export function solveIK({
       const joint = joints[j];
       joint.object.rotation[joint.axis] = THREE.MathUtils.clamp(joint.object.rotation[joint.axis] + dq, joint.min, joint.max);
     }
-    root.updateMatrixWorld(true);
   }
+  root.updateMatrixWorld(true);
 }

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ACCENT } from './scenePalette';
@@ -84,25 +84,58 @@ const postGeometry = new THREE.BoxGeometry(POST, POST, HEIGHT);
 const railGeometry = new THREE.BoxGeometry(MESH_W, RAIL, RAIL);
 const meshGeometry = new THREE.PlaneGeometry(MESH_W, MESH_H);
 
-export default function MeshFencePanel({ bounds, position = [0, 0, 0], rotation = [0, 0, 0] }) {
+export default function MeshFence({ panels }) {
   const gl = useThree((state) => state.gl);
+  const posts = useRef(null);
+  const rails = useRef(null);
   const material = useMemo(() => {
     wires ??= wireMaterial(gl.capabilities.getMaxAnisotropy());
     return wires;
   }, [gl]);
-  const [[x0, y0], [x1, y1]] = bounds.map((corner) => corner.map((mm) => mm / 1000));
-  const alongX = x1 - x0 > y1 - y0;
+  const poses = useMemo(() => panels.map(({ file, position, yaw = 0 }) => {
+    const [[x0, y0], [x1, y1]] = FENCE_BOUNDS[file];
+    const x = (x0 + x1) * 0.0005;
+    const y = (y0 + y1) * 0.0005;
+    const angle = yaw + (x1 - x0 > y1 - y0 ? 0 : Math.PI / 2);
+    return {
+      x: position[0] + x * Math.cos(yaw) - y * Math.sin(yaw),
+      y: position[1] + x * Math.sin(yaw) + y * Math.cos(yaw),
+      angle,
+    };
+  }), [panels]);
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    for (const [index, { x, y, angle }] of poses.entries()) {
+      dummy.rotation.z = angle;
+      const dx = Math.cos(angle) * (LENGTH - POST) / 2;
+      const dy = Math.sin(angle) * (LENGTH - POST) / 2;
+      for (let i = 0; i < 2; i += 1) {
+        const side = i === 0 ? -1 : 1;
+        dummy.position.set(x + side * dx, y + side * dy, HEIGHT / 2);
+        dummy.updateMatrix();
+        posts.current.setMatrixAt(index * 2 + i, dummy.matrix);
+        dummy.position.set(x, y, (i === 0 ? HEIGHT : GAP) - RAIL / 2);
+        dummy.updateMatrix();
+        rails.current.setMatrixAt(index * 2 + i, dummy.matrix);
+      }
+    }
+    for (const batch of [posts.current, rails.current]) {
+      batch.instanceMatrix.needsUpdate = true;
+      batch.computeBoundingBox();
+      batch.computeBoundingSphere();
+    }
+  }, [poses]);
+
   return (
-    <group position={position} rotation={rotation}>
-      <group position={[(x0 + x1) / 2, (y0 + y1) / 2, 0]} rotation={[0, 0, alongX ? 0 : Math.PI / 2]}>
-        {[-1, 1].map((side) => (
-          <mesh key={side} geometry={postGeometry} material={upright} position={[side * (LENGTH - POST) / 2, 0, HEIGHT / 2]} castShadow receiveShadow />
-        ))}
-        {[HEIGHT - RAIL / 2, GAP - RAIL / 2].map((z) => (
-          <mesh key={z} geometry={railGeometry} material={crossbar} position={[0, 0, z]} castShadow receiveShadow />
-        ))}
-        <mesh geometry={meshGeometry} material={material} position={[0, 0, GAP + MESH_H / 2]} rotation={[Math.PI / 2, 0, 0]} />
-      </group>
+    <group name="cell-guarding">
+      <instancedMesh name="guard-posts" ref={posts} args={[postGeometry, upright, poses.length * 2]} castShadow receiveShadow />
+      <instancedMesh name="guard-rails" ref={rails} args={[railGeometry, crossbar, poses.length * 2]} castShadow receiveShadow />
+      {/* Keep each transparent infill separately sortable. */}
+      {poses.map(({ x, y, angle }) => (
+        <mesh key={x + ',' + y} name="guard-infill" geometry={meshGeometry} material={material}
+          position={[x, y, GAP + MESH_H / 2]} rotation={[Math.PI / 2, 0, angle, 'ZYX']} />
+      ))}
     </group>
   );
 }

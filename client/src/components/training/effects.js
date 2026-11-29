@@ -84,7 +84,7 @@ export function BobArrow({ getTarget, color = '#f59e0b' }) {
     const shown = getTarget(target);
     arrow.visible = Boolean(shown);
     if (!shown) return;
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime;
     arrow.position.set(target.x, target.y + 0.22 + 0.06 * Math.sin(t * 4), target.z);
     arrow.rotation.y = t * 1.5;
   });

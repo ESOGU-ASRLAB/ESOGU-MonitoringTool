@@ -203,7 +203,7 @@ export default function SafetyGearStation({ hands, busy, onRunning }) {
   };
 
   useFrame(({ clock }, delta) => {
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime;
     const r = run.current;
 
     if (!items.current && refs.current.length === GEAR.length && refs.current.every(Boolean)) {

@@ -18,7 +18,7 @@ export default function BusShuttle({ livery, startsInA }) {
   useFrame(({ clock }) => {
     const group = groupRef.current;
     if (!group) return;
-    const pose = busPose(startsInA, clock.getElapsedTime());
+    const pose = busPose(startsInA, clock.elapsedTime);
     let rolled = 0;
     if (pose.visible && group.visible) {
       const dx = pose.x - group.position.x;

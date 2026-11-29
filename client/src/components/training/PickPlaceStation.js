@@ -203,7 +203,7 @@ export default function PickPlaceStation({ hands, busy, onRunning }) {
   if (IS_TEST_HOST) window.__pickplace = { run, items, boxRefs, DROP, cellTraining, phase: () => phaseRef.current };
 
   useFrame(({ clock }, delta) => {
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime;
     const r = run.current;
 
     // The boxes become grabbable once they exist.

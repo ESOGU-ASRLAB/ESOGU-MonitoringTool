@@ -246,15 +246,7 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
   useFrame(({ clock }) => {
     const state = run.current;
     if (!root.current) return;
-    /*
-     * Time moves by the wall clock, not by useFrame's delta. The delta is
-     * clock.getDelta() at the frame's start, and every getElapsedTime() any
-     * other component calls during the frame resets the same clock, so the
-     * deltas add up to less than the time that passed: run on them, the
-     * UR10e's 21 s cycle took over 100 s on a software-rendered test page,
-     * and visibly longer on a desktop. elapsedTime is read here as a
-     * property, which moves nothing.
-     */
+    // Fiber advances this clock once before calling the frame subscribers.
     const now = clock.elapsedTime;
     const dt = state.lastNow == null ? 0 : Math.max(0, now - state.lastNow);
     state.lastNow = now;

@@ -159,7 +159,7 @@ export default function EmergencyStopStation({ hands, busy, onRunning }) {
   }
 
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
+    const t = clock.elapsedTime;
     const r = run.current;
     const now = performance.now() / 1000;
 

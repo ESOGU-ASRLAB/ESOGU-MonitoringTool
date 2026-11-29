@@ -114,18 +114,19 @@ function useCutoutsWithoutCoverage(multisampling) {
   }, [scene, multisampling]);
 }
 
-export function PostEffects({ aoQuality = 'medium', exposureValue = LIGHTING.exposure }) {
+export function PostEffects({ aoQuality = 'medium', hdrMsaa = true, exposureValue = LIGHTING.exposure }) {
   const composerRef = useRef(null);
   const gl = useThree((state) => state.gl);
   const pixels = useThree(({ size, viewport }) => size.width * size.height * viewport.dpr ** 2);
   const supportedSamples = useMemo(() => {
+    if (!hdrMsaa) return [];
     const context = gl.getContext();
     if (!gl.extensions.has('EXT_color_buffer_float')) return [];
     const samplesFor = (format) => context.getInternalformatParameter(context.RENDERBUFFER, format, context.SAMPLES);
     const color = samplesFor(context.RGBA16F);
     const depth = samplesFor(context.DEPTH_COMPONENT24);
     return [4, 2].filter((samples) => color?.includes(samples) && depth?.includes(samples));
-  }, [gl]);
+  }, [gl, hdrMsaa]);
   // The two HDR buffers share a fixed multisample budget as the viewport grows.
   const multisampling = supportedSamples.find((samples) => samples * pixels <= 6_000_000) ?? 0;
   useLayoutEffect(() => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, Suspense } from 'react';
+import React, { startTransition, useDeferredValue, useMemo, useRef, useState, Suspense } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import OtokarGantryRobot from './OtokarGantryRobot';
@@ -110,21 +110,28 @@ const LOD_TO_HI_M = 24;
  * current tier asks the stricter question ("is it close enough to earn the
  * detailed tier?") and so never opens on hi by accident.
  */
-function lodForDistance(distance, current) {
+function lodForDistance(distance, current, compact) {
+  if (compact) {
+    if (current === 'vr') return distance < 16 ? 'lo' : 'vr';
+    return distance > 20 ? 'vr' : 'lo';
+  }
   if (current === 'hi') return distance > LOD_TO_LO_M ? 'lo' : 'hi';
   return distance < LOD_TO_HI_M ? 'hi' : 'lo';
 }
 
-function LodController({ enabled, centre, activeLod, setActiveLod }) {
+function LodController({ enabled, compact, centre, activeLod, setActiveLod }) {
   const camera = useThree((state) => state.camera);
   const eye = useMemo(() => new THREE.Vector3(), []);
+  const requested = useRef(activeLod);
 
   useFrame(() => {
     if (!enabled) return;
     // World position, not .position: in a headset the camera is parented to
     // the XR origin, so its .position is only the offset within the play space.
-    const next = lodForDistance(camera.getWorldPosition(eye).distanceTo(centre), activeLod);
-    if (next !== activeLod) setActiveLod(next);
+    const next = lodForDistance(camera.getWorldPosition(eye).distanceTo(centre), activeLod, compact);
+    if (next === requested.current) return;
+    requested.current = next;
+    startTransition(() => setActiveLod(next));
   });
 
   return null;
@@ -157,9 +164,13 @@ export default function OtokarCell({
    */
   const camera = useThree((state) => state.camera);
   const centre = useMemo(() => new THREE.Vector3(...CELL_ORIGIN), []);
+  const compact = lodMode === 'desktop';
+  const automatic = compact || lodMode === 'auto';
   const [activeLod, setActiveLod] = useState(() =>
-    lodForDistance(camera.position.distanceTo(centre), 'lo'));
-  const lod = lodMode === 'auto' ? activeLod : lodMode;
+    lodForDistance(camera.position.distanceTo(centre), compact ? 'vr' : 'lo', compact));
+  const requestedLod = automatic ? activeLod : lodMode;
+  const deferredLod = useDeferredValue(requestedLod);
+  const lod = lodMode === 'vr' ? 'vr' : deferredLod;
   const axes = robotAxes || OTOKAR_ROBOT_HOME;
 
   if (!show) return null;
@@ -167,7 +178,8 @@ export default function OtokarCell({
   return (
     <group position={CELL_ORIGIN} rotation={[0, CELL_ROTATION_Y, 0]}>
       <LodController
-        enabled={lodMode === 'auto'}
+        enabled={automatic}
+        compact={compact}
         centre={centre}
         activeLod={activeLod}
         setActiveLod={setActiveLod}

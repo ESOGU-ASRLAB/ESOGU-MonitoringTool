@@ -217,7 +217,7 @@ export default function VRSoundscape({ targets, ducked, mix = DEFAULT_AUDIO_MIX 
     xDown.current = down;
 
     if (delta <= 0) return;
-    const now = clock.getElapsedTime();
+    const now = clock.elapsedTime;
     for (const v of voices.current) {
       // Hang the voice on the robot's moving part once it is in the scene.
       if (!v.attachedTo?.parent) {

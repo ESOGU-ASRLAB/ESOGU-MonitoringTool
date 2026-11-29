@@ -266,7 +266,7 @@ function ForkliftModel() {
   const { segments, total } = useMemo(buildTimeline, []);
 
   useFrame(({ clock }) => {
-    let t = clock.getElapsedTime() % total;
+    let t = clock.elapsedTime % total;
     let state = null;
     for (const segment of segments) {
       if (t < segment.time) {
@@ -301,7 +301,7 @@ function ForkliftModel() {
 
     // The amber beacon flashes while the truck is moving, and holds dim at rest.
     if (beaconRef.current) {
-      const on = state.moving && Math.floor(clock.getElapsedTime() * 3) % 2 === 0;
+      const on = state.moving && Math.floor(clock.elapsedTime * 3) % 2 === 0;
       beaconRef.current.emissiveIntensity = on ? 4 : 0.3;
     }
   });
