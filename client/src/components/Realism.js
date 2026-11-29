@@ -55,8 +55,8 @@ export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisot
   const finishShader = useMemo(() => (shader) => {
     applyHallFloorFinish(shader);
     applyBakedOcclusion(shader);
-    if (localReflection) applyHallProbe(shader, openness, RENDER_FINISH.floor.probeIntensity);
-  }, [localReflection, openness]);
+    if (desktop) applyHallProbe(shader, openness, RENDER_FINISH.floor.probeIntensity);
+  }, [desktop, openness]);
   const geometry = useMemo(() => {
     const mesh = new THREE.PlaneGeometry(HALL_FLOOR.width, HALL_FLOOR.length);
     floorLightmapUV(mesh);
@@ -82,7 +82,7 @@ export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisot
         roughnessMap={surface} normalMap={normal}
         normalScale={[RENDER_FINISH.floor.microNormal, RENDER_FINISH.floor.microNormal]} aoMap={finish}
         lightMap={lightmap} lightMapIntensity={RENDER_FINISH.bakedIndirect} onBeforeCompile={finishShader}
-        customProgramCacheKey={() => localReflection ? 'concrete-local-probe' : 'concrete-environment'} />
+        customProgramCacheKey={() => desktop ? 'concrete-desktop' : 'concrete-environment'} />
     </mesh>
   );
 }

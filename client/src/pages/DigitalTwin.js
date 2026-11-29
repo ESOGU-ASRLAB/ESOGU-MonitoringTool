@@ -1094,7 +1094,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
             className="twin-render-surface"
             shadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
             gl={{
-              antialias: true,
+              // The desktop composer supplies AA. Direct Performance mode
+              // avoids multisampling the entire scene in the default buffer.
+              antialias: IS_QUEST_BROWSER,
               alpha: false,
               powerPreference: "high-performance",
               toneMapping: THREE.AgXToneMapping,

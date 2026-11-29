@@ -41,12 +41,14 @@ function captureHall(gl, scene, hall, yard, size) {
 
 export function useHallReflectionProbe(material, enabled, size) {
   const probe = useRef(null);
+  const headroom = useRef(0);
   const openness = useRef(new THREE.Vector2());
   useEffect(() => () => {
     probe.current?.dispose();
     probe.current = null;
   }, [size]);
   useEffect(() => {
+    headroom.current = 0;
     const floor = material.current;
     return () => {
       if (!floor?.envMap) return;
@@ -55,10 +57,15 @@ export function useHallReflectionProbe(material, enabled, size) {
     };
   }, [enabled, material, size]);
 
-  useFrame(({ gl, scene, clock }) => {
+  useFrame(({ gl, scene, clock }, delta) => {
     const floor = material.current;
     if (!enabled || !floor || gl.xr.isPresenting || !gl.extensions.has('EXT_color_buffer_float')) return;
     if (!probe.current) {
+      // Capturing the six faces and filtering them is graphics work in
+      // addition to the visible frame. Keep the room HDR fallback until the
+      // current profile has enough headroom to take on that work.
+      headroom.current = delta > 0 && delta < 1 / 40 ? headroom.current + delta : 0;
+      if (headroom.current < 2) return;
       const hall = scene.getObjectByName('factory-shell');
       const yard = scene.getObjectByName('factory-yard');
       if (!scene.environment || !hall || !yard || !scene.getObjectByName('factory-fixture-bank')) return;
