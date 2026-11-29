@@ -4,7 +4,7 @@ const path = require('node:path');
 
 async function openDemo(page) {
   const press = (name) => page.getByRole('button', { name, exact: true });
-  await press('Replay').click();
+  await press('History').click();
   await press('Synthetic demo').click();
   const time = page.locator('[data-replay-time]');
   await time.waitFor();
@@ -136,7 +136,7 @@ async function checkHistory({ page, step, folder, mobile }) {
   assert.equal(Number(await time.getAttribute('data-replay-time')), payload.start + 70);
   await press('Collapse timeline').click();
   assert.equal(await page.locator('.history-timeline').count(), 0);
-  await press('Replay').click();
+  await press('History').click();
   assert.equal(Number(await time.getAttribute('data-replay-time')), payload.start + 70);
   assert.equal(await canvas.getAttribute('data-history-canvas'), 'original');
   await press('Return to live').click();

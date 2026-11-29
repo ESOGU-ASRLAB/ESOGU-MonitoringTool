@@ -95,8 +95,8 @@ export default function Documentation() {
 
         <Anchor id="history">{historyTitle}</Anchor>
         <p>{tr
-          ? 'Fabrika araç çubuğunda Tekrar oynatma’yı açın. Oturum kaydedici, başlattığınız andan itibaren kabul edilen SSE örneklerini sekme belleğinde saklar. Kayıt durduğunda kaydı yükleyebilir, JSON veya CSV olarak dışa aktarabilir ve temizleyebilirsiniz. Üretim arşivi kullanılamıyor. Sentetik gösterim ve içe aktarılan dosyalar kaynak etiketiyle görüntülenir.'
-          : 'Open Replay in the factory toolbar. After you start the session recorder, it keeps accepted SSE samples in this tab. Stop the recording to load, export as JSON or CSV, or clear it. The production archive is unavailable. Synthetic demonstrations and imported files display a provenance label.'}</p>
+          ? 'Fabrika araç çubuğunda Geçmiş’i açın. Oturum kaydedici, başlattığınız andan itibaren kabul edilen SSE örneklerini sekme belleğinde saklar. Kayıt durduğunda kaydı yükleyebilir, JSON veya CSV olarak dışa aktarabilir ve temizleyebilirsiniz. Üretim arşivi kullanılamıyor. Sentetik gösterim ve içe aktarılan dosyalar kaynak etiketiyle görüntülenir.'
+          : 'Open History in the factory toolbar. After you start the session recorder, it keeps accepted SSE samples in this tab. Stop the recording to load, export as JSON or CSV, or clear it. The production archive is unavailable. Synthetic demonstrations and imported files display a provenance label.'}</p>
         <p>{tr
           ? 'Zaman çizelgesi, eklem grafikleri ve olaylar aynı UTC imlecini kullanır. En az 10 saniyelik örnek aralığı boşluk olarak işaretlenir. Takım ucu (TCP) izi modelden hesaplanır. Canlıya dön, izleme istasyonundaki en son geçerli pozu gösterir.'
           : 'The timeline, joint charts and events share a UTC cursor. A source interval of at least 10 seconds is marked as a gap. The tool-centre point (TCP) path is calculated from the 3D model. Return to live shows the monitoring station’s latest valid pose.'}</p>

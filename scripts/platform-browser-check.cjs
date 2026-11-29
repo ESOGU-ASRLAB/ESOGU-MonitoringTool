@@ -260,7 +260,7 @@ const { checkCopilot } = require('./platform-copilot-check.cjs');
         });
         assert(!afterExit.presenting && afterExit.perspectiveCamera && afterExit.postProcessingRestored && afterExit.walkButtonVisible && afterExit.vrGuideUnmounted);
         if (phase3) {
-          await btn('Replay').click();
+          await btn('History').click();
           assert.equal(Number(await page.locator('[data-replay-time]').getAttribute('data-replay-time')), replayTime);
           afterExit.replayTimestampPreserved = true;
           await btn('Return to live').click();

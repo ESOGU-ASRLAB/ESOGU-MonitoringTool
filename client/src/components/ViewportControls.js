@@ -174,8 +174,8 @@ export default function ViewportControls({
         <ViewportIcon name={icon} /><span>{short}</span>
       </button>)}
       {onHistory && !inVR && <button type="button" className="view-action" aria-expanded={historyOpen} onClick={onHistory}
-        aria-label={tr ? 'Tekrar oynatma' : 'Replay'} title={tr ? 'Tekrar oynatma' : 'Replay'}>
-        <ViewportIcon name="history" /><span>{tr ? 'Tekrar oynat' : 'Replay'}</span>
+        aria-label={tr ? 'Geçmiş' : 'History'} title={tr ? 'Geçmiş' : 'History'}>
+        <ViewportIcon name="history" /><span>{tr ? 'Geçmiş' : 'History'}</span>
       </button>}
     </div>
   );
