@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const test = require('node:test');
 const { evaluate, readReference, rendererClass } = require('./performance-budget.cjs');
+const { alignedOnset, windowMetrics } = require('./stability-summary.cjs');
+const stability = require('./stability-scenario.json');
 
 const archive = (folder) => path.join(__dirname, '../artifacts/platform-phase-5.1', folder);
 const references = readReference(archive('stage2'), 'default', '1920x1080');
@@ -56,6 +58,37 @@ test('a recorded power source and Windows power scheme both constrain matching',
   assert.equal(compare(reports, { references: baselines, metadata: {
     ...ac, power: { ...ac.power, overlay: 'performance' },
   } }).status, 'unmatched');
+});
+
+test('scheduled long captures only match the same fixture and instrumentation', () => {
+  const samples = reports.map((report) => ({ ...report, scheduled: true, lightweight: true }));
+  const scheduledReferences = samples.map((report) => ({ report, metadata: { ...metadata, benchmark: { fixtureSha256: 'actual' } } }));
+  const verdict = (fixtureSha256, lightweight) => compare(samples.map((report) => ({ ...report, lightweight })), {
+    references: scheduledReferences, metadata: { ...metadata, benchmark: { fixtureSha256 } },
+  }).status;
+  assert.equal(verdict('actual', true), 'pass');
+  assert.equal(verdict('changed', true), 'unmatched');
+  assert.equal(verdict('actual', false), 'unmatched');
+});
+
+test('the shared workload fits fixed windows and retains post-workflow observation', () => {
+  assert.equal(stability.activities.length, 12);
+  assert.equal(new Set(stability.activities).size, 12);
+  const long = stability.variants['common-long'];
+  assert.equal(long.durationMs, 600000);
+  assert.equal(long.firstSlotMs, stability.variants['common-balanced'].firstSlotMs);
+  const last = long.firstSlotMs + (stability.activities.length - 1) * long.slotMs + long.endMs;
+  assert.ok(long.durationMs - last >= 90000);
+});
+
+test('time-weighted FPS uses the whole window and onset needs five aligned comparable seconds', () => {
+  assert.deepEqual([windowMetrics([{ at: 225, ms: null }, { at: 270, ms: 45 }], 1000).fps,
+    windowMetrics([{ at: 225, ms: null }, { at: 270, ms: 45 }], 1000).p95], [2, 45]);
+  const base = Array.from({ length: 8 }, (_, second) => ({ second, durationMs: 1000, fps: 50, p95: 20, workflow: 'test', phase: 'steady' }));
+  const candidate = base.map((row) => ({ ...row, fps: 40, p95: 30 }));
+  assert.equal(alignedOnset(base, candidate).second, 0);
+  candidate[3].phase = 'transition';
+  assert.equal(alignedOnset(base, candidate), null);
 });
 
 test('structural breaches fail a smoke test and a background tab invalidates the capture', () => {

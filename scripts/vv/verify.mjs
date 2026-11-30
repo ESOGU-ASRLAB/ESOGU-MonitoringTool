@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const logDir = resolve(root, '.tmp/phase6/tests');
+const logDir = resolve(root, process.env.VV_TEST_LOG_DIR || '.tmp/phase6/tests');
 mkdirSync(logDir, { recursive: true });
 const groups = [
   ['client', 'client', ['node_modules/react-scripts/bin/react-scripts.js', 'test', '--watchAll=false', '--runInBand']],
