@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import GuideAvatar from './GuideAvatar';
 import { TOUR_STOPS } from './guideContent';
 import { getGuideTopics } from './guidePresentation';
 import { GUIDE_UI } from './guideLanguage';
-import CopilotPanel from '../copilot/CopilotPanel';
 import './DigitalGuide.css';
+
+const CopilotPanel = lazy(() => import(/* webpackChunkName: "copilot-workspace" */ '../copilot/CopilotPanel'));
 
 function Icon({ name }) {
   const paths = {
@@ -130,17 +131,19 @@ export default function DigitalGuide({ guide, inVR, liveStatus, animate, onAssis
     {routeOpen && !open && <section className="guide-route" aria-label={ui.topics}><div className="guide-panel-heading"><button className="guide-icon-button" type="button" onClick={() => setRouteOpen(false)} aria-label={ui.close}><Icon name="close" /></button></div><div className="guide-topic-list">{topics.map((topic, i) => <button type="button" key={topic.id} className={item?.id === topic.id ? 'selected' : ''} onClick={() => { setRouteOpen(false); guide.go(topic.id, session?.mode || 'tour'); }}><span>{i + 1}</span><div>{topic.title}</div></button>)}</div></section>}
 
     {open && (
-      <CopilotPanel
-        language={language}
-        guide={guide}
-        liveStatus={liveStatus}
-        animate={animate}
-        readContext={readContext}
-        onFocusAsset={onFocusAsset}
-        onAction={onAction}
-        onFocusTopic={focus}
-        onClose={closeChat}
-      />
+      <Suspense fallback={<section id="asrlab-guide-panel" className="guide-panel" aria-label={ui.guide}><div className="guide-panel-heading"><h2>{ui.guide}</h2></div></section>}>
+        <CopilotPanel
+          language={language}
+          guide={guide}
+          liveStatus={liveStatus}
+          animate={animate}
+          readContext={readContext}
+          onFocusAsset={onFocusAsset}
+          onAction={onAction}
+          onFocusTopic={focus}
+          onClose={closeChat}
+        />
+      </Suspense>
     )}
   </div>}</>;
 }

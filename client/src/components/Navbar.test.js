@@ -36,7 +36,7 @@ afterEach(() => {
   act(() => root.unmount()); container.remove(); jest.useRealTimers();
 });
 
-test('one navbar selector drives chat, tour, navigation and the persisted app preference', () => {
+test('one navbar selector drives chat, tour, navigation and the persisted app preference', async () => {
   render();
   const selector = container.querySelector('.navbar-language');
   expect(selector.querySelectorAll('button')).toHaveLength(2);
@@ -45,7 +45,10 @@ test('one navbar selector drives chat, tour, navigation and the persisted app pr
   expect(selector.nextElementSibling.nextElementSibling.className).toBe('navbar-status-clock');
   expect(container.querySelector('.navbar-sound-toggle').getAttribute('aria-label')).toBe('Mute background sound');
   expect(selector.querySelector('[lang="en"]').getAttribute('aria-pressed')).toBe('true');
-  click('.guide-chat-button');
+  await act(async () => {
+    container.querySelector('.guide-chat-button').click();
+    await Promise.resolve();
+  });
   expect(container.querySelector('.guide-panel h2').textContent).toBe('Digital Twin Assistant');
   expect(container.querySelector('.guide-panel [aria-label="Language / Dil"]')).toBeNull();
   click('.guide-suggestions button');
