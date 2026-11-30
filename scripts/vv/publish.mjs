@@ -67,6 +67,8 @@ const candidateSources = [
   ['EV-GPU-06', 'Phase 6 headed hardware comparisons', 'Faz 6 görünür tarayıcı donanım karşılaştırmaları', 'gpu', 'candidate-performance.json'],
   ['EV-CHAIN-GLSL', 'Per-pose chain intersection and authored GLSL comparison', 'Poz bazında zincir kesişimi ve üretim GLSL karşılaştırması',
     'model', 'cable-chain-classified.json'],
+  ['EV-CHAIN-ANGLE', 'Authored chain GLSL comparison on the benchmark renderer', 'Ölçüm çizicisinde zincir GLSL karşılaştırması',
+    'model', 'cable-chain-hardware.json'],
 ];
 const executions = [
   ['FAULT', 'TELEMETRY', 'EV-FAULT', 'synthetic-telemetry.mjs', 'PASSED'],
@@ -124,7 +126,8 @@ function performanceRecord(directory, filename, revision, label, source, conditi
 if (options.includes('--capture-current')) {
   if (!implementation) throw new Error('Supply the tested implementation revision');
   const presetFolders = ['interleaved', 'extended-vv', 'extended-vv-repeat', 'vv-closed', 'vv-overview', 'vv-requirements', 'vv-traceability',
-    'vv-evidence', 'vv-reports', 'vv-copilot', 'vv-workflows', 'interleaved-repeat', 'vv-workflows-repeat', 'extended-reference'];
+    'vv-evidence', 'vv-reports', 'vv-copilot', 'vv-workflows', 'interleaved-repeat', 'vv-workflows-repeat', 'extended-reference',
+    'interleaved-engineering', 'interleaved-engineering-repeat'];
   const groups = [], captures = [];
   function collect(directory, key, revision, role) {
     if (!existsSync(resolve(root, directory, 'browser.json'))) return;
@@ -132,7 +135,12 @@ if (options.includes('--capture-current')) {
       const match = /^(\d+x\d+)-[\w-]+-(\d+)\.json\.gz$/.exec(filename);
       if (!match) continue;
       const id = ['PERF', role, key.toUpperCase(), match[1].toUpperCase(), match[2]].join('-');
-      captures.push(performanceRecord(directory, filename, revision, id, (role === 'REF' ? 'Phase 5.2 ' : 'Phase 6 ') + key));
+      const capture = performanceRecord(directory, filename, revision, id, (role === 'REF' ? 'Phase 5.2 ' : 'Phase 6 ') + key);
+      if (['extended-reference', 'extended-vv-repeat'].includes(key)) {
+        capture.reference = archive + 'perf-' + key + '-' + filename;
+        writeFileSync(resolve(root, capture.reference), bytes(directory + '/' + filename));
+      }
+      captures.push(capture);
     }
   }
   const previousDesktop = '.tmp/phase6/perf-desktop';
@@ -148,7 +156,10 @@ if (options.includes('--capture-current')) {
     const directory = '.tmp/phase6/ac-' + preset;
     if (!existsSync(resolve(root, directory, 'regression.json'))) continue;
     const report = json(directory + '/regression.json');
-    groups.push({ preset, schedule: report.schedule, failures: report.failures.map(({ role, size, run }) => ({ role, size, run })),
+    groups.push({ preset, schedule: report.schedule, completeReferenceSequence: report.schedule?.some(({ role }) => role === 'reference')
+      ? !report.failures.some(({ role }) => role === 'reference') : null,
+      failures: report.failures.map(({ role, size, run, error }) => ({ role, size, run,
+      reason: error?.split(/\r?\n/)[0] })),
       comparisons: Object.fromEntries(Object.entries(report.comparisons).map(([size, result]) =>
       [size, { status: result.status, regressions: result.regressions, breaches: result.breaches, references: result.references,
         growth: result.readings.map(({ growth }) => growth) }])) });
@@ -261,21 +272,25 @@ if (implementation) {
       command: 'node scripts/profile-runtime.cjs --preset desktop / vv-workflows / extended-vv',
       environment: actual.conditions, repetitions: 2 });
   }
-  const chainEvidence = evidence.find(({ id }) => id === 'EV-CHAIN-GLSL');
-  if (chainEvidence) {
-    const observed = json(chainEvidence.reference);
-    runs.push({ id: 'RUN-06-CHAIN-GLSL', caseId: 'CASE-CHAIN', experimentId: 'EXP-TRANSFORM',
-      status: 'INCONCLUSIVE', evidence: [chainEvidence.id], revision: implementation.id, classification: 'model',
-      executedAt: observed.executedAt, fixtureSha256: chainEvidence.sha256, supersedes: 'RUN-06-CHAIN',
-      command: 'node scripts/vv/cable-chain.mjs --shader', repetitions: 1,
-      environment: { os: 'win32', build: 'offline Node.js and headless Chrome', renderer: observed.shaderEquivalence?.renderer ?? null } });
+  for (const [evidenceId, runId, flag] of [['EV-CHAIN-GLSL', 'RUN-06-CHAIN-GLSL', '--shader'],
+    ['EV-CHAIN-ANGLE', 'RUN-06-CHAIN-ANGLE', '--shader-hardware']]) {
+    const item = evidence.find(({ id }) => id === evidenceId);
+    if (!item) continue;
+    const observed = json(item.reference);
+    runs.push({ id: runId, caseId: 'CASE-CHAIN', experimentId: 'EXP-TRANSFORM',
+      status: item.status, evidence: [item.id], revision: implementation.id, classification: 'model',
+      executedAt: observed.executedAt, fixtureSha256: item.sha256, supersedes: 'RUN-06-CHAIN',
+      command: 'node scripts/vv/cable-chain.mjs ' + flag, repetitions: 1,
+      environment: { os: 'win32', build: 'offline Node.js and Chrome WebGL2', renderer: observed.shaderEquivalence?.renderer ?? null } });
   }
 }
 const classifiedChain = implementation && evidence.find(({ id }) => id === 'EV-CHAIN-GLSL');
+const hardwareChain = implementation && evidence.find(({ id }) => id === 'EV-CHAIN-ANGLE');
 const modelResults = implementation ? {
   kinematics: json(archive + 'kinematics.json').robots.map(({ id, maximumErrorMm, axes, runs }) =>
     ({ asset: id, maximumErrorMm, axes, poses: runs.length, evidence: 'EV-TCP' })),
   fidelity: { sourceCadStatus: 'BLOCKED', evidence: 'EV-CAD', chainEvidence: classifiedChain?.id ?? 'EV-CHAIN',
+    chainHardwareEvidence: hardwareChain?.id ?? null,
     pairs: json(archive + 'mesh-fidelity.json').pairs.map(({ reference, derived, referenceToDerived, derivedToReference }) =>
       ({ reference: reference.identity, derived: derived.identity, referenceToDerived, derivedToReference })),
     chain: ((info) => ({ staticBelowThreshold: info.staticBelowThreshold, foldedBelowThreshold: info.foldedBelowThreshold,
@@ -291,6 +306,13 @@ assertCatalog(catalog, manifest, assetIds);
 if (verify) {
   const stored = json(browserData + 'approved.json');
   if (JSON.stringify(stored) !== JSON.stringify(manifest)) throw new Error('Approved manifest differs from the reviewed inputs');
+  const browserResults = evidence.find(({ id }) => id === 'EV-BROWSER-06');
+  for (const { reference, sha256 } of [...(browserResults ? json(browserResults.reference).captures ?? [] : []),
+    ...recent.filter((capture) => capture.reference)]) {
+    if (!reference.startsWith(archive) || evidenceDigest(reference, trustedBytes(reference)) !== sha256) {
+      throw new Error('Supplementary capture integrity mismatch: ' + reference);
+    }
+  }
 } else {
   mkdirSync(resolve(root, archive), { recursive: true });
   write(browserData + 'approved.json', manifest);

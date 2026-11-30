@@ -737,9 +737,15 @@ async function exercise(page, experiment) {
       return positions;
     });
     if (points.length < 2) throw new Error('Could not find two unobstructed floor points for measurement');
-    await page.mouse.click(...points[0]);
-    await page.mouse.click(...points.at(-1));
-    await panel.getByLabel('Measurement result').waitFor();
+    const result = panel.getByLabel('Measurement result');
+    const pointAccepted = panel.getByText('Select point B.', { exact: true }).or(result);
+    for (const point of [points[0], points.at(-1), ...points.slice(1, -1)]) {
+      const awaitingSecond = await panel.getByText('Select point B.', { exact: true }).isVisible();
+      await page.mouse.click(...point);
+      await (awaitingSecond ? result : pointAccepted).waitFor({ timeout: 800 }).catch(() => {});
+      if (await result.isVisible()) break;
+    }
+    await result.waitFor();
     await panel.getByRole('button', { name: 'Wireframe', exact: true }).click();
     await panel.getByRole('button', { name: 'X-Ray', exact: true }).click();
     await panel.getByRole('checkbox', { name: 'Enable section plane' }).check();
@@ -862,8 +868,8 @@ async function main() {
   const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
   const folder = path.resolve(output);
   const referenceBuild = options?.['reference-build'];
-  if (referenceBuild && (options.baseline || options.software || preset.scenario !== 'default')) {
-    throw new Error('Interleave a reference build using the desktop preset and hardware rendering');
+  if (referenceBuild && (options.baseline || options.software || preset.compare === false || preset.compareAgainst)) {
+    throw new Error('Interleave a reference build using a shared comparison scenario and hardware rendering');
   }
   if (options && fs.existsSync(folder)) throw new Error('Use a fresh benchmark output directory: ' + folder);
   if (!fs.existsSync(path.resolve(build, 'index.html'))) throw new Error('Production build missing: ' + build);

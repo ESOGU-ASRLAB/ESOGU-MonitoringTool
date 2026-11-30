@@ -2,12 +2,13 @@ import { createRequire } from 'node:module';
 
 // Run just the authored vertex function on approved display vertices. The
 // scratch context has no scene, transport, telemetry or navigation.
-export async function openChainShader() {
+export async function openChainShader({ hardware = false } = {}) {
   const require = createRequire(import.meta.url);
   const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../../client/node_modules/playwright');
   const browser = await chromium.launch({
+    headless: !hardware,
     executablePath: process.env.PLATFORM_BROWSER,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    args: hardware ? ['--use-angle=d3d11'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   try {
     const page = await browser.newPage();
@@ -19,7 +20,9 @@ export async function openChainShader() {
       const debug = gl.getExtension('WEBGL_debug_renderer_info');
       return gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
     });
-    if (!/swiftshader/i.test(renderer)) throw new Error('Expected the offline SwiftShader context');
+    if (hardware ? !/d3d11/i.test(renderer) || /swiftshader|basic render driver/i.test(renderer) : !/swiftshader/i.test(renderer)) {
+      throw new Error('Unexpected renderer for the authored fold comparison: ' + renderer);
+    }
     async function prepare(source, positions) {
       await page.evaluate(({ source, positions }) => {
         const gl = window.foldGl;

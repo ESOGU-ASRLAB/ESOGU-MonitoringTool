@@ -4,8 +4,8 @@
   "coverage": {
     "requirements": 12,
     "mapped": 12,
-    "executed": 8,
-    "passed": 5,
+    "executed": 12,
+    "passed": 10,
     "validationApplicable": 6,
     "sufficientlyValidated": 0,
     "awaitingPhysical": 3
@@ -23,19 +23,25 @@
         "ur10e",
         "robot1"
       ],
-      "verificationStatus": "NOT_RUN",
+      "verificationStatus": "PASSED",
       "validationStatus": null,
-      "missingEvidence": true,
+      "missingEvidence": false,
       "cases": [
         {
           "caseId": "CASE-ASSET",
           "classification": "browser",
-          "status": "NOT_RUN",
-          "evidence": [],
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
           "runs": [
             {
               "runId": "RUN-ARCH-ASSET",
               "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-ASSET",
+              "revision": "REV-PHASE6"
             }
           ]
         }
@@ -50,31 +56,43 @@
       "origin": "existing",
       "component": "pages/DigitalTwin.js",
       "assets": [],
-      "verificationStatus": "NOT_RUN",
+      "verificationStatus": "PASSED",
       "validationStatus": null,
-      "missingEvidence": true,
+      "missingEvidence": false,
       "cases": [
         {
           "caseId": "CASE-CAMERA",
           "classification": "browser",
-          "status": "NOT_RUN",
-          "evidence": [],
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
           "runs": [
             {
               "runId": "RUN-ARCH-CAMERA",
               "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-CAMERA",
+              "revision": "REV-PHASE6"
             }
           ]
         },
         {
           "caseId": "CASE-ENGINEERING",
           "classification": "browser",
-          "status": "NOT_RUN",
-          "evidence": [],
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
           "runs": [
             {
               "runId": "RUN-ARCH-ENGINEERING",
               "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-ENGINEERING",
+              "revision": "REV-PHASE6"
             }
           ]
         }
@@ -131,9 +149,9 @@
         "ur10e",
         "kawasaki"
       ],
-      "verificationStatus": "NOT_RUN",
+      "verificationStatus": "PASSED",
       "validationStatus": null,
-      "missingEvidence": true,
+      "missingEvidence": false,
       "cases": [
         {
           "caseId": "CASE-FAULT",
@@ -152,12 +170,18 @@
         {
           "caseId": "CASE-HISTORY",
           "classification": "browser",
-          "status": "NOT_RUN",
-          "evidence": [],
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
           "runs": [
             {
               "runId": "RUN-ARCH-HISTORY",
               "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-HISTORY",
+              "revision": "REV-PHASE6"
             }
           ]
         }
@@ -193,12 +217,18 @@
         {
           "caseId": "CASE-QUALITY",
           "classification": "browser",
-          "status": "NOT_RUN",
-          "evidence": [],
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
           "runs": [
             {
               "runId": "RUN-ARCH-QUALITY",
               "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-QUALITY",
+              "revision": "REV-PHASE6"
             }
           ]
         },
@@ -262,7 +292,7 @@
         "robot1",
         "robot2"
       ],
-      "verificationStatus": "NOT_RUN",
+      "verificationStatus": "INCONCLUSIVE",
       "validationStatus": "BLOCKED",
       "missingEvidence": true,
       "cases": [
@@ -290,12 +320,22 @@
         {
           "caseId": "CASE-CHAIN",
           "classification": "model",
-          "status": "NOT_RUN",
-          "evidence": [],
+          "status": "INCONCLUSIVE",
+          "evidence": [
+            "EV-CHAIN-ANGLE"
+          ],
           "runs": [
             {
               "runId": "RUN-06-CHAIN",
               "revision": "REV-PHASE6-INITIAL"
+            },
+            {
+              "runId": "RUN-06-CHAIN-GLSL",
+              "revision": "REV-PHASE6"
+            },
+            {
+              "runId": "RUN-06-CHAIN-ANGLE",
+              "revision": "REV-PHASE6"
             }
           ]
         }
@@ -375,16 +415,23 @@
       "origin": "existing",
       "component": "components/xrSession.js",
       "assets": [],
-      "verificationStatus": "NOT_RUN",
+      "verificationStatus": "PASSED",
       "validationStatus": "BLOCKED",
       "missingEvidence": true,
       "cases": [
         {
           "caseId": "CASE-XR",
           "classification": "xr-emulator",
-          "status": "NOT_RUN",
-          "evidence": [],
-          "runs": []
+          "status": "PASSED",
+          "evidence": [
+            "EV-XR-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-XR",
+              "revision": "REV-PHASE6"
+            }
+          ]
         },
         {
           "caseId": "CASE-PHYSICAL-XR",
@@ -433,16 +480,23 @@
       "origin": "proposed",
       "component": "pages/Verification.js",
       "assets": [],
-      "verificationStatus": "NOT_RUN",
+      "verificationStatus": "PASSED",
       "validationStatus": null,
-      "missingEvidence": true,
+      "missingEvidence": false,
       "cases": [
         {
           "caseId": "CASE-VV-BROWSER",
           "classification": "browser",
-          "status": "NOT_RUN",
-          "evidence": [],
-          "runs": []
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-VV-BROWSER",
+              "revision": "REV-PHASE6"
+            }
+          ]
         }
       ]
     }

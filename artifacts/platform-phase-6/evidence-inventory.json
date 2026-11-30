@@ -179,8 +179,36 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-6/automated-results.json",
-      "sha256": "1c9fc723c9c4d94a1bdb37240a3d0d5a60f3aee29f68c32890ee55b4f68ef7d7",
-      "createdAt": "2026-11-30T09:23:58.474Z",
+      "sha256": "5ea2f70426f9bb25cec4fca30a64b2411aeb957d73b5668ff15012135af9eef9",
+      "createdAt": "2026-11-30T10:00:19.214Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-BROWSER-06",
+      "title": {
+        "en": "Phase 6 desktop and mobile browser execution",
+        "tr": "Faz 6 masaüstü ve mobil tarayıcı yürütmesi"
+      },
+      "classification": "browser",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/browser-results.json",
+      "sha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "createdAt": "2026-11-30T10:08:12.316Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-XR-06",
+      "title": {
+        "en": "Phase 6 XR emulator execution",
+        "tr": "Faz 6 XR emülatörü yürütmesi"
+      },
+      "classification": "xr-emulator",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/webxr-results.json",
+      "sha256": "1d6fa711bdeca4030335b899f3c00f3dc19776bbe217ea63c91ce2766756d93f",
+      "createdAt": "2026-11-30T10:08:12.316Z",
       "revision": "REV-PHASE6"
     },
     {
@@ -193,8 +221,36 @@
       "status": "INCONCLUSIVE",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-6/candidate-performance.json",
-      "sha256": "ea9bfbdbe20430d915789647a21a80ec43eddcbe8cc458e079c9edba77e40408",
-      "createdAt": "2026-11-30T09:24:29.619Z",
+      "sha256": "14845487cea464b84442a64369e301b1886222578a41ca960b4cf9f113c79d66",
+      "createdAt": "2026-11-30T10:08:21.324Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CHAIN-GLSL",
+      "title": {
+        "en": "Per-pose chain intersection and authored GLSL comparison",
+        "tr": "Poz bazında zincir kesişimi ve üretim GLSL karşılaştırması"
+      },
+      "classification": "model",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/cable-chain-classified.json",
+      "sha256": "dd3086fdd8d3220b54e14b6f095d54be18304ac6efe973445eece413704c01c3",
+      "createdAt": "2026-11-30T09:31:36.615Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CHAIN-ANGLE",
+      "title": {
+        "en": "Authored chain GLSL comparison on the benchmark renderer",
+        "tr": "Ölçüm çizicisinde zincir GLSL karşılaştırması"
+      },
+      "classification": "model",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/cable-chain-hardware.json",
+      "sha256": "3172fdb2cec4d5ee26a95e950e915701ea855c01dd4912d64a4cf2dd1c619cc0",
+      "createdAt": "2026-11-30T09:38:53.730Z",
       "revision": "REV-PHASE6"
     }
   ]

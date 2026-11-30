@@ -11,12 +11,13 @@ async function main() {
     args: process.platform === 'win32' ? ['--use-angle=d3d11'] : [] });
   const errors = [];
   const checked = [];
+  let activity = 'open factory';
   async function context(options) {
     const scope = await browser.newContext(options);
     await scope.route((url) => url.origin !== origin, (route) => route.abort());
     const page = await scope.newPage();
     page.setDefaultTimeout(30000);
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push({ activity, message: error.message, stack: error.stack }));
     return page;
   }
   try {
@@ -24,6 +25,7 @@ async function main() {
     await desktop.goto(origin + '/?lod=vr&vrstats=0', { waitUntil: 'domcontentloaded' });
     await desktop.getByRole('button', { name: 'Walk', exact: true }).waitFor();
     await desktop.waitForFunction(() => performance.getEntriesByName('matisse:first-interactive-factory').length > 0);
+    activity = 'open V&V and browse traceability';
     assert.equal(await desktop.evaluate(() => performance.getEntriesByName('matisse:vv-module').length), 0);
     await desktop.getByRole('link', { name: 'V&V Center', exact: true }).click();
     const dialog = desktop.getByRole('dialog', { name: 'Verification & Validation' });
@@ -43,6 +45,7 @@ async function main() {
     await dialog.getByLabel('Verification or validation status').selectOption('');
     await desktop.screenshot({ path: path.join(output, 'desktop.png') });
     checked.push('traceability filter and CSV');
+    activity = 'view evidence and execute a synthetic case';
     await tab('Evidence');
     await dialog.getByRole('searchbox', { name: 'Search evidence' }).fill('EV-BASE-GPU');
     await dialog.locator('#EV-BASE-GPU summary').click();
@@ -57,6 +60,7 @@ async function main() {
     await tab('Experiments');
     await dialog.getByText(/Local execution records/).waitFor();
     checked.push('authorized evidence and isolated synthetic audit');
+    activity = 'compare sample measurements and generate reports';
     await tab('Kinematics');
     await dialog.getByRole('button', { name: 'Calculate synthetic example' }).click();
     await dialog.getByText(/"rmse": 1.581/).waitFor();
@@ -73,6 +77,7 @@ async function main() {
     await dialog.getByRole('button', { name: 'Close V&V' }).click();
     await dialog.waitFor({ state: 'hidden' });
     checked.push('comparison and deterministic report');
+    activity = 'ask V&V Copilot';
     await desktop.getByRole('button', { name: 'Digital Twin Assistant' }).click();
     const assistant = desktop.locator('#asrlab-guide-panel');
     const examples = [];
@@ -91,6 +96,7 @@ async function main() {
     await desktop.context().close();
     checked.push('read-only V&V Copilot');
 
+    activity = 'open the mobile route';
     const mobile = await context({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await mobile.goto(origin + '/vv/');
     await mobile.getByRole('heading', { name: 'Verification & Validation' }).waitFor();
@@ -100,6 +106,7 @@ async function main() {
     await mobile.locator('#REQ-TCP summary').tap();
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 390);
     await mobile.screenshot({ path: path.join(output, 'mobile.png') });
+    activity = 'switch the mobile workspace to Turkish';
     await mobile.getByRole('button', { name: 'Türkçe' }).click();
     await mobile.getByRole('heading', { name: 'Doğrulama ve Geçerleme' }).waitFor();
     await mobile.context().close();

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "executedAt": "2026-11-30T10:08:12.316Z",
+  "status": "PASSED",
+  "environment": {
+    "os": "win32",
+    "build": "CRA production",
+    "device": "Meta Quest 3 IWER emulator"
+  },
+  "scope": "xr-emulator",
+  "restored": {
+    "xray": true,
+    "clipping": true
+  },
+  "shadowResolution": 1024,
+  "afterExit": {
+    "presenting": false,
+    "perspectiveCamera": true,
+    "postProcessingRestored": true,
+    "walkButtonVisible": true,
+    "vrGuideUnmounted": true,
+    "replayTimestampPreserved": true
+  },
+  "physicalValidation": "BLOCKED"
+}

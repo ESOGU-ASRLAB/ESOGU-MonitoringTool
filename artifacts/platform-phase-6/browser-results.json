@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "executedAt": "2026-11-30T10:08:12.316Z",
+  "status": "PASSED",
+  "environment": {
+    "os": "win32",
+    "build": "CRA production",
+    "chrome": "158.0.8127.37"
+  },
+  "productionBuild": "PASSED",
+  "results": [
+    {
+      "suite": "desktop",
+      "status": "PASSED",
+      "exitCode": 0,
+      "fixture": "browser integration"
+    },
+    {
+      "suite": "mobile",
+      "status": "PASSED",
+      "exitCode": 0,
+      "fixture": "browser integration"
+    },
+    {
+      "suite": "vv",
+      "status": "PASSED",
+      "exitCode": 0,
+      "checks": [
+        "lazy isolated dialog",
+        "traceability filter and CSV",
+        "authorized evidence and isolated synthetic audit",
+        "comparison and deterministic report",
+        "read-only V&V Copilot",
+        "mobile direct route, touch and Turkish UI"
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "reference": "artifacts/platform-phase-6/desktop.png",
+      "sha256": "d64172bf764431160cf68f62d778cc067aa4e574f6d22a7ba4b6818f2b95aca4"
+    },
+    {
+      "reference": "artifacts/platform-phase-6/mobile.png",
+      "sha256": "71cffd767a4b6d16963b644071cc1735bef6b32975f42f5348b8a4773b23b1b0"
+    },
+    {
+      "reference": "artifacts/platform-phase-6/example-verification.md",
+      "sha256": "b502ca036fcd0add61fc07dfefc71774ef6515743d4207294b54124a7281796e"
+    },
+    {
+      "reference": "artifacts/platform-phase-6/example-verification.json",
+      "sha256": "860b0136b00ca816554efc87e58095b7f37137b7f3d5da8975a52bf4bfd72273"
+    },
+    {
+      "reference": "artifacts/platform-phase-6/copilot-examples.json",
+      "sha256": "d80c54b6df1daa925f783998fbe45fa4d1936b9ee4a6ce7d151d327a65e11ec6"
+    }
+  ],
+  "previousRuns": [
+    {
+      "suite": "vv",
+      "status": "FAILED",
+      "revision": "939cf7e",
+      "observation": "Offline assistant did not reach the deterministic V&V reply."
+    },
+    {
+      "suite": "vv",
+      "status": "FAILED",
+      "revision": "f25bd6e",
+      "observation": "One initialization timeout and one hyphenated evidence lookup failure."
+    },
+    {
+      "suite": "desktop",
+      "status": "FAILED",
+      "revision": "f25bd6e",
+      "observation": "Two local fixture asset requests were refused during startup."
+    },
+    {
+      "suite": "vv",
+      "status": "FAILED",
+      "revision": "664dd74",
+      "observation": "One React #185 page error. The same production build completed a clean repeat."
+    }
+  ]
+}

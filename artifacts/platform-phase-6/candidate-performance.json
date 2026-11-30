@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "executedAt": "2026-11-30T09:24:29.619Z",
+  "executedAt": "2026-11-30T10:08:21.324Z",
   "revision": "f25bd6e020503a966bc7a44eb1ff3c695d6023aa",
   "status": "INCONCLUSIVE",
   "conditions": {
@@ -695,6 +695,7 @@
           "startedAt": "2026-11-30T09:04:25.592Z"
         }
       ],
+      "completeReferenceSequence": true,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -779,11 +780,13 @@
           "startedAt": "2026-11-30T09:05:16.078Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [
         {
           "role": "candidate",
           "size": "1920x1080",
-          "run": 1
+          "run": 1,
+          "reason": "Error: copilot: TimeoutError: page.waitForFunction: Timeout 30000ms exceeded."
         }
       ],
       "comparisons": {
@@ -793,6 +796,174 @@
           "breaches": [],
           "references": [],
           "growth": []
+        }
+      }
+    },
+    {
+      "preset": "extended-vv-repeat",
+      "schedule": [
+        {
+          "role": "candidate",
+          "size": "1920x1080",
+          "run": 1,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 23,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 69,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T09:49:28.539Z"
+        }
+      ],
+      "completeReferenceSequence": null,
+      "failures": [],
+      "comparisons": {
+        "1920x1080": {
+          "status": "provisional",
+          "regressions": [],
+          "breaches": [
+            [
+              {
+                "key": "averageFps",
+                "value": 26.08,
+                "limit": 43.884,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  48.76,
+                  48.76
+                ]
+              },
+              {
+                "key": "medianFps",
+                "value": 32.89,
+                "limit": 53.253,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  59.17,
+                  59.17
+                ]
+              },
+              {
+                "key": "frameP95Ms",
+                "value": 85,
+                "limit": 30.015,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  26.1,
+                  26.1
+                ]
+              },
+              {
+                "key": "frameP99Ms",
+                "value": 201.2,
+                "limit": 146.88,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  122.4,
+                  122.4
+                ]
+              },
+              {
+                "key": "drawCallsMean",
+                "value": 504.16,
+                "limit": 483.47200000000004,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  439.52,
+                  439.52
+                ]
+              },
+              {
+                "key": "canvasCommits",
+                "value": 78,
+                "limit": 75,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  73,
+                  73
+                ]
+              },
+              {
+                "key": "longFramesOutsideQualityCyclePerMinute",
+                "value": 26.878215378006537,
+                "limit": 4.912843768880973,
+                "baselineSamples": 1,
+                "baselineRange": [
+                  0.9128437688809724,
+                  0.9128437688809724
+                ]
+              }
+            ]
+          ],
+          "references": [
+            [
+              ".tmp/phase6/ac-extended-reference/1920x1080-extended-1.json.gz"
+            ]
+          ],
+          "growth": [
+            {
+              "geometries": {
+                "floors": [
+                  571,
+                  571,
+                  571
+                ],
+                "growth": 0,
+                "limit": 3,
+                "sustained": false
+              },
+              "textures": {
+                "floors": [
+                  170,
+                  170,
+                  170
+                ],
+                "growth": 0,
+                "limit": 3,
+                "sustained": false
+              },
+              "programs": {
+                "floors": [
+                  63,
+                  63,
+                  63
+                ],
+                "growth": 0,
+                "limit": 3,
+                "sustained": false
+              },
+              "jsHeap": {
+                "floors": [
+                  541948707,
+                  541324947,
+                  542395511
+                ],
+                "growth": 446804,
+                "limit": 54194870.7,
+                "sustained": false
+              }
+            }
+          ]
         }
       }
     },
@@ -832,6 +1003,7 @@
           "startedAt": "2026-11-30T09:15:51.378Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -885,6 +1057,7 @@
           "startedAt": "2026-11-30T09:16:29.577Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -951,6 +1124,7 @@
           "startedAt": "2026-11-30T09:17:09.368Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -1027,6 +1201,7 @@
           "startedAt": "2026-11-30T09:17:47.981Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -1093,6 +1268,7 @@
           "startedAt": "2026-11-30T09:18:28.910Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -1159,6 +1335,7 @@
           "startedAt": "2026-11-30T09:19:09.188Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -1225,6 +1402,7 @@
           "startedAt": "2026-11-30T09:19:52.007Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -1376,6 +1554,7 @@
           "startedAt": "2026-11-30T09:22:52.234Z"
         }
       ],
+      "completeReferenceSequence": null,
       "failures": [],
       "comparisons": {
         "1920x1080": {
@@ -1415,6 +1594,440 @@
             [
               ".tmp/phase6/ac-interleaved/2250x958-default-1.json.gz",
               ".tmp/phase6/ac-interleaved/2250x958-default-2.json.gz"
+            ]
+          ],
+          "growth": [
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "preset": "extended-reference",
+      "schedule": [
+        {
+          "role": "candidate",
+          "size": "1920x1080",
+          "run": 1,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 21,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 61,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T09:39:00.884Z"
+        }
+      ],
+      "completeReferenceSequence": null,
+      "failures": [],
+      "comparisons": {
+        "1920x1080": {
+          "status": "unmatched",
+          "regressions": [],
+          "breaches": [
+            []
+          ],
+          "references": [
+            []
+          ],
+          "growth": [
+            {
+              "geometries": {
+                "floors": [
+                  571,
+                  571,
+                  571
+                ],
+                "growth": 0,
+                "limit": 3,
+                "sustained": false
+              },
+              "textures": {
+                "floors": [
+                  170,
+                  170,
+                  170
+                ],
+                "growth": 0,
+                "limit": 3,
+                "sustained": false
+              },
+              "programs": {
+                "floors": [
+                  63,
+                  63,
+                  63
+                ],
+                "growth": 0,
+                "limit": 3,
+                "sustained": false
+              },
+              "jsHeap": {
+                "floors": [
+                  559549634,
+                  557625983,
+                  558830655
+                ],
+                "growth": -718979,
+                "limit": 55954963.400000006,
+                "sustained": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "preset": "interleaved-engineering",
+      "schedule": [
+        {
+          "role": "reference",
+          "size": "1920x1080",
+          "run": 1,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 24,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 79,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:01:20.161Z"
+        },
+        {
+          "role": "candidate",
+          "size": "1920x1080",
+          "run": 1,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 27,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 79,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:02:10.687Z"
+        },
+        {
+          "role": "candidate",
+          "size": "1920x1080",
+          "run": 2,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 23,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 80,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:03:03.386Z"
+        },
+        {
+          "role": "reference",
+          "size": "1920x1080",
+          "run": 2,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 26,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 81,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:03:52.718Z"
+        }
+      ],
+      "completeReferenceSequence": false,
+      "failures": [
+        {
+          "role": "reference",
+          "size": "1920x1080",
+          "run": 1,
+          "reason": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded."
+        },
+        {
+          "role": "reference",
+          "size": "1920x1080",
+          "run": 2,
+          "reason": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded."
+        }
+      ],
+      "comparisons": {
+        "1920x1080": {
+          "status": "regression",
+          "regressions": [
+            "longFramesOutsideQualityCyclePerMinute"
+          ],
+          "breaches": [
+            [
+              {
+                "key": "longFramesOutsideQualityCyclePerMinute",
+                "value": 47.99888002605643,
+                "limit": 6
+              }
+            ],
+            [
+              {
+                "key": "longFramesOutsideQualityCyclePerMinute",
+                "value": 33.997280217474525,
+                "limit": 6
+              }
+            ]
+          ],
+          "references": [
+            [],
+            []
+          ],
+          "growth": [
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "preset": "interleaved-engineering-repeat",
+      "schedule": [
+        {
+          "role": "reference",
+          "size": "1920x1080",
+          "run": 1,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 21,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 81,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:04:40.354Z"
+        },
+        {
+          "role": "candidate",
+          "size": "1920x1080",
+          "run": 1,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 23,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 82,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:05:41.753Z"
+        },
+        {
+          "role": "candidate",
+          "size": "1920x1080",
+          "run": 2,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 26,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 83,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:06:27.999Z"
+        },
+        {
+          "role": "reference",
+          "size": "1920x1080",
+          "run": 2,
+          "power": {
+            "overlay": "00000000-0000-0000-0000-000000000000",
+            "background": [
+              {
+                "count": 23,
+                "name": "chrome"
+              },
+              {
+                "count": 5,
+                "name": "msedge"
+              },
+              {
+                "count": 4,
+                "name": "node"
+              },
+              {
+                "count": 1,
+                "name": "python"
+              }
+            ],
+            "line": "Online",
+            "charge": "High, Charging",
+            "scheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+            "percent": 83,
+            "source": "ac"
+          },
+          "startedAt": "2026-11-30T10:07:20.471Z"
+        }
+      ],
+      "completeReferenceSequence": true,
+      "failures": [],
+      "comparisons": {
+        "1920x1080": {
+          "status": "pass",
+          "regressions": [],
+          "breaches": [
+            [],
+            []
+          ],
+          "references": [
+            [
+              "reference/1920x1080-engineering-1.json.gz",
+              "reference/1920x1080-engineering-2.json.gz"
+            ],
+            [
+              "reference/1920x1080-engineering-1.json.gz",
+              "reference/1920x1080-engineering-2.json.gz"
             ]
           ],
           "growth": [
@@ -2082,7 +2695,7 @@
     },
     {
       "id": "PERF-VV-INTERLEAVED-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 interleaved",
       "sha256": "8ada36d23747d865e558bf71ff13107dc0b825ccf7d8ce6fcb301b51491c5338",
       "classification": "gpu",
@@ -2208,7 +2821,7 @@
     },
     {
       "id": "PERF-VV-INTERLEAVED-1920X1080-2",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 interleaved",
       "sha256": "3b57bd06afe8f63720979444a024129ba44514baa14df2bd57eb130e8b480a2b",
       "classification": "gpu",
@@ -2334,7 +2947,7 @@
     },
     {
       "id": "PERF-VV-INTERLEAVED-2250X958-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 interleaved",
       "sha256": "d91b111ede47815374364ca902f0c5b755f2cbfb8dfde7b870cd6da57b09f287",
       "classification": "gpu",
@@ -2460,7 +3073,7 @@
     },
     {
       "id": "PERF-VV-INTERLEAVED-2250X958-2",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 interleaved",
       "sha256": "25ec4824801b0dd751fdf9974eb490430a553361a771eaa4ca814adc31d6ba6f",
       "classification": "gpu",
@@ -3090,7 +3703,7 @@
     },
     {
       "id": "PERF-VV-EXTENDED-VV-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 extended-vv",
       "sha256": "67cbb50181e31bf05e5c152e125f5ec245e2a2d2703789fbb09f48c5bebc85d8",
       "classification": "gpu",
@@ -3294,8 +3907,214 @@
       "validWorkflow": false
     },
     {
+      "id": "PERF-VV-EXTENDED-VV-REPEAT-1920X1080-1",
+      "revision": "REV-PHASE6-BENCHMARK",
+      "source": "Phase 6 extended-vv-repeat",
+      "sha256": "775676cc2e27137706df4fef2439b4a2f29017cf57bff324b86b914a8902956f",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T09:59:55.446Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "extended-vv",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 600000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "7cc5ec313b9fd576b5c4855f36f8fa9f7fc0fc9966be423952786ad86208cbb8",
+        "charging": "High, Charging",
+        "batteryPercent": 69,
+        "background": [
+          {
+            "count": 18,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 26.08,
+      "medianFps": 32.89,
+      "p50": 30.4,
+      "p95": 85,
+      "p99": 201.2,
+      "longFrames": 634,
+      "longFramesPerMinute": 63.399862633636,
+      "drawCalls": {
+        "count": 15647,
+        "average": 504.16,
+        "p50": 484,
+        "p95": 926,
+        "p99": 952,
+        "max": 973
+      },
+      "shadowDrawCalls": {
+        "count": 15647,
+        "average": 178.94,
+        "p50": 261,
+        "p95": 277,
+        "p99": 278,
+        "max": 280
+      },
+      "gpuMedianMs": 26.99,
+      "mainThreadLongTasks": 53,
+      "geometries": 574,
+      "textures": 178,
+      "resources": {
+        "first": {
+          "at": 0.5999999046325684,
+          "geometries": 450,
+          "textures": 145,
+          "dpr": 1,
+          "programs": 59,
+          "jsHeap": 119574193,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 597575.0999999046,
+          "geometries": 571,
+          "textures": 170,
+          "dpr": 0.7,
+          "programs": 63,
+          "jsHeap": 555279747,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 78,
+      "sampledDurationMs": 600001.2999999523,
+      "activities": [
+        {
+          "name": "walking",
+          "passed": true,
+          "averageFps": 53.39,
+          "p95": 31.1
+        },
+        {
+          "name": "controls",
+          "passed": true,
+          "averageFps": 51.76,
+          "p95": 35
+        },
+        {
+          "name": "monitoring",
+          "passed": true,
+          "averageFps": 43.74,
+          "p95": 36
+        },
+        {
+          "name": "inspection",
+          "passed": true,
+          "averageFps": 35.51,
+          "p95": 43.4
+        },
+        {
+          "name": "assets",
+          "passed": true,
+          "averageFps": 35.88,
+          "p95": 42.3
+        },
+        {
+          "name": "engineering",
+          "passed": true,
+          "averageFps": 9.37,
+          "p95": 154.4
+        },
+        {
+          "name": "history",
+          "passed": true,
+          "averageFps": 22.42,
+          "p95": 59.1
+        },
+        {
+          "name": "copilot",
+          "passed": true,
+          "averageFps": 22.32,
+          "p95": 57.7
+        },
+        {
+          "name": "tour",
+          "passed": true,
+          "averageFps": 37.27,
+          "p95": 43.8
+        },
+        {
+          "name": "quality-high",
+          "passed": true,
+          "averageFps": 6.79,
+          "p95": 170.9
+        },
+        {
+          "name": "quality-ultra",
+          "passed": true,
+          "averageFps": 4.68,
+          "p95": 235.7
+        },
+        {
+          "name": "quality-balanced",
+          "passed": true,
+          "averageFps": 20.13,
+          "p95": 71.2
+        },
+        {
+          "name": "vv-workflows",
+          "passed": true,
+          "averageFps": 18.85,
+          "p95": 65.1
+        }
+      ],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": true,
+      "validWorkflow": true,
+      "reference": "artifacts/platform-phase-6/perf-extended-vv-repeat-1920x1080-extended-vv-1.json.gz"
+    },
+    {
       "id": "PERF-VV-VV-CLOSED-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-closed",
       "sha256": "ab6f7aca34212f15c28d9c9195f26299d3253ad5e228cc894dc05593f48a4740",
       "classification": "gpu",
@@ -3421,7 +4240,7 @@
     },
     {
       "id": "PERF-VV-VV-OVERVIEW-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-overview",
       "sha256": "1ccdd90474f63ab213b1e516975a3cba3cb3f4be5c8490ce3bd0057a5a882e86",
       "classification": "gpu",
@@ -3547,7 +4366,7 @@
     },
     {
       "id": "PERF-VV-VV-REQUIREMENTS-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-requirements",
       "sha256": "c73a2e6d5316617a08aff1bdb56de8d45d1d468488a055c10e03de113a108f82",
       "classification": "gpu",
@@ -3673,7 +4492,7 @@
     },
     {
       "id": "PERF-VV-VV-TRACEABILITY-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-traceability",
       "sha256": "c282f8eca11d051f63527508e21d411e159cf57eac6f698d0f4a220d7e1de736",
       "classification": "gpu",
@@ -3799,7 +4618,7 @@
     },
     {
       "id": "PERF-VV-VV-EVIDENCE-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-evidence",
       "sha256": "95dffe80c37b0b9188aa0cc1c4a872a42c87863f3bdcda851edd1c75c4bad218",
       "classification": "gpu",
@@ -3925,7 +4744,7 @@
     },
     {
       "id": "PERF-VV-VV-REPORTS-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-reports",
       "sha256": "297a622e6d0b7f747d47cdef9df0a060d060dcb59795af78b1177ec3951af4eb",
       "classification": "gpu",
@@ -4051,7 +4870,7 @@
     },
     {
       "id": "PERF-VV-VV-COPILOT-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-copilot",
       "sha256": "0ed77a8ae84c0b4c2d6191b811ee10c677b6427966472662e2847cc70dc04945",
       "classification": "gpu",
@@ -4177,7 +4996,7 @@
     },
     {
       "id": "PERF-VV-VV-WORKFLOWS-1920X1080-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-workflows",
       "sha256": "4d44f6e8033a6e9d548812e8c81328904cb37af6395f79b4e749943d97bfd02b",
       "classification": "gpu",
@@ -4303,7 +5122,7 @@
     },
     {
       "id": "PERF-VV-VV-WORKFLOWS-1920X1080-2",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-workflows",
       "sha256": "a9ee21d929ace69d6bb0edc1048d0c0d89ec8da128d87790e2e45641f2ae2ecb",
       "classification": "gpu",
@@ -4429,7 +5248,7 @@
     },
     {
       "id": "PERF-VV-VV-WORKFLOWS-2250X958-1",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-workflows",
       "sha256": "b869ea43baea1f3b3a5d83eeb9efd84c6290f5a7ffa5952a7fba582927e11542",
       "classification": "gpu",
@@ -4555,7 +5374,7 @@
     },
     {
       "id": "PERF-VV-VV-WORKFLOWS-2250X958-2",
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-BENCHMARK",
       "source": "Phase 6 vv-workflows",
       "sha256": "22189303191d4059ee20dcd6666e468896007731c3e4f577f25d5b117f6921e0",
       "classification": "gpu",
@@ -4677,6 +5496,962 @@
       "activities": [],
       "pageErrorCount": 0,
       "vvModuleLoaded": true,
+      "validWorkflow": true
+    },
+    {
+      "id": "PERF-REF-EXTENDED-REFERENCE-1920X1080-1",
+      "revision": "REV-PHASE52",
+      "source": "Phase 5.2 extended-reference",
+      "sha256": "a8c9572cf5ebfa5c2d936f9a1f8463eae72cc4e042f30cc7170b8f6d9709ebb5",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T09:49:18.323Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 1,
+        "quality": "balanced",
+        "path": "extended",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 600000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "cea10c60bb656c49bd2f2a7bd26df331b2d4fe7a160a9ac7aee126d10d264529",
+        "charging": "Charging",
+        "batteryPercent": 61,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1920,
+        1080
+      ],
+      "averageFps": 48.76,
+      "medianFps": 59.17,
+      "p50": 16.9,
+      "p95": 26.1,
+      "p99": 122.4,
+      "longFrames": 494,
+      "longFramesPerMinute": 49.39997530001627,
+      "drawCalls": {
+        "count": 29247,
+        "average": 439.52,
+        "p50": 443,
+        "p95": 807,
+        "p99": 941,
+        "max": 965
+      },
+      "shadowDrawCalls": {
+        "count": 29247,
+        "average": 110.41,
+        "p50": 0,
+        "p95": 276,
+        "p99": 278,
+        "max": 280
+      },
+      "gpuMedianMs": 15.67,
+      "mainThreadLongTasks": 21,
+      "geometries": 574,
+      "textures": 178,
+      "resources": {
+        "first": {
+          "at": 5,
+          "geometries": 443,
+          "textures": 141,
+          "dpr": 1,
+          "programs": 59,
+          "jsHeap": 104278073,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 599360.899999857,
+          "geometries": 571,
+          "textures": 170,
+          "dpr": 1,
+          "programs": 63,
+          "jsHeap": 563322743,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        }
+      },
+      "canvasCommits": 73,
+      "sampledDurationMs": 600000.2999999523,
+      "activities": [
+        {
+          "name": "walking",
+          "passed": true,
+          "averageFps": 59.63,
+          "p95": 17.9
+        },
+        {
+          "name": "controls",
+          "passed": true,
+          "averageFps": 59.99,
+          "p95": 18.3
+        },
+        {
+          "name": "monitoring",
+          "passed": true,
+          "averageFps": 59.63,
+          "p95": 17.6
+        },
+        {
+          "name": "inspection",
+          "passed": true,
+          "averageFps": 58.65,
+          "p95": 19.4
+        },
+        {
+          "name": "assets",
+          "passed": true,
+          "averageFps": 59.63,
+          "p95": 18.5
+        },
+        {
+          "name": "engineering",
+          "passed": true,
+          "averageFps": 49.31,
+          "p95": 26
+        },
+        {
+          "name": "history",
+          "passed": true,
+          "averageFps": 57.84,
+          "p95": 23.6
+        },
+        {
+          "name": "copilot",
+          "passed": true,
+          "averageFps": 59.45,
+          "p95": 18.1
+        },
+        {
+          "name": "tour",
+          "passed": true,
+          "averageFps": 56.5,
+          "p95": 21.3
+        },
+        {
+          "name": "quality-high",
+          "passed": true,
+          "averageFps": 8.49,
+          "p95": 129.8
+        },
+        {
+          "name": "quality-ultra",
+          "passed": true,
+          "averageFps": 5.79,
+          "p95": 184.9
+        },
+        {
+          "name": "quality-balanced",
+          "passed": true,
+          "averageFps": 49.85,
+          "p95": 24.5
+        }
+      ],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
+      "validWorkflow": true,
+      "reference": "artifacts/platform-phase-6/perf-extended-reference-1920x1080-extended-1.json.gz"
+    },
+    {
+      "id": "PERF-VV-INTERLEAVED-ENGINEERING-1920X1080-1",
+      "revision": "REV-PHASE6-BENCHMARK",
+      "source": "Phase 6 interleaved-engineering",
+      "sha256": "da7caff6bd3f52007ea8e6486e0ef2d20a503d7d87a6bf60eabc196f74e411a2",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T10:03:02.049Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "engineering",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 30000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "7cc5ec313b9fd576b5c4855f36f8fa9f7fc0fc9966be423952786ad86208cbb8",
+        "charging": "High, Charging",
+        "batteryPercent": 79,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 18.45,
+      "medianFps": 19.05,
+      "p50": 52.5,
+      "p95": 67.3,
+      "p99": 178.5,
+      "longFrames": 24,
+      "longFramesPerMinute": 47.99888002605643,
+      "drawCalls": {
+        "count": 553,
+        "average": 563.25,
+        "p50": 562,
+        "p95": 580,
+        "p99": 586,
+        "max": 586
+      },
+      "shadowDrawCalls": {
+        "count": 553,
+        "average": 24.44,
+        "p50": 25,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "gpuMedianMs": 50.42,
+      "mainThreadLongTasks": 4,
+      "geometries": 533,
+      "textures": 157,
+      "resources": {
+        "first": {
+          "at": 0.5,
+          "geometries": 498,
+          "textures": 156,
+          "dpr": 1,
+          "programs": 76,
+          "jsHeap": 714008248,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 29297.599999904633,
+          "geometries": 533,
+          "textures": 157,
+          "dpr": 0.7,
+          "programs": 76,
+          "jsHeap": 487884304,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 2,
+      "sampledDurationMs": 30000.700000047684,
+      "activities": [],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
+      "validWorkflow": true
+    },
+    {
+      "id": "PERF-VV-INTERLEAVED-ENGINEERING-1920X1080-2",
+      "revision": "REV-PHASE6-BENCHMARK",
+      "source": "Phase 6 interleaved-engineering",
+      "sha256": "10aae1e09a76b9fe882c21f5a72736a40f510cd14b0e88b95183d9a1573c366e",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T10:03:51.083Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "engineering",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 30000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "7cc5ec313b9fd576b5c4855f36f8fa9f7fc0fc9966be423952786ad86208cbb8",
+        "charging": "High, Charging",
+        "batteryPercent": 79,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 19.11,
+      "medianFps": 19.46,
+      "p50": 51.4,
+      "p95": 61.2,
+      "p99": 186.8,
+      "longFrames": 17,
+      "longFramesPerMinute": 33.997280217474525,
+      "drawCalls": {
+        "count": 573,
+        "average": 560,
+        "p50": 560,
+        "p95": 577,
+        "p99": 582,
+        "max": 583
+      },
+      "shadowDrawCalls": {
+        "count": 573,
+        "average": 24.3,
+        "p50": 25,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "gpuMedianMs": 46.26,
+      "mainThreadLongTasks": 5,
+      "geometries": 533,
+      "textures": 157,
+      "resources": {
+        "first": {
+          "at": 0.6000001430511475,
+          "geometries": 498,
+          "textures": 156,
+          "dpr": 1,
+          "programs": 75,
+          "jsHeap": 754498571,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 28333.900000095367,
+          "geometries": 533,
+          "textures": 157,
+          "dpr": 0.7,
+          "programs": 75,
+          "jsHeap": 505120261,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 2,
+      "sampledDurationMs": 30002.400000095367,
+      "activities": [],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
+      "validWorkflow": true
+    },
+    {
+      "id": "PERF-VV-INTERLEAVED-ENGINEERING-REPEAT-1920X1080-1",
+      "revision": "REV-PHASE6-BENCHMARK",
+      "source": "Phase 6 interleaved-engineering-repeat",
+      "sha256": "77ce7befe004145f631de9a1b97043527bc58180060bea4c42b662cc89d75f36",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T10:06:26.185Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "engineering",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 30000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "7cc5ec313b9fd576b5c4855f36f8fa9f7fc0fc9966be423952786ad86208cbb8",
+        "charging": "High, Charging",
+        "batteryPercent": 81,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 19.18,
+      "medianFps": 19.65,
+      "p50": 50.9,
+      "p95": 61.4,
+      "p99": 158.4,
+      "longFrames": 11,
+      "longFramesPerMinute": 21.992669110296568,
+      "drawCalls": {
+        "count": 573,
+        "average": 559.02,
+        "p50": 558,
+        "p95": 577,
+        "p99": 581,
+        "max": 582
+      },
+      "shadowDrawCalls": {
+        "count": 573,
+        "average": 24.29,
+        "p50": 25,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "gpuMedianMs": 46.61,
+      "mainThreadLongTasks": 5,
+      "geometries": 531,
+      "textures": 157,
+      "resources": {
+        "first": {
+          "at": 126.39999985694885,
+          "geometries": 496,
+          "textures": 156,
+          "dpr": 1,
+          "programs": 62,
+          "jsHeap": 493085325,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 28389.89999985695,
+          "geometries": 531,
+          "textures": 157,
+          "dpr": 0.7,
+          "programs": 75,
+          "jsHeap": 486170661,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 2,
+      "sampledDurationMs": 30010,
+      "activities": [],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
+      "validWorkflow": true
+    },
+    {
+      "id": "PERF-VV-INTERLEAVED-ENGINEERING-REPEAT-1920X1080-2",
+      "revision": "REV-PHASE6-BENCHMARK",
+      "source": "Phase 6 interleaved-engineering-repeat",
+      "sha256": "e8048c594f2610036a3a689ac76a6d9f7e194a0bab0d55f016476d264798b689",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T10:07:19.023Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "engineering",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 30000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "7cc5ec313b9fd576b5c4855f36f8fa9f7fc0fc9966be423952786ad86208cbb8",
+        "charging": "High, Charging",
+        "batteryPercent": 81,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 19.69,
+      "medianFps": 19.69,
+      "p50": 50.8,
+      "p95": 61.9,
+      "p99": 175.4,
+      "longFrames": 12,
+      "longFramesPerMinute": 23.99160293897136,
+      "drawCalls": {
+        "count": 587,
+        "average": 562.11,
+        "p50": 561,
+        "p95": 577,
+        "p99": 584,
+        "max": 585
+      },
+      "shadowDrawCalls": {
+        "count": 587,
+        "average": 24.28,
+        "p50": 25,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "gpuMedianMs": 44.36,
+      "mainThreadLongTasks": 5,
+      "geometries": 533,
+      "textures": 157,
+      "resources": {
+        "first": {
+          "at": 167.70000004768372,
+          "geometries": 489,
+          "textures": 156,
+          "dpr": 1,
+          "programs": 62,
+          "jsHeap": 490243491,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 27700.800000190735,
+          "geometries": 533,
+          "textures": 157,
+          "dpr": 0.7,
+          "programs": 75,
+          "jsHeap": 487526849,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 3,
+      "sampledDurationMs": 30010.5,
+      "activities": [],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
+      "validWorkflow": true
+    },
+    {
+      "id": "PERF-REF-INTERLEAVED-ENGINEERING-REPEAT-1920X1080-1",
+      "revision": "REV-PHASE52",
+      "source": "Phase 5.2 interleaved-engineering-repeat",
+      "sha256": "1a89c56197ec76dc74c8e968b49471893a9c73d6b1bfc007a27d9e2cd0d5ac31",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T10:05:40.127Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "engineering",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 30000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "cea10c60bb656c49bd2f2a7bd26df331b2d4fe7a160a9ac7aee126d10d264529",
+        "charging": "High, Charging",
+        "batteryPercent": 81,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 17.05,
+      "medianFps": 19.34,
+      "p50": 51.7,
+      "p95": 77.1,
+      "p99": 170.7,
+      "longFrames": 24,
+      "longFramesPerMinute": 47.99696019236857,
+      "drawCalls": {
+        "count": 508,
+        "average": 564.07,
+        "p50": 565,
+        "p95": 577,
+        "p99": 582,
+        "max": 583
+      },
+      "shadowDrawCalls": {
+        "count": 508,
+        "average": 24.52,
+        "p50": 25,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "gpuMedianMs": 46.42,
+      "mainThreadLongTasks": 5,
+      "geometries": 533,
+      "textures": 157,
+      "resources": {
+        "first": {
+          "at": 178.10000014305115,
+          "geometries": 498,
+          "textures": 156,
+          "dpr": 1,
+          "programs": 62,
+          "jsHeap": 494464047,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 28598.300000190735,
+          "geometries": 533,
+          "textures": 157,
+          "dpr": 0.7,
+          "programs": 75,
+          "jsHeap": 488341961,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 3,
+      "sampledDurationMs": 30001.900000095367,
+      "activities": [],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
+      "validWorkflow": true
+    },
+    {
+      "id": "PERF-REF-INTERLEAVED-ENGINEERING-REPEAT-1920X1080-2",
+      "revision": "REV-PHASE52",
+      "source": "Phase 5.2 interleaved-engineering-repeat",
+      "sha256": "17ac59154a708b6f3eb70c4292319d58e69fffb77939fde627cb9d9cfc8b441e",
+      "classification": "gpu",
+      "executedAt": "2026-11-30T10:08:04.068Z",
+      "conditions": {
+        "browser": "158.0.8127.37",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "backend": "(gl=egl-angle,angle=d3d11)",
+        "driver": "32.0.101.8860",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "logicalDisplay": [
+          1440,
+          900
+        ],
+        "nativeDpr": 2,
+        "renderDpr": 0.7,
+        "quality": "balanced",
+        "path": "engineering",
+        "route": "/",
+        "animation": "normal",
+        "durationMs": 30000,
+        "refreshHz": 60,
+        "powerSource": "ac",
+        "powerScheme": "381b4222-f694-41f0-9685-ff5bb260df2e",
+        "powerOverlay": "00000000-0000-0000-0000-000000000000",
+        "hardwareAcceleration": "enabled",
+        "buildSha256": "cea10c60bb656c49bd2f2a7bd26df331b2d4fe7a160a9ac7aee126d10d264529",
+        "charging": "High, Charging",
+        "batteryPercent": 81,
+        "background": [
+          {
+            "count": 16,
+            "name": "chrome"
+          },
+          {
+            "count": 5,
+            "name": "msedge"
+          },
+          {
+            "count": 4,
+            "name": "node"
+          },
+          {
+            "count": 1,
+            "name": "python"
+          }
+        ]
+      },
+      "drawingBuffer": [
+        1344,
+        756
+      ],
+      "averageFps": 17.76,
+      "medianFps": 18.32,
+      "p50": 54.6,
+      "p95": 70.1,
+      "p99": 183.3,
+      "longFrames": 16,
+      "longFramesPerMinute": 31.975698469214223,
+      "drawCalls": {
+        "count": 530,
+        "average": 559.03,
+        "p50": 558,
+        "p95": 577,
+        "p99": 581,
+        "max": 582
+      },
+      "shadowDrawCalls": {
+        "count": 530,
+        "average": 23.95,
+        "p50": 25,
+        "p95": 26,
+        "p99": 26,
+        "max": 26
+      },
+      "gpuMedianMs": 51.75,
+      "mainThreadLongTasks": 7,
+      "geometries": 531,
+      "textures": 157,
+      "resources": {
+        "first": {
+          "at": 170.19999980926514,
+          "geometries": 497,
+          "textures": 156,
+          "dpr": 1,
+          "programs": 62,
+          "jsHeap": 712977641,
+          "drawingBuffer": [
+            1920,
+            1080
+          ],
+          "composerBuffer": [
+            1920,
+            1080
+          ]
+        },
+        "last": {
+          "at": 27341.199999809265,
+          "geometries": 531,
+          "textures": 157,
+          "dpr": 0.7,
+          "programs": 75,
+          "jsHeap": 502711370,
+          "drawingBuffer": [
+            1344,
+            756
+          ],
+          "composerBuffer": [
+            1344,
+            756
+          ]
+        }
+      },
+      "canvasCommits": 3,
+      "sampledDurationMs": 30022.799999952316,
+      "activities": [],
+      "pageErrorCount": 0,
+      "vvModuleLoaded": false,
       "validWorkflow": true
     }
   ]

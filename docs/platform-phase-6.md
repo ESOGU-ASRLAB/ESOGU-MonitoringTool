@@ -72,7 +72,10 @@ Sürüm 1 karşılaştırma sözleşmesi ortak çerçeve ve birim, ölçüm ve m
 
 - UR10e’nin altı ekleminin sırası, yerel eksen işaretleri ve eklem ötelemeleri depodaki Xacro ile karşılaştırıldı. Kawasaki için kayıtlı görselleştirme hiyerarşisi ve belgelenen eksen yönleri kullanıldı. Sahnede Y yukarıdır, ROS dönüşümü X ekseni etrafında uygulanır, ray `-Z` boyunca ilerler. Açılar derece, konumlar metredir. Her robotta dokuz poz, Three.js sahnesi, mevcut TCP projektörü ve bağımsız skaler dönüşüm hesabıyla karşılaştırıldı. Tolerans 0,001 mm idi. Sonuçlar kullanılan model için geçerlidir. [TCP sonuçları](../artifacts/platform-phase-6/kinematics.json)
 - Otobüs ve iki zincirin `lo`/ `vr` ağları `hi` referansıyla karşılaştırıldı. Özetler kimlik, SHA-256, metre cinsinden sınırlar, düğüm dönüşümleri, yüz sayısı, varsa normal ve malzeme bilgilerini içerir. Her yönde en çok 96 sabit aralıklı köşe üzerinden en yakın üçgen yüzey ölçüldü. Bu örnekleme alan bakımından düzgün değildir ve tam yüzeyin azami farkını sınırlamaz. Yetkili kaynak CAD ve tolerans eşleştirmesi eksiktir. [Görüntüleme ağı karşılaştırması](../artifacts/platform-phase-6/mesh-fidelity.json)
-- Faz 4 taramasındaki 16 statik temas yeniden üretildi. Çevrimdışı sahne statik `axis1_chain` ağını kullanırken çalıştırılan WebGL malzemesi pozisyonları U-katlama ile değiştirir. Aynı araba pozlarında `lo` ağının köşelerine bağımsız CPU katlaması uygulandı. 20 mm taramada 22 katlanmış vaka eşik içinde kaldı. Yakalama noktalarının eksen doğrultusundaki uyumu yaklaşık kayan nokta hassasiyetindeydi. Sonuç, statik ve katlanmış geometrinin farklı olduğunu destekler ve temas incelemesini açık bırakır. Gerçek zincir geometrisi, yetkili fiziksel ölçüm ve daha geniş model durumları gereklidir. [Kablo zinciri sonuçları](../artifacts/platform-phase-6/cable-chain.json)
+- İki gantry arabasının 11’er pozunda `lo` görüntüleme ağları, zincirden arabaya dünya matrisleri ve aynı katlama parametreleri kullanıldı. BVH dar fazı statik modelde 16 üçgen yüzey kesişimi ve 20 mm tarama penceresinin dışında 6 vaka buldu. CPU ile katlanan ağ ve WebGL2’de çalıştırılan üretim GLSL fonksiyonu 22 pozun tamamında üçgen yüzey kesişimi verdi. Pozlar örneklendi ve her pozda üçgenler üzerinde dar faz çalıştı. Tarama penceresi dışında kesin uzaklık hesaplanmadı. [İlk kablo zinciri çıktısı](../artifacts/platform-phase-6/cable-chain.json) · [Poz bazında sınıflandırma ve GLSL](../artifacts/platform-phase-6/cable-chain-classified.json)
+- Aynı ağlar ve GLSL özetiyle CPU–GLSL azami köşe farkı SwiftShader’da 0,05513 mm, Intel Arc 140V ANGLE D3D11’de 0,00812 mm oldu. Deney toleransı 0,01 mm. İki çizici de 22/22 pozda CPU ile aynı yüzey sınıfını verdi. Sayısal fark çiziciye bağlı olarak değişti. Bulgudaki fiziksel açıklık durumu `INCONCLUSIVE` ve yetkili geometri, toleranslar ile kurulum ölçümleri bekleniyor. [Intel Arc donanım tekrarı](../artifacts/platform-phase-6/cable-chain-hardware.json)
+
+TCP azami farkları UR10e için 5,09 × 10⁻¹³ mm ve Kawasaki için 5,44 × 10⁻¹³ mm. Yönlü ağ örneklerindeki en büyük sapma, otobüs gövdesi `hi` → `vr` yönünde 156,90 mm, ters yönde 0,52 mm oldu. Bu ölçümler görüntüleme kademesi ve örnek yönüyle birlikte kaydedilir.
 
 ## Yeniden yürütme
 
@@ -82,6 +85,7 @@ node scripts/vv/synthetic-telemetry.mjs
 node scripts/vv/kinematics.mjs
 node scripts/vv/mesh-fidelity.mjs
 node scripts/vv/cable-chain.mjs --shader
+node scripts/vv/cable-chain.mjs --shader-hardware
 $env:CI = 'true'
 npm.cmd --prefix client run build
 python -m http.server 4176 --bind 127.0.0.1 --directory client/build
@@ -92,7 +96,8 @@ Diğer kabukta `PLATFORM_ORIGIN=http://127.0.0.1:4176` ve kurulu Playwright/Chro
 ```powershell
 node scripts/profile-runtime.cjs --preset desktop --reference-build ../ESOGU-MonitoringTool-phase52/client/build --require-ac --require-baseline --runs 2 --output .tmp/phase6/ac-interleaved
 node scripts/profile-runtime.cjs --preset vv-workflows --baseline .tmp/phase6/ac-interleaved --require-ac --require-baseline
-node scripts/profile-runtime.cjs --preset extended-vv --size 1920x1080 --baseline .tmp/phase52/final-extended --require-ac
+node scripts/profile-runtime.cjs --preset extended --size 1920x1080 --build ../ESOGU-MonitoringTool-phase52/client/build --require-ac --output .tmp/phase6/ac-extended-reference
+node scripts/profile-runtime.cjs --preset extended-vv --size 1920x1080 --baseline .tmp/phase6/ac-extended-reference --require-ac
 ```
 
 Faz 5.2 referans derlemesi `fd3de50` kaynaklarıyla ayrı dizinde tutuldu. Karşılaştırma bir görünür Chrome oturumunda referans → aday → aday → referans sırasını her görünüm boyutunda yeniden başlattı. Her ölçüm ayrı tarayıcı bağlamında, normal `/` adresinde, tam fabrika yüklendikten sonra 30 saniye sürdü. `--require-ac` güç kaynağını her ölçümden önce ve işlemin sonunda doğrular. Güç şeması, AC güç kipi, pil durumu, süreç sayıları, Chrome, çizici, WebGL hızlandırma durumu, ekran yenileme tahmini, DPR ve gerçek çizim tamponu kaydedilir.
@@ -134,6 +139,24 @@ AC gücünde 600 saniyelik ilk aday örneği 24,72 FPS, 93,2 ms p95 ve 198,8 ms 
 
 Arşivdeki Faz 5.2 oturumu 51,12 FPS ve 28,1 ms p95 ölçtü. Tarayıcı, ekran ve sürücü kimlikleri eşleşir. Arşivde güç kipi ve arka plan iş yükü kaydı eksiktir. Aday 665, arşiv 264 adet 100 ms üzeri kare kaydetti. İki koşu da 571 geometri, 170 doku ve 63 programla sona erdi. Bunlar uzun oturum performans kabulünü açık tutar.
 
+### Yeni AC referansı ve aday tekrarı
+
+| 1920×1080, 600 saniye | Faz 5.2 AC | Faz 6 AC |
+| --- | ---: | ---: |
+| Ortalama / ortanca FPS | 48,76 / 59,17 | 26,08 / 32,89 |
+| Kare süresi p50 / p95 / p99 (ms) | 16,9 / 26,1 / 122,4 | 30,4 / 85,0 / 201,2 |
+| Ortanca GPU süresi (ms) | 15,67 | 26,99 |
+| 100 ms üzeri kare, kalite döngüsünün dışında / dakika | 0,91 | 26,88 |
+| Ana iş parçacığında uzun iş / Canvas commit | 21 / 73 | 53 / 78 |
+| Son çizim tamponu | 1920×1080 | 1344×756 |
+| Tamamlanan iş akışı | 12/12 | 13/13 |
+
+İki çalışma aynı Chrome, GPU, sürücü, Windows Balanced AC şeması ve görünüm alanını kullandı. Pil başlangıçta sırasıyla %61 ve %69, Chrome süreç sayısı 16 ve 18 idi. Ölçümler art arda yapıldı. Her iki çalışmanın son bölümünde 571 geometri, 170 doku ve 63 program sabit kaldı. Üç pencerenin bellek tabanları sürekli artış sınırını aşmadı.
+
+Aday, eşleşen AC referansına göre ortalama FPS’de %46,5 geride kaldı. Mühendislik 49,31 → 9,37 FPS, geçmiş 57,84 → 22,42 FPS verdi. D&G modülü adayda ancak 463,6. saniyede yüklendi. En büyük farklar bu yüklemeden önce oluştu. Tek yeni eşleşmiş referansla Faz 5.2 bütçe aracı sonucu `provisional` olarak sınıflandırdı. Performans kabulü açık kalır.
+
+1920×1080’de iki derlemeyi dönüşümlü çalıştıran yalıtılmış mühendislik tekrarı 30 saniyelik bağıl bütçeyi geçti. Faz 5.2, 17,05 ve 17,76 FPS, Faz 6 ise 19,18 ve 19,69 FPS ölçtü. p95 sırasıyla 70,1–77,1 ms ve 61,4–61,9 ms aralığındaydı. Dört örnek de 1344×756 çizim tamponunda tamamlandı. İlk denemede referansın ölçüm noktaları kabul edilmedi ve geçersiz eşleşme kaydı korundu. Yalıtılmış senaryoda uzun oturum farkı yeniden oluşmadı. Uzun oturumun nedeni belirlenemedi. [Faz 5.2 ham AC örneği](../artifacts/platform-phase-6/perf-extended-reference-1920x1080-extended-1.json.gz) · [Faz 6 ham AC örneği](../artifacts/platform-phase-6/perf-extended-vv-repeat-1920x1080-extended-vv-1.json.gz)
+
 ## Uygulama envanteri
 
 | Alan | Dosyalar |
@@ -150,13 +173,25 @@ Tam dosya listesi için `git diff --name-status fd3de50..HEAD` kullanılabilir.
 
 Son otomatik koşuda 99 istemci, 8 API ve 45 betik testi olmak üzere 152 test geçti. Başarısız veya atlanan test yok. Faz 5.2’nin 139 testi korundu. Yerleşim ve palet denetimleri ayrıca geçti. [Otomatik sonuçlar](../artifacts/platform-phase-6/automated-results.json)
 
-Sentetik telemetri, TCP ve görüntüleme ağı sonuçları ilk Faz 6 revizyonunda üretildi. Yayın aracı, ilgili fikstür ve kod özetlerini karşılaştırarak bunları aday kaydına taşıdı. İlk gözlemlerin zaman damgaları ve revizyonu saklanır. Dosya bütünlüğü `node scripts/vv/publish.mjs --revision=f25bd6e --verify` komutuyla yeniden denetlenebilir. [Kanıt envanteri](../artifacts/platform-phase-6/evidence-inventory.json) · [Deney kayıtları](../artifacts/platform-phase-6/experiment-runs.json) · [Güvenlik incelemesi](../artifacts/platform-phase-6/security-review.md)
+Sentetik telemetri, TCP ve görüntüleme ağı sonuçları ilk Faz 6 revizyonunda üretildi. Yayın aracı, ilgili fikstür ve kod özetlerini karşılaştırarak bunları aday kaydına taşıdı. İlk gözlemlerin zaman damgaları ve revizyonu saklanır. Donanım ölçümlerinde `f25bd6e`, tarayıcı işlev ve sürüm değerlendirmesinde `664dd74` kaynak revizyonu kullanıldı. Dosya bütünlüğü `node scripts/vv/publish.mjs --revision=664dd74 --benchmark-revision=f25bd6e --verify` komutuyla yeniden denetlenebilir. [Kanıt envanteri](../artifacts/platform-phase-6/evidence-inventory.json) · [Deney kayıtları](../artifacts/platform-phase-6/experiment-runs.json) · [Güvenlik incelemesi](../artifacts/platform-phase-6/security-review.md)
+
+D&G tarayıcı tekrarı isteğe bağlı yükleme, filtreler, CSV, yerel sentetik vaka, örnek kinematik karşılaştırma, Markdown/JSON, Copilot ve Türkçe mobil gezinmeyi denetledi. İlk aday koşuları çevrimdışı Copilot yönlendirmesi, tireli kanıt kimliği ve bir React #185 sayfa hatası kaydetti. Yönlendirme ve kimlik ayrıştırması düzeltildi. React hatası aynı üretim derlemesinin temiz tekrarında yeniden oluşmadı.
+
+Üretim derlemesi, masaüstü, mobil, D&G ve Meta Quest 3 IWER emülatör denetimleri geçti. Masaüstü tekrarı, iki yerel kaynak isteği reddedildikten sonra yeni loopback sunucusunda tamamlandı. [Tarayıcı sonuçları](../artifacts/platform-phase-6/browser-results.json) · [WebXR emülatör kanıtı](../artifacts/platform-phase-6/webxr-results.json) · [Masaüstü D&G](../artifacts/platform-phase-6/desktop.png) · [Mobil D&G](../artifacts/platform-phase-6/mobile.png)
+
+Örnek dışa aktarımlar ve çevrimdışı Copilot yanıtları aynı işlevsel tarayıcı koşusundan kaydedildi. [Markdown](../artifacts/platform-phase-6/example-verification.md) · [JSON](../artifacts/platform-phase-6/example-verification.json) · [Copilot örnekleri](../artifacts/platform-phase-6/copilot-examples.json)
 
 ## Güvenlik ve açık fiziksel geçerleme
 
 D&G kendiliğinden test başlatmaz ve komut veya sorgu yürütme uç noktası eklemez. Copilot cevapları izin listeli, salt okunur araçlardan gelir. Dosya seçici yerel ve boyut/sözleşme sınırlıdır. Özel dizinler, kimlik bilgileri, ham CAD ve yayınlanmamış kayıtlar yeni istemci kanıt paketinde yer almaz. Git dosyası referansı, internetten dosya çekmek için kullanılan bir adres değildir.
 
 Üretim geçmişi, bağımsız robot telemetrisi, fiziksel TCP kalibrasyonu, fiziksel Meta Quest, yetkili kaynak CAD, gerçek LLM çıkarımı ve kullanıcının Faz 5.2 kabulü açık durumdadır. Her kısıtın kanıtı, gereken harici girdi ve kapanış ölçütü D&G Merkezi’nde görülür.
+
+## Sürüm durumu
+
+12 gereksinimin tamamı bir vakaya bağlandı ve 12’si için doğrulama çalıştırıldı. On gereksinim geçti. Donanım performansı ve CAD kapsamı `INCONCLUSIVE`. Geçerleme vakası bulunan altı gereksinimin hiçbirinde yeterli geçerleme kanıtı yok. Fiziksel gözlem bekleyen üç gereksinim robot telemetrisi, TCP ve XR. [İzlenebilirlik özeti](../artifacts/platform-phase-6/traceability.json)
+
+Yazılım ve model kanıtı yerel sürüm incelemesine hazır. Mutlak uzun oturum performansı, kablo zinciri incelemesi ve el ile sürüm kabulü açık. Faz 6 erken saha kabulü veya üretim yayını için onaylanmadı.
 
 ## Geri dönüş
 
@@ -167,3 +202,11 @@ git worktree add --detach ../ESOGU-MonitoringTool-phase52 phase-5.2-rc.1
 npm.cmd --prefix ../ESOGU-MonitoringTool-phase52/client ci
 npm.cmd --prefix ../ESOGU-MonitoringTool-phase52/client run build
 ```
+
+## English summary
+
+Phase 6 adds an on-demand V&V dialog in the factory and a standalone `/vv/` route. The workspace includes revision-scoped traceability, synthetic telemetry experiments, read-only physical–digital comparison, model and display-mesh evidence, reproducibility records, and local CSV, Markdown and JSON exports. Copilot retrieves approved V&V evidence offline in English and Turkish. The software regression passed 152 tests. Desktop, mobile, V&V and IWER browser checks passed on repeat. Ten of 12 mapped requirements passed their software or model criteria. [Evidence inventory](../artifacts/platform-phase-6/evidence-inventory.json) · [Traceability](../artifacts/platform-phase-6/traceability.json)
+
+Interleaved 30-second desktop checks passed the relative budget at 1920×1080 and 2250×958 with V&V closed. The combined V&V workflow passed its matched short samples. The fresh 600-second AC runs measured 48.76 FPS for Phase 5.2 and 26.08 FPS for Phase 6. The candidate completed all 13 activities with stable late-session geometry, texture and program counts. The slowdown was already present before V&V loaded. Long-session performance acceptance remains pending. [Performance evidence](../artifacts/platform-phase-6/candidate-performance.json)
+
+Model TCP agreement was within 0.001 mm across nine poses for each robot. The cable-chain triangle screen detected 16 intersections in the static display mesh and 22 in the folded display mesh at the tested poses. CPU and authored GLSL classes agreed on Intel Arc D3D11 and SwiftShader. The maximum vertex differences were 0.00812 mm and 0.05513 mm respectively against a 0.01 mm test tolerance. The physical clearance finding remains `INCONCLUSIVE`. Independently measured robot telemetry and TCP, source CAD, production history, physical headset trials, actual LLM inference and manual acceptance remain open. [Kinematics](../artifacts/platform-phase-6/kinematics.json) · [Cable-chain evidence](../artifacts/platform-phase-6/cable-chain-hardware.json)

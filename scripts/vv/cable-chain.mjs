@@ -29,7 +29,8 @@ function positionOnFold(s, offset, towed, params) {
 }
 
 const record = [], models = [];
-const gpu = process.argv.includes('--shader') ? await openChainShader() : null;
+const hardware = process.argv.includes('--shader-hardware');
+const gpu = hardware || process.argv.includes('--shader') ? await openChainShader({ hardware }) : null;
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 let shaderDigest = null;
 try {

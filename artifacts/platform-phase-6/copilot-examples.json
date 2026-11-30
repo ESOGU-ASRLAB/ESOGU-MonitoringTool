@@ -1,0 +1,14 @@
+[
+  {
+    "question": "Has physical TCP calibration been completed?",
+    "result": "UNVERIFIED\nMATISSE Platform Validation\n\nThe TCP check compares model transforms using a mounted hierarchy and independent scalar arithmetic. Physical TCP calibration is blocked pending authorized calibrated measurements.\n\nSource: MATISSE V&V · 664dd74e\nCitations (1)\nKnown limitations (1)"
+  },
+  {
+    "question": "What is the evidence EV-BASE-GPU?",
+    "result": "DOCUMENTATION\n\nEV-BASE-GPU · Phase 5.1 and 5.2 GPU measurements · gpu · REV-PHASE52 · INCONCLUSIVE\n\nSource: MATISSE V&V · 664dd74e\nCitations (1)"
+  },
+  {
+    "question": "Which requirements have been verified?",
+    "result": "DOCUMENTATION\nMATISSE Platform Validation\n\n5 of 12 mapped requirements passed software or model verification. 3 still await physical validation. REQ-SSE · Reject invalid and older telemetry REQ-TCP · Verify model-derived TCP transforms REQ-COPILOT · Ground assistant responses in evidence REQ-SAFE-ACTIONS · Restrict visualization requests REQ-VV · Trace results to revisions and evidence\n\nSource: MATISSE V&V · 664dd74e\nCitations (3)"
+  }
+]
