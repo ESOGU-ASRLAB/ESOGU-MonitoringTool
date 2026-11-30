@@ -44,6 +44,16 @@ export function answerVerification(question, raw, language, execute) {
     answer = item ? `${id} · ${item.title[language]} · ${item.classification} · ${item.revision} · ${item.status}`
       : t('This evidence ID is outside the approved registry.', 'Bu kanıt kimliği onaylı kayıt dışında.');
     citations = item ? cite(id) : [];
+  } else if (/\b(historical|gecmis|tarihsel)\b/.test(question) && /\b(production|uretim)\b/.test(question)) {
+    const limitation = lookup('get_validation_limitations').find((item) => item.id === 'LIM-HISTORY');
+    answer = t('Production historical validation is blocked pending a verified timestamped production archive.',
+      'Doğrulanmış zaman damgalı üretim arşivi sağlanana kadar geçmiş üretim verisinin geçerlemesi engellidir.');
+    classification = 'UNAVAILABLE';
+    limitations = [limitation.description[language]];
+    citations = cite('EV-HISTORY');
+  } else if (/source of (?:this|the) result|bu sonucun kaynagi/.test(question)) {
+    answer = t('Include the evidence, requirement, or experiment ID to look up the source for that result.',
+      'Sonucun kaynağını bulmak için kanıt, gereksinim veya deney kimliğini belirtin.');
   } else if (/\b(tcp|kinematic|kinematik)\b/.test(question)) {
     const item = lookup('get_requirement_status', { id: 'REQ-TCP' });
     citations = cite(...item.evidence);
@@ -51,7 +61,7 @@ export function answerVerification(question, raw, language, execute) {
       'TCP denetimi, kurulu model hiyerarşisini bağımsız skaler hesapla karşılaştırır. Yetkili kalibre edilmiş ölçümler gelene kadar fiziksel TCP kalibrasyonu engellidir.');
     classification = 'UNVERIFIED';
     limitations = [catalog.limitations.find(({ id }) => id === 'LIM-TCP').description[language]];
-  } else if (/\b(blocked|physical|limitations?|engelli|fiziksel|kisit)\b/.test(question)) {
+  } else if (/\b(blocked|physical|limitations?|engelli|fiziksel|kisit\w*)\b/.test(question)) {
     const items = lookup('get_validation_limitations');
     limitations = items.filter(({ status }) => status === 'BLOCKED').map((item) => item.description[language]);
     answer = t('The registry lists the following blocked dependencies.', 'Kayıt aşağıdaki engelli bağımlılıkları listeler.');

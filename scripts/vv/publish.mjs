@@ -132,6 +132,15 @@ if (options.includes('--capture-current')) {
       captures.push(performanceRecord(directory, filename, revision, id, (role === 'REF' ? 'Phase 5.2 ' : 'Phase 6 ') + key));
     }
   }
+  const previousDesktop = '.tmp/phase6/perf-desktop';
+  if (existsSync(resolve(root, previousDesktop, 'regression.json'))) {
+    const report = json(previousDesktop + '/regression.json');
+    groups.push({ preset: 'interrupted-desktop', scope: 'diagnostic',
+      limitation: 'Battery power at approximately 15 percent was reported after this session. Sample-level power was not captured.',
+      comparisons: Object.fromEntries(Object.entries(report.comparisons).map(([size, { status, regressions, breaches }]) =>
+        [size, { status, regressions, breaches }])) });
+    collect(previousDesktop, 'interrupted-desktop', initialPhase6.id, 'VV');
+  }
   for (const preset of presetFolders) {
     const directory = '.tmp/phase6/ac-' + preset;
     if (!existsSync(resolve(root, directory, 'regression.json'))) continue;
