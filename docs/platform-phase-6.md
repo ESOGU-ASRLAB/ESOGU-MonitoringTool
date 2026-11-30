@@ -193,6 +193,8 @@ D&G kendiliğinden test başlatmaz ve komut veya sorgu yürütme uç noktası ek
 
 Yazılım ve model kanıtı yerel sürüm incelemesine hazır. Mutlak uzun oturum performansı, kablo zinciri incelemesi ve el ile sürüm kabulü açık. Faz 6 erken saha kabulü veya üretim yayını için onaylanmadı.
 
+> **Faz 6.1 takip güncellemesi**: Sabit zaman dilimli, karşı-dengeli (`A→B`, `B→A`, `A→B`) 600 s ve 216 s eşleştirilmiş donanım ölçümlerinde uygulama kaynaklı uzun oturum performans regresyonu yeniden üretilmedi (`common-long` 3 çift ort. 47,25 → 51,24 FPS `PASS`, `common-short` 1920×1080 ve 2250×958 `PASS`, `common-balanced` `PASS`, 155/155 otomatik test ve tüm tarayıcı/WebXR denetimleri geçti). Özgün 26,08 FPS yakalaması korunmuştur; React #185 yeniden üretilemediği için açık bırakılmıştır; kablo zinciri `INCONCLUSIVE` ve el ile sürüm kabulü ile fiziksel geçerlemeler beklemede kalır. Ayrıntılar: [Faz 6.1 kararlılık raporu](platform-phase-6.1-stability.md).
+
 ## Geri dönüş
 
 Yerel Phase 5.2 etiketinde ayrı çalışma ağacı açın. Etiket ve Phase 6 geçmişi korunur.

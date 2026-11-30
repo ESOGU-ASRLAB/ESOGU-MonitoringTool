@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "executedAt": "2026-11-30T15:43:03.736Z",
+  "status": "PASSED",
+  "environment": {
+    "os": "win32",
+    "node": "v24.17.0",
+    "build": "CI test"
+  },
+  "results": [
+    {
+      "group": "client",
+      "directory": "client",
+      "command": "node node_modules/react-scripts/bin/react-scripts.js test --watchAll=false --runInBand",
+      "status": "PASSED",
+      "passed": 99,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "group": "api",
+      "directory": "api",
+      "command": "node --test",
+      "status": "PASSED",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "group": "scripts",
+      "directory": ".",
+      "command": "node --test scripts/guide.test.mjs scripts/copilot.test.mjs scripts/otokar/cable_chain.test.mjs scripts/otokar/motion.test.mjs scripts/performance-budget.test.cjs scripts/vv/reference.test.mjs",
+      "status": "PASSED",
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "group": "layout",
+      "directory": ".",
+      "command": "node scripts/otokar/verify_cell_fit.mjs",
+      "status": "PASSED",
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "exitCode": 0
+    },
+    {
+      "group": "palette",
+      "directory": ".",
+      "command": "node scripts/otokar/verify_palette.mjs",
+      "status": "PASSED",
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "exitCode": 0
+    }
+  ],
+  "testCount": 155,
+  "failed": 0,
+  "skipped": 0
+}

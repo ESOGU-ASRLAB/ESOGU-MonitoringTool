@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "executedAt": "2026-11-30T11:51:01.000Z",
+  "status": "PASSED",
+  "environment": {
+    "os": "win32",
+    "chrome": "158.0.8127.37",
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.101.8860)",
+    "build": ".tmp/phase61/regression-build (with BUILD_PATH-aware postbuild SPA route copies)"
+  },
+  "results": [
+    {
+      "suite": "desktop",
+      "command": "node scripts/platform-browser-check.cjs spatial phase5",
+      "status": "PASSED",
+      "exitCode": 0,
+      "errors": 0,
+      "notes": "Walk, minimap, measurement, isolation, X-Ray, wireframe, frames, layers, section, restoration, diagnostics (932 draws / 2,493,971 tris), quality presets, Phase 3 History, Phase 4 Lighting/Presentation/Audio/PNG, Phase 5 Copilot, EN/TR, /docs/, and Guided Tour."
+    },
+    {
+      "suite": "mobile",
+      "command": "node scripts/platform-browser-check.cjs mobile phase5",
+      "status": "PASSED",
+      "exitCode": 0,
+      "errors": 0,
+      "notes": "390x844 touch viewport: Walk, camera, telemetry states, asset selection, lighting/presentation/instancing, minimap, measurement, layout, and i18n."
+    },
+    {
+      "suite": "webxr-emulator",
+      "command": "node scripts/platform-browser-check.cjs xr spatial phase5",
+      "status": "PASSED",
+      "exitCode": 0,
+      "errors": 0,
+      "notes": "Meta Quest 3 IWER emulator (?vremu=1; not physical headset hardware): XR entry, engineering/orthographic teardown & restoration, 1024 headset shadow profile, VR subsystems, and clean exit."
+    },
+    {
+      "suite": "vv",
+      "command": "node scripts/vv/browser.cjs",
+      "status": "PASSED",
+      "exitCode": 0,
+      "errors": 0,
+      "checks": [
+        "lazy isolated dialog",
+        "traceability filter and CSV",
+        "authorized evidence and isolated synthetic audit",
+        "comparison and deterministic report",
+        "read-only V&V Copilot",
+        "mobile direct route, touch and Turkish UI"
+      ]
+    },
+    {
+      "suite": "vv-stress-react-185",
+      "command": "PLATFORM_VV_STRESS_ROUNDS=3 node scripts/vv/browser.cjs",
+      "status": "PASSED",
+      "exitCode": 0,
+      "errors": 0,
+      "stressRounds": 3,
+      "notes": "Three consecutive production rounds of V&V dialog, Engineering, synthetic history, presentation mode, EN/TR language switch, and Copilot queries produced zero React #185 or console/page errors. Because the original Phase 6 #185 occurrence lacked a component stack and did not reproduce, the #185 finding remains OPEN/UNREPRODUCED."
+    }
+  ]
+}

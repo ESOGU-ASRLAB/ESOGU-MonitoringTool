@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "route": "/",
+  "startPreset": "balanced",
+  "startupQuietMs": 1800,
+  "cooldownSeconds": 30,
+  "telemetry": "local static origin with no API, synthetic replay selected in History",
+  "activities": ["walking", "controls", "monitoring", "inspection", "assets", "engineering", "history", "copilot", "tour", "quality-high", "quality-ultra", "quality-balanced"],
+  "variants": {
+    "common-long": { "durationMs": 600000, "firstSlotMs": 25000, "slotMs": 40000, "setupMs": 15000, "endMs": 37000 },
+    "common-short": { "durationMs": 216000, "firstSlotMs": 8000, "slotMs": 16500, "setupMs": 10500, "endMs": 14500 },
+    "common-balanced": { "durationMs": 600000, "firstSlotMs": 25000, "slotMs": 40000, "setupMs": 15000, "endMs": 37000, "fixedBalanced": true },
+    "full-vv": { "durationMs": 600000, "firstSlotMs": 25000, "slotMs": 38000, "setupMs": 15000, "endMs": 35000, "extraActivity": "vv-workflows" },
+    "common-onset": { "durationMs": 185000, "firstSlotMs": 25000, "slotMs": 40000, "setupMs": 15000, "endMs": 37000, "activityCount": 4 }
+  }
+}
