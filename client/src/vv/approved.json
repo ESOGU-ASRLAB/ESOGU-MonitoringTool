@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assessedRevision": "REV-PHASE52",
+  "assessedRevision": "REV-PHASE6",
   "revisions": [
     {
       "id": "REV-PHASE3",
@@ -41,6 +41,14 @@
       "tag": "phase-5.2-rc.1",
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
       "modelSha256": "330342420ac178d406c28aa1801f46ecdfe268b54222d40fa86bca129e33fdc9"
+    },
+    {
+      "id": "REV-PHASE6",
+      "commit": "939cf7e31276a8e3fa829b5042442f947a66d2d0",
+      "branch": "platform/verification-validation",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "e315a85944d29979207a42b37ef0537ad6630b7d78713e8c32560992c2b69860"
     }
   ],
   "evidence": [
@@ -155,6 +163,62 @@
       "sha256": "b645ce0fd739277b51d39f613729b93260fb1295d9c2b81ec274ad0070cd8dfb",
       "createdAt": null,
       "revision": "REV-PHASE5"
+    },
+    {
+      "id": "EV-FAULT",
+      "title": {
+        "en": "Synthetic telemetry faults",
+        "tr": "Sentetik telemetri hataları"
+      },
+      "classification": "synthetic",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/synthetic-telemetry.json",
+      "sha256": "20518b32458e97b63b3091a370f9864db882d40451a02a6e74ca9c4ba27d66d7",
+      "createdAt": "2026-11-29T23:20:16.101Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-TCP",
+      "title": {
+        "en": "Offline TCP verification",
+        "tr": "Çevrimdışı TCP doğrulaması"
+      },
+      "classification": "model",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/kinematics.json",
+      "sha256": "2817df6f84348e81aa773f4f2f740760f2c15151e0733adbc8ba16d6e20ecab1",
+      "createdAt": "2026-11-29T23:34:03.259Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CAD",
+      "title": {
+        "en": "Directional display-tier comparisons",
+        "tr": "Yönlü görüntüleme kademesi karşılaştırmaları"
+      },
+      "classification": "cad",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/mesh-fidelity.json",
+      "sha256": "eff8053b3bf87aa58092b61249c6b6f21f35660a5cbbb3bc8b574272dfe85c20",
+      "createdAt": "2026-11-29T23:20:23.723Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CHAIN",
+      "title": {
+        "en": "Static and CPU-folded surface measurements",
+        "tr": "Statik ve CPU katlanmış yüzey ölçümleri"
+      },
+      "classification": "model",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/cable-chain.json",
+      "sha256": "c1470b86ed23038a911ca37634be1c4b31cc69ccda8db6f08431691329f37284",
+      "createdAt": "2026-11-29T23:22:39.427Z",
+      "revision": "REV-PHASE6"
     }
   ],
   "runs": [
@@ -262,9 +326,217 @@
       },
       "repetitions": 1,
       "limitation": "Archived report retains scope and manual acceptance limitations."
+    },
+    {
+      "id": "RUN-06-FAULT",
+      "caseId": "CASE-FAULT",
+      "experimentId": "EXP-TELEMETRY",
+      "status": "PASSED",
+      "evidence": [
+        "EV-FAULT"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "synthetic",
+      "executedAt": "2026-11-29T23:20:16.101Z",
+      "fixtureSha256": "de7da51face2b1ba0df8c3757c9f9b2a33008a10f02b47e84b5a3d6d6bf1d918",
+      "command": "node scripts/vv/synthetic-telemetry.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "Versioned approved fixture or display model."
+    },
+    {
+      "id": "RUN-06-TCP",
+      "caseId": "CASE-TCP",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "PASSED",
+      "evidence": [
+        "EV-TCP"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "model",
+      "executedAt": "2026-11-29T23:34:03.259Z",
+      "fixtureSha256": "c2927d7cd3a6b64f247b3eac6169fbf41503e2aba1e69d26811c3a889c0a0001",
+      "command": "node scripts/vv/kinematics.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "Scene-local model transforms in metres, authored ROS Z-up to Three.js Y-up, joints in degrees, rail along scene -Z. Independent scalar composition uses the same approved authored offsets. No physical calibration."
+    },
+    {
+      "id": "RUN-06-CAD",
+      "caseId": "CASE-CAD",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "PASSED",
+      "evidence": [
+        "EV-CAD"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "cad",
+      "executedAt": "2026-11-29T23:20:23.723Z",
+      "fixtureSha256": "39e1af764608f5ecfbf22e9664a454f6ee2d35f09f3f58fbfd7dc9041406b6e6",
+      "command": "node scripts/vv/mesh-fidelity.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "Versioned approved fixture or display model."
+    },
+    {
+      "id": "RUN-06-CHAIN",
+      "caseId": "CASE-CHAIN",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-CHAIN"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "model",
+      "executedAt": "2026-11-29T23:22:39.427Z",
+      "fixtureSha256": "2caf244b8dd87ffa3c1aa96fc32dc319ee73ad350a36ad7349eac1bf971ba86f",
+      "command": "node scripts/vv/cable-chain.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "null means no distance found within the 20 mm screening cutoff. LOD lo, sampled authored axis positions, CPU fold mapped to matching triangle vertices. GPU precision and real cable geometry are outside scope."
     }
   ],
-  "models": null,
+  "models": {
+    "kinematics": [
+      {
+        "asset": "ur10e",
+        "maximumErrorMm": 5.087681048627601e-13,
+        "axes": [
+          "+z",
+          "+y",
+          "+y",
+          "+y",
+          "-z",
+          "+y"
+        ],
+        "poses": 9,
+        "evidence": "EV-TCP"
+      },
+      {
+        "asset": "kawasaki",
+        "maximumErrorMm": 5.438959822042073e-13,
+        "axes": [
+          "-z",
+          "+z",
+          "-z",
+          "+z",
+          "-z",
+          "+z"
+        ],
+        "poses": 9,
+        "evidence": "EV-TCP"
+      }
+    ],
+    "fidelity": {
+      "sourceCadStatus": "BLOCKED",
+      "evidence": "EV-CAD",
+      "chainEvidence": "EV-CHAIN",
+      "pairs": [
+        {
+          "reference": "robot1/hi/axis1_chain.glb",
+          "derived": "robot1/lo/axis1_chain.glb",
+          "referenceToDerived": {
+            "samples": 96,
+            "meanMm": 0.5169826860973948,
+            "maximumMm": 2.9397161149408313
+          },
+          "derivedToReference": {
+            "samples": 96,
+            "meanMm": 0.10671621796936637,
+            "maximumMm": 0.9707448525960876
+          }
+        },
+        {
+          "reference": "robot1/hi/axis1_chain.glb",
+          "derived": "robot1/vr/axis1_chain.glb",
+          "referenceToDerived": {
+            "samples": 96,
+            "meanMm": 1.2091691587360558,
+            "maximumMm": 5.2435680739707555
+          },
+          "derivedToReference": {
+            "samples": 96,
+            "meanMm": 0.09365597696328935,
+            "maximumMm": 0.9707447468302982
+          }
+        },
+        {
+          "reference": "robot2/hi/axis1_chain.glb",
+          "derived": "robot2/lo/axis1_chain.glb",
+          "referenceToDerived": {
+            "samples": 96,
+            "meanMm": 0.5341016849101834,
+            "maximumMm": 3.079153397644597
+          },
+          "derivedToReference": {
+            "samples": 96,
+            "meanMm": 0.12138564859579955,
+            "maximumMm": 1.505214185854959
+          }
+        },
+        {
+          "reference": "robot2/hi/axis1_chain.glb",
+          "derived": "robot2/vr/axis1_chain.glb",
+          "referenceToDerived": {
+            "samples": 96,
+            "meanMm": 1.5003392319939453,
+            "maximumMm": 4.900394834436122
+          },
+          "derivedToReference": {
+            "samples": 96,
+            "meanMm": 0.07467544890021542,
+            "maximumMm": 0.4722319824515819
+          }
+        },
+        {
+          "reference": "bus/hi/body.glb",
+          "derived": "bus/lo/body.glb",
+          "referenceToDerived": {
+            "samples": 96,
+            "meanMm": 0.3893828412812404,
+            "maximumMm": 4.629007227493357
+          },
+          "derivedToReference": {
+            "samples": 96,
+            "meanMm": 0.09380286447374166,
+            "maximumMm": 0.4608035087585449
+          }
+        },
+        {
+          "reference": "bus/hi/body.glb",
+          "derived": "bus/vr/body.glb",
+          "referenceToDerived": {
+            "samples": 96,
+            "meanMm": 7.962623941312434,
+            "maximumMm": 156.8993219840063
+          },
+          "derivedToReference": {
+            "samples": 96,
+            "meanMm": 0.21560504105540676,
+            "maximumMm": 0.5197525024414062
+          }
+        }
+      ],
+      "chain": {
+        "staticBelowThreshold": 16,
+        "foldedBelowThreshold": 22,
+        "thresholdMm": 20,
+        "status": "INCONCLUSIVE"
+      }
+    }
+  },
   "performance": [
     {
       "id": "PERF-51-HD-2",

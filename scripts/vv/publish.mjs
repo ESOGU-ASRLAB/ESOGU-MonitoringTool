@@ -1,11 +1,11 @@
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { assertCatalog } from '../../client/src/vv/model.js';
+import { assertCatalog, coverage, traceability } from '../../client/src/vv/model.js';
 import { ASSETS } from '../../client/src/components/assetRegistry.js';
+import { evidenceDigest, sha256 as hash } from './evidence-hash.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const archive = 'artifacts/platform-phase-6/';
@@ -26,7 +26,9 @@ const modelInputs = [src + 'UR10eRobot.js', src + 'KawasakiRobot.js', src + 'his
   src + 'OtokarGantryRobot.js', src + 'otokarCableChain.js', 'client/src/pages/DigitalTwin.js'];
 const makeRevision = (id, commit, branch, tag) => ({
   id, commit, branch, tag, lockSha256: hash(git('show', commit + ':client/package-lock.json')),
-  modelSha256: hash(Buffer.concat(modelInputs.map((file) => git('show', commit + ':' + file)))),
+  modelSha256: hash(Buffer.concat([...modelInputs.map((file) => git('show', commit + ':' + file)),
+    git('ls-tree', '-r', commit, '--', 'client/public/meshes/ur10e', 'client/public/meshes/bus-inspection',
+      'client/public/meshes/kawasaki', 'client/src/meshes/Universal_Robots_ROS2_Description/urdf/ur_macro.xacro')])),
 });
 const phase51 = makeRevision('REV-PHASE51', rev('56b97c1'), 'platform/critical-performance-recovery', null);
 const phase52 = makeRevision('REV-PHASE52', rev('phase-5.2-rc.1'), 'platform/critical-performance-recovery', 'phase-5.2-rc.1');
@@ -54,6 +56,12 @@ const allowlist = [
   ['EV-CAD', 'Directional display-tier comparisons', 'Yönlü görüntüleme kademesi karşılaştırmaları', 'cad', 'PASSED', archive + 'mesh-fidelity.json', 'REV-PHASE6'],
   ['EV-CHAIN', 'Static and CPU-folded surface measurements', 'Statik ve CPU katlanmış yüzey ölçümleri', 'model', 'INCONCLUSIVE', archive + 'cable-chain.json', 'REV-PHASE6'],
 ];
+const candidateSources = [
+  ['EV-TESTS-06', 'Automated regression execution', 'Otomatik regresyon yürütmesi', 'software', 'automated-results.json'],
+  ['EV-BROWSER-06', 'Phase 6 desktop and mobile browser execution', 'Faz 6 masaüstü ve mobil tarayıcı yürütmesi', 'browser', 'browser-results.json'],
+  ['EV-XR-06', 'Phase 6 XR emulator execution', 'Faz 6 XR emülatörü yürütmesi', 'xr-emulator', 'webxr-results.json'],
+  ['EV-GPU-06', 'Phase 6 headed hardware comparisons', 'Faz 6 görünür tarayıcı donanım karşılaştırmaları', 'gpu', 'candidate-performance.json'],
+];
 const executions = [
   ['FAULT', 'TELEMETRY', 'EV-FAULT', 'synthetic-telemetry.mjs', 'PASSED'],
   ['TCP', 'TRANSFORM', 'EV-TCP', 'kinematics.mjs', 'PASSED'],
@@ -74,7 +82,7 @@ function performanceRecord(directory, filename, revision, label, source, conditi
   const { browser, summary, memory, sampleWindowMs } = raw;
   const maximum = (key) => Math.max(...memory.map((row) => row[key]));
   const elapsedMs = sampleWindowMs[1] - sampleWindowMs[0];
-  return { id: label, revision, source, sha256: hash(sourceBytes), classification: 'gpu', executedAt: null,
+  return { id: label, revision, source, sha256: hash(sourceBytes), classification: 'gpu', executedAt: raw.executedAt ?? null,
     conditions: { browser: meta.chrome, renderer: browser.renderer, backend: meta.gpu.auxAttributes.glImplementationParts,
       driver: meta.gpu.devices[0].driverVersion, viewport: browser.viewport, logicalDisplay: meta.display.screen,
       nativeDpr: browser.nativeDpr, renderDpr: browser.dpr, quality: browser.quality ?? 'balanced',
@@ -87,6 +95,41 @@ function performanceRecord(directory, filename, revision, label, source, conditi
     geometries: maximum('geometries'), textures: maximum('textures'),
     resources: { first: memory[0], last: memory.at(-1) }, canvasCommits: raw.react.canvasCommits,
   };
+}
+
+if (options.includes('--capture-current')) {
+  if (!implementation) throw new Error('Supply the tested implementation revision');
+  const presetFolders = ['desktop', 'vv-workflows', 'engineering', 'copilot', 'replay', 'walking', 'extended-hd', 'extended-wide',
+    'desktop-repeat', 'vv-workflows-repeat'];
+  const groups = [], captures = [];
+  for (const preset of presetFolders) {
+    const directory = '.tmp/phase6/perf-' + preset;
+    if (!existsSync(resolve(root, directory, 'regression.json'))) continue;
+    const report = json(directory + '/regression.json');
+    groups.push({ preset, comparisons: Object.fromEntries(Object.entries(report.comparisons).map(([size, result]) =>
+      [size, { status: result.status, regressions: result.regressions, breaches: result.breaches, references: result.references,
+        growth: result.readings.map(({ growth }) => growth) }])) });
+    for (const filename of readdirSync(resolve(root, directory)).filter((file) => /^\d+x\d+-[\w-]+\.json\.gz$/.test(file))) {
+      const raw = JSON.parse(gunzipSync(bytes(directory + '/' + filename)));
+      if (raw.browser?.rendererClass !== 'hardware' || !raw.summary?.ms) continue;
+      captures.push(performanceRecord(directory, filename, implementation.id, 'PERF-06-' + preset.toUpperCase()
+        + '-' + filename.split('-')[0].toUpperCase() + '-' + filename.match(/-(\d+)\.json/)[1], 'Phase 6 ' + preset));
+    }
+  }
+  const required = ['desktop', 'vv-workflows'];
+  const decided = required.map((preset) => groups.findLast((group) => [preset, preset + '-repeat'].includes(group.preset)));
+  const verified = decided.every((group) => ['1920x1080', '2250x958'].every((size) => group?.comparisons[size]?.status === 'pass'));
+  write(archive + 'candidate-performance.json', { schemaVersion: 1, executedAt: new Date().toISOString(), revision: implementation.commit,
+    status: verified ? 'PASSED' : 'INCONCLUSIVE', conditions: { os: 'Windows', build: 'CRA production / headed Chrome' },
+    groups, captures });
+}
+
+if (implementation) {
+  for (const [id, en, tr, classification, filename] of candidateSources) {
+    if (!existsSync(resolve(root, archive, filename))) continue;
+    const observed = json(archive + filename);
+    allowlist.push([id, en, tr, classification, observed.status, archive + filename, implementation.id]);
+  }
 }
 if (options.includes('--capture-archive')) {
   const captures = [
@@ -114,7 +157,7 @@ const evidence = allowlist.filter((entry) => entry[6] !== 'REV-PHASE6' || implem
     const createdAt = reference.startsWith(archive) && reference.endsWith('.json')
       ? JSON.parse(buffer).executedAt ?? null : null;
     return { id, title: pair(en, tr), classification, status, access: 'APPROVED_METADATA', reference,
-      sha256: hash(buffer), createdAt, revision };
+      sha256: evidenceDigest(reference, buffer), createdAt, revision };
   });
 const archived = (id, caseId, experimentId) => ({
   id: 'RUN-ARCH-' + caseId, caseId: 'CASE-' + caseId, experimentId: 'EXP-' + experimentId,
@@ -138,9 +181,27 @@ if (implementation) {
     }
     runs.push({ id: 'RUN-06-' + caseKey, caseId: 'CASE-' + caseKey, experimentId: 'EXP-' + experiment,
       status, evidence: [id], revision: implementation.id, classification: item.classification,
-      executedAt: observed.executedAt, fixtureSha256: hash(bytes('scripts/vv/' + script)),
-      command: 'node scripts/vv/' + script, environment: { os: process.platform, build: 'offline Node.js ' + process.version },
+      executedAt: observed.executedAt, fixtureSha256: hash(git('show', implementation.commit + ':scripts/vv/' + script)),
+      command: 'node scripts/vv/' + script, environment: { os: 'win32', build: 'offline Node.js v24.17.0' },
       repetitions: 1, limitation: observed.scope ?? observed.note ?? 'Versioned approved fixture or display model.' });
+  }
+  const outcomes = [
+    ['EV-TESTS-06', ['INTEGRITY', 'COPILOT', 'ACTIONS'], ['AUDIT', 'RETRIEVAL', 'RETRIEVAL'], 'node scripts/vv/verify.mjs'],
+    ['EV-BROWSER-06', ['ASSET', 'CAMERA', 'ENGINEERING', 'QUALITY', 'HISTORY', 'VV-BROWSER'],
+      ['INTERACTION', 'INTERACTION', 'INTERACTION', 'RENDER', 'REPLAY', 'INTERACTION'], 'Existing browser suites and node scripts/vv/browser.cjs'],
+    ['EV-XR-06', ['XR'], ['XR'], 'node scripts/platform-browser-check.cjs xr spatial phase5'],
+    ['EV-GPU-06', ['GPU'], ['RENDER'], 'node scripts/profile-runtime.cjs --preset desktop / vv-workflows'],
+  ];
+  for (const [id, keys, experiments, command] of outcomes) {
+    const item = evidence.find((entry) => entry.id === id);
+    if (!item) continue;
+    const actual = json(item.reference);
+    keys.forEach((key, index) => runs.push({
+      id: 'RUN-06-' + key, caseId: 'CASE-' + key, experimentId: 'EXP-' + experiments[index], status: item.status,
+      evidence: [id], revision: implementation.id, classification: item.classification, executedAt: actual.executedAt,
+      fixtureSha256: item.sha256, command, environment: actual.environment ?? actual.conditions,
+      repetitions: id === 'EV-GPU-06' ? 2 : 1, ...(actual.testCount != null && { testCount: actual.testCount }),
+    }));
   }
 }
 const modelResults = implementation ? {
@@ -153,8 +214,10 @@ const modelResults = implementation ? {
       thresholdMm: info.thresholdMm, status: info.status }))(json(archive + 'cable-chain.json')),
   },
 } : null;
+const recent = implementation && existsSync(resolve(root, archive, 'candidate-performance.json'))
+  ? json(archive + 'candidate-performance.json').captures : [];
 const manifest = { schemaVersion: 1, assessedRevision, revisions, evidence, runs, models: modelResults,
-  performance: json(archive + 'archived-performance.json').captures };
+  performance: [...json(archive + 'archived-performance.json').captures, ...recent] };
 assertCatalog(catalog, manifest, assetIds);
 if (verify) {
   const stored = json(browserData + 'approved.json');
@@ -164,4 +227,12 @@ if (verify) {
   write(browserData + 'approved.json', manifest);
   write(archive + 'evidence-inventory.json', { schemaVersion: 1, evidence });
   write(archive + 'experiment-runs.json', { schemaVersion: 1, assessedRevision, revisions, runs });
+  const rows = traceability(catalog, manifest);
+  write(archive + 'traceability.json', { schemaVersion: 1, assessedRevision, coverage: coverage(rows),
+    requirements: rows.map(({ id, title, origin, component, assets, verificationStatus, validationStatus, missingEvidence, outcomes }) => ({
+      id, title, origin, component, assets, verificationStatus, validationStatus, missingEvidence,
+      cases: outcomes.map(({ id: caseId, classification, status, latest, history }) => ({
+        caseId, classification, status, evidence: latest?.evidence ?? [], runs: history.map(({ id: runId, revision }) => ({ runId, revision })),
+      })),
+    })) });
 }

@@ -110,7 +110,8 @@ export function traceability(catalog, releases) {
     };
     return {
       ...requirement, verificationStatus: statusFor(verification), validationStatus: statusFor(validation), outcomes,
-      testMapped: verification.length > 0, executed: verification.some(({ latest }) => Boolean(latest)),
+      testMapped: verification.length > 0,
+      executed: verification.some(({ latest }) => ['PASSED', 'FAILED', 'INCONCLUSIVE'].includes(latest?.status)),
       missingEvidence: outcomes.some(({ status, latest }) => !latest?.evidence.length && status !== 'NOT_APPLICABLE'),
       evidence: [...new Set(outcomes.flatMap(({ latest }) => latest?.evidence ?? []))],
       awaitingPhysical: validation.some(({ classification, status }) => classification.startsWith('physical-')

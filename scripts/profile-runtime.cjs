@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { gzipSync } = require('node:zlib');
@@ -31,6 +32,14 @@ if (!build || !output || new Set(sizes).size !== sizes.length
 }
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm' };
+
+function readPowerSource() {
+  if (process.platform !== 'win32') return null;
+  const { stdout } = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    'Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus'],
+  { encoding: 'utf8', timeout: 5000, windowsHide: true });
+  return { Online: 'ac', Offline: 'battery' }[stdout?.trim()] ?? null;
+}
 
 function serve(root) {
   return http.createServer((request, response) => {
@@ -547,6 +556,7 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       const sampleTime = runExperiment === 'extended' ? 600000 : duration;
       report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup });
       report.requestedDurationMs = sampleTime;
+      report.executedAt = new Date().toISOString();
       report.traced = tracing;
       report.browser.rendererClass = rendererClass(report.browser.renderer);
       if (switchingQuality) report.workflowError = await transition;
@@ -774,6 +784,14 @@ async function exercise(page, experiment) {
 }
 
 async function main() {
+  const localHold = path.join(root, '.tmp', 'phase6', 'hold-queue');
+  if (/^perf-/.test(path.basename(output))) {
+    while (fs.existsSync(localHold)) await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  const controlsHold = path.join(root, '.tmp', 'phase6', 'hold-controls');
+  if (/^control-/.test(path.basename(output))) {
+    while (fs.existsSync(controlsHold)) await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
   const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
   const folder = path.resolve(output);
   if (options && fs.existsSync(folder)) throw new Error('Use a fresh benchmark output directory: ' + folder);
@@ -783,6 +801,7 @@ async function main() {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   let browser;
   try {
+    const powerSource = readPowerSource();
     browser = await chromium.launch({ headless: false, channel: 'chrome',
       ...(process.env.PLATFORM_BROWSER ? { executablePath: process.env.PLATFORM_BROWSER } : {}),
       args: ['--start-maximized', ...(options?.software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])] });
@@ -806,7 +825,7 @@ async function main() {
     await page.close();
     const cpus = os.cpus();
     const machine = { platform: os.platform(), release: os.release(), cpu: cpus[0]?.model, logicalCpus: cpus.length };
-    const metadata = { chrome: browser.version(), gpu, display, machine, durationMs: duration, record };
+    const metadata = { chrome: browser.version(), gpu, display, machine, powerSource, durationMs: duration, record };
     fs.writeFileSync(path.join(folder, record ? 'browser-recorded.json' : 'browser.json'), JSON.stringify(metadata, null, 2));
     console.log(JSON.stringify({ chrome: metadata.chrome, display, gpu: gpu.auxAttributes?.glRenderer, webgl: gpu.featureStatus.webgl }));
     const origin = 'http://127.0.0.1:' + server.address().port;

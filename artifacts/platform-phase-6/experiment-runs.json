@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "assessedRevision": "REV-PHASE52",
+  "assessedRevision": "REV-PHASE6",
   "revisions": [
     {
       "id": "REV-PHASE3",
@@ -41,6 +41,14 @@
       "tag": "phase-5.2-rc.1",
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
       "modelSha256": "330342420ac178d406c28aa1801f46ecdfe268b54222d40fa86bca129e33fdc9"
+    },
+    {
+      "id": "REV-PHASE6",
+      "commit": "939cf7e31276a8e3fa829b5042442f947a66d2d0",
+      "branch": "platform/verification-validation",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "e315a85944d29979207a42b37ef0537ad6630b7d78713e8c32560992c2b69860"
     }
   ],
   "runs": [
@@ -148,6 +156,86 @@
       },
       "repetitions": 1,
       "limitation": "Archived report retains scope and manual acceptance limitations."
+    },
+    {
+      "id": "RUN-06-FAULT",
+      "caseId": "CASE-FAULT",
+      "experimentId": "EXP-TELEMETRY",
+      "status": "PASSED",
+      "evidence": [
+        "EV-FAULT"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "synthetic",
+      "executedAt": "2026-11-29T23:20:16.101Z",
+      "fixtureSha256": "de7da51face2b1ba0df8c3757c9f9b2a33008a10f02b47e84b5a3d6d6bf1d918",
+      "command": "node scripts/vv/synthetic-telemetry.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "Versioned approved fixture or display model."
+    },
+    {
+      "id": "RUN-06-TCP",
+      "caseId": "CASE-TCP",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "PASSED",
+      "evidence": [
+        "EV-TCP"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "model",
+      "executedAt": "2026-11-29T23:34:03.259Z",
+      "fixtureSha256": "c2927d7cd3a6b64f247b3eac6169fbf41503e2aba1e69d26811c3a889c0a0001",
+      "command": "node scripts/vv/kinematics.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "Scene-local model transforms in metres, authored ROS Z-up to Three.js Y-up, joints in degrees, rail along scene -Z. Independent scalar composition uses the same approved authored offsets. No physical calibration."
+    },
+    {
+      "id": "RUN-06-CAD",
+      "caseId": "CASE-CAD",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "PASSED",
+      "evidence": [
+        "EV-CAD"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "cad",
+      "executedAt": "2026-11-29T23:20:23.723Z",
+      "fixtureSha256": "39e1af764608f5ecfbf22e9664a454f6ee2d35f09f3f58fbfd7dc9041406b6e6",
+      "command": "node scripts/vv/mesh-fidelity.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "Versioned approved fixture or display model."
+    },
+    {
+      "id": "RUN-06-CHAIN",
+      "caseId": "CASE-CHAIN",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-CHAIN"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "model",
+      "executedAt": "2026-11-29T23:22:39.427Z",
+      "fixtureSha256": "2caf244b8dd87ffa3c1aa96fc32dc319ee73ad350a36ad7349eac1bf971ba86f",
+      "command": "node scripts/vv/cable-chain.mjs",
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js v24.17.0"
+      },
+      "repetitions": 1,
+      "limitation": "null means no distance found within the 20 mm screening cutoff. LOD lo, sampled authored axis positions, CPU fold mapped to matching triangle vertices. GPU precision and real cable geometry are outside scope."
     }
   ]
 }

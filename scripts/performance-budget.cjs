@@ -122,6 +122,7 @@ function evaluate({ reports, references, metadata, compare, compareAgainst, expe
     valid(report) && !reading.conditions.recorded && !reading.conditions.traced
     && reading.conditions.rendererClass !== 'unknown' && reading.conditions.driverRenderer
     && (!referenceMetadata.machine || JSON.stringify(referenceMetadata.machine) === JSON.stringify(metadata.machine))
+    && (!referenceMetadata.powerSource || referenceMetadata.powerSource === metadata.powerSource)
     && JSON.stringify({ ...reading.conditions, experiment: compareAgainst ?? reading.conditions.experiment })
       === JSON.stringify(conditions(report, referenceMetadata))));
   const breaches = readings.map(({ metrics: values, growth }, index) => {

@@ -39,6 +39,14 @@ test('renderer class, refresh, duration and route must match for a comparison', 
   assert.equal(compare(reports, { metadata: { ...metadata, display: { ...metadata.display, refreshHzEstimate: 120 } } }).status, 'unmatched');
 });
 
+test('the V&V workload can vary only the explicitly declared scenario condition', () => {
+  const captures = reports.map((report) => ({ ...report, experiment: 'vv-workflows', browser: { ...report.browser, quality: 'balanced' } }));
+  assert.equal(compare(captures).status, 'unmatched');
+  assert.equal(compare(captures, { compareAgainst: 'default' }).status, 'pass');
+  assert.equal(compare(captures.map((report) => ({ ...report, requestedDurationMs: 20000 })),
+    { compareAgainst: 'default' }).status, 'unmatched');
+});
+
 test('structural breaches fail a smoke test and a background tab invalidates the capture', () => {
   const report = { ...reports[0], complexity: { pointLights: 7, monitorMipmappedTextures: 1, monitorTextureCount: 0 } };
   const result = compare([report], { compare: false });

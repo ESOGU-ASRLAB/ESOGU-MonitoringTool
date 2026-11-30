@@ -112,6 +112,62 @@
       "sha256": "b645ce0fd739277b51d39f613729b93260fb1295d9c2b81ec274ad0070cd8dfb",
       "createdAt": null,
       "revision": "REV-PHASE5"
+    },
+    {
+      "id": "EV-FAULT",
+      "title": {
+        "en": "Synthetic telemetry faults",
+        "tr": "Sentetik telemetri hataları"
+      },
+      "classification": "synthetic",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/synthetic-telemetry.json",
+      "sha256": "20518b32458e97b63b3091a370f9864db882d40451a02a6e74ca9c4ba27d66d7",
+      "createdAt": "2026-11-29T23:20:16.101Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-TCP",
+      "title": {
+        "en": "Offline TCP verification",
+        "tr": "Çevrimdışı TCP doğrulaması"
+      },
+      "classification": "model",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/kinematics.json",
+      "sha256": "2817df6f84348e81aa773f4f2f740760f2c15151e0733adbc8ba16d6e20ecab1",
+      "createdAt": "2026-11-29T23:34:03.259Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CAD",
+      "title": {
+        "en": "Directional display-tier comparisons",
+        "tr": "Yönlü görüntüleme kademesi karşılaştırmaları"
+      },
+      "classification": "cad",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/mesh-fidelity.json",
+      "sha256": "eff8053b3bf87aa58092b61249c6b6f21f35660a5cbbb3bc8b574272dfe85c20",
+      "createdAt": "2026-11-29T23:20:23.723Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CHAIN",
+      "title": {
+        "en": "Static and CPU-folded surface measurements",
+        "tr": "Statik ve CPU katlanmış yüzey ölçümleri"
+      },
+      "classification": "model",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/cable-chain.json",
+      "sha256": "c1470b86ed23038a911ca37634be1c4b31cc69ccda8db6f08431691329f37284",
+      "createdAt": "2026-11-29T23:22:39.427Z",
+      "revision": "REV-PHASE6"
     }
   ]
 }

@@ -7,6 +7,7 @@ import { appendRun, assertCatalog, canTransition, coverage, filterTraceability, 
 import { faultCases, runFault } from '../../client/src/vv/faults.js';
 import { compareMeasurements, syntheticComparison } from '../../client/src/vv/comparison.js';
 import { appendLocalRun, readLocalRuns, sha256 } from '../../client/src/vv/localRuns.js';
+import { evidenceDigest } from './evidence-hash.mjs';
 
 const base = new URL('../..', import.meta.url);
 const read = (file) => readFileSync(new URL(file, base));
@@ -49,10 +50,12 @@ test('requires class-matched evidence to claim a pass and disallows unsafe refer
 
 test('approved hashes match the local artifacts and retain revision and fixture IDs', () => {
   for (const item of approved.evidence) {
-    const actual = createHash('sha256').update(read(item.reference)).digest('hex');
+    const actual = evidenceDigest(item.reference, read(item.reference));
     assert.equal(actual, item.sha256, item.id);
   }
   assert(approved.runs.every(({ revision, fixtureSha256 }) => revision && /^[a-f0-9]{64}$/.test(fixtureSha256)));
+  assert.equal(evidenceDigest('sample.md', Buffer.from('first\r\nsecond\r\n')),
+    evidenceDigest('sample.md', Buffer.from('first\nsecond\n')));
   const bad = structuredClone(catalog);
   bad.experiments[0].design = 'unsupported';
   assert.throws(() => assertCatalog(bad, approved, assets), /experiment/);

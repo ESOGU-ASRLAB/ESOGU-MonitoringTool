@@ -21,8 +21,8 @@ async function main() {
   }
   try {
     const desktop = await context({ viewport: { width: 1536, height: 864 }, acceptDownloads: true });
-    await desktop.goto(origin);
-    await desktop.waitForFunction(() => performance.getEntriesByName('matisse:full-factory').length, null, { timeout: 120000 });
+    await desktop.goto(origin + '/?lod=vr&vrstats=0', { waitUntil: 'domcontentloaded' });
+    await desktop.getByRole('button', { name: 'Walk', exact: true }).waitFor();
     assert.equal(await desktop.evaluate(() => performance.getEntriesByName('matisse:vv-module').length), 0);
     await desktop.getByRole('link', { name: 'V&V Center', exact: true }).click();
     const dialog = desktop.getByRole('dialog', { name: 'Verification & Validation' });
@@ -63,15 +63,30 @@ async function main() {
     await dialog.getByRole('button', { name: 'Generate report' }).click();
     const download = desktop.waitForEvent('download');
     await dialog.getByRole('button', { name: 'Markdown', exact: true }).click();
-    assert.match((await download).suggestedFilename(), /^REPORT-VERIFICATION-.*\.md$/);
+    const markdown = await download;
+    assert.match(markdown.suggestedFilename(), /^REPORT-VERIFICATION-.*\.md$/);
+    await markdown.saveAs(path.join(output, 'example-verification.md'));
+    const reportJson = desktop.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'JSON', exact: true }).click();
+    await (await reportJson).saveAs(path.join(output, 'example-verification.json'));
     await dialog.getByRole('button', { name: 'Close V&V' }).click();
     await dialog.waitFor({ state: 'hidden' });
     checked.push('comparison and deterministic report');
     await desktop.getByRole('button', { name: 'Digital Twin Assistant' }).click();
     const assistant = desktop.locator('#asrlab-guide-panel');
-    await assistant.locator('#guide-question').fill('Has physical TCP calibration been completed?');
-    await assistant.locator('.guide-form button[type=submit]').click();
-    await assistant.getByText(/Physical TCP calibration is blocked/).waitFor();
+    const examples = [];
+    for (const [question, expected] of [
+      ['Has physical TCP calibration been completed?', /Physical TCP calibration is blocked/],
+      ['What is the evidence EV-BASE-GPU?', /EV-BASE-GPU.*GPU/],
+      ['Which requirements have been verified?', /mapped requirements passed/],
+    ]) {
+      await assistant.locator('#guide-question').fill(question);
+      await assistant.locator('.guide-form button[type=submit]').click();
+      const card = assistant.locator('.copilot-evidence-card').last();
+      await card.getByText(expected).first().waitFor();
+      examples.push({ question, result: await card.innerText() });
+    }
+    fs.writeFileSync(path.join(output, 'copilot-examples.json'), JSON.stringify(examples, null, 2) + '\n');
     await desktop.context().close();
     checked.push('read-only V&V Copilot');
 
