@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { gzipSync } = require('node:zlib');
@@ -11,7 +12,8 @@ const args = process.argv.slice(2);
 const options = args[0]?.startsWith('--') ? parseArgs({ args, options: {
   preset: { type: 'string' }, size: { type: 'string', multiple: true }, build: { type: 'string' },
   output: { type: 'string' }, baseline: { type: 'string' }, runs: { type: 'string' },
-  software: { type: 'boolean' }, 'require-baseline': { type: 'boolean' },
+  software: { type: 'boolean' }, 'require-baseline': { type: 'boolean' }, 'require-ac': { type: 'boolean' },
+  'reference-build': { type: 'string' },
 } }).values : null;
 const preset = options && Object.hasOwn(budget.presets, options.preset) && budget.presets[options.preset];
 if (options && !preset) throw new Error('Choose --preset ' + Object.keys(budget.presets).join(', '));
@@ -33,12 +35,30 @@ if (!build || !output || new Set(sizes).size !== sizes.length
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm' };
 
-function readPowerSource() {
-  if (process.platform !== 'win32') return null;
+function readPower() {
+  if (process.platform !== 'win32') return { source: null };
   const { stdout } = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    'Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus'],
+    "Add-Type -AssemblyName System.Windows.Forms; $s=[System.Windows.Forms.SystemInformation]::PowerStatus; $p=powercfg.exe /getactivescheme; $o=Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\User\\PowerSchemes' -ErrorAction SilentlyContinue; @{line=$s.PowerLineStatus.ToString(); charge=$s.BatteryChargeStatus.ToString(); percent=[Math]::Round(100*$s.BatteryLifePercent); scheme=[regex]::Match(($p -join ' '),'[a-f0-9-]{36}').Value; overlay=$o.ActiveOverlayAcPowerScheme; background=@(Get-Process chrome,msedge,node,python -ErrorAction SilentlyContinue | Group-Object ProcessName | ForEach-Object { @{name=$_.Name; count=$_.Count} })} | ConvertTo-Json -Compress -Depth 4"],
   { encoding: 'utf8', timeout: 5000, windowsHide: true });
-  return { Online: 'ac', Offline: 'battery' }[stdout?.trim()] ?? null;
+  try {
+    const info = JSON.parse(stdout);
+    return { ...info, source: { Online: 'ac', Offline: 'battery' }[info.line] ?? null };
+  } catch { return { source: null }; }
+}
+
+function requireComparablePower() {
+  const power = readPower();
+  if (options?.['require-ac'] && power.source !== 'ac') throw new Error('Connect AC power before collecting hardware results');
+  return power;
+}
+
+function buildFingerprint(folder) {
+  const digest = createHash('sha256');
+  for (const name of ['index.html', 'asset-manifest.json']) {
+    const file = path.resolve(folder, name);
+    if (fs.existsSync(file)) digest.update(fs.readFileSync(file));
+  }
+  return digest.digest('hex');
 }
 
 function serve(root) {
@@ -108,7 +128,7 @@ async function measure({ duration, experiment, startup = false }) {
   const timer = context.getExtension('EXT_disjoint_timer_query_webgl2');
   const debug = context.getExtension('WEBGL_debug_renderer_info');
   const counters = window.runtimeCounters;
-  const dynamicComposerSampling = experiment === 'extended' || experiment.startsWith('quality-');
+  const dynamicComposerSampling = experiment.startsWith('extended') || experiment.startsWith('quality-');
   const passes = composer?.passes || [];
   const originalRender = gl.render;
   const originalShadow = gl.shadowMap.render;
@@ -553,14 +573,16 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       const transition = switchingQuality && page.waitForTimeout(2000)
         .then(() => exercise(page, runExperiment)).then(() => null, (error) => String(error));
       const action = switchingQuality ? null : await exercise(page, runExperiment);
-      const sampleTime = runExperiment === 'extended' ? 600000 : duration;
+      const sampleTime = runExperiment.startsWith('extended') ? 600000 : duration;
       report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup });
       report.requestedDurationMs = sampleTime;
       report.executedAt = new Date().toISOString();
       report.traced = tracing;
       report.browser.rendererClass = rendererClass(report.browser.renderer);
       if (switchingQuality) report.workflowError = await transition;
-      const activities = await action?.();
+      let activities;
+      try { activities = await action?.(); }
+      catch (error) { report.workflowError = String(error); }
       report.summary = summarize(report);
       if (Array.isArray(activities)) {
         const origin = report.sampleWindowMs[0];
@@ -580,7 +602,7 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
           failures.push(activity.name + ' extended outside the sample window');
         }
       }
-      if (runExperiment === 'extended' && report.activities?.length !== extendedActivities.length) {
+      if (runExperiment.startsWith('extended') && report.activities?.length !== extendedSequence(runExperiment).length) {
         failures.push('The 600-second sample did not cover all extended activities');
       }
       if (!report.browser.visible || report.visibility.some(([, status]) => status !== 'visible')) failures.push('Tab lost visibility');
@@ -609,15 +631,16 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
 
 const extendedActivities = ['walking', 'controls', 'monitoring', 'inspection', 'assets', 'engineering', 'history', 'copilot',
   'tour', 'quality-high', 'quality-ultra', 'quality-balanced'];
+const extendedSequence = (experiment) => experiment === 'extended-vv' ? [...extendedActivities, 'vv-workflows'] : extendedActivities;
 
 async function exercise(page, experiment) {
   const button = (name) => page.getByRole('button', { name, exact: true });
-  if (experiment === 'extended') {
+  if (experiment.startsWith('extended')) {
     let complete = false;
     const activities = [];
     const script = (async () => {
       await page.waitForTimeout(35000);
-      for (const name of extendedActivities) {
+      for (const name of extendedSequence(experiment)) {
         if (complete) break;
         console.log('Running extended activity ' + name);
         let cleanup;
@@ -741,33 +764,65 @@ async function exercise(page, experiment) {
     await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('docs-index.json')));
     return () => panel.getByRole('button', { name: 'Close assistant', exact: true }).click();
   }
-  if (experiment === 'vv-workflows') {
+  if (experiment === 'vv-copilot') {
+    await button('Digital Twin Assistant').click();
+    const panel = page.locator('#asrlab-guide-panel');
+    const query = async () => {
+      await panel.locator('#guide-question').fill('Has physical TCP calibration been completed?');
+      await panel.locator('.guide-form button[type=submit]').click();
+      await panel.locator('.copilot-evidence-card').last().getByText(/Physical TCP calibration is blocked/).first().waitFor();
+    };
+    await query();
+    return repeatedAction(page, query, () => panel.getByRole('button', { name: 'Close assistant', exact: true }).click());
+  }
+  if (experiment.startsWith('vv-')) {
     await page.getByRole('link', { name: 'V&V Center', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Verification & Validation' });
     const section = (name) => dialog.getByRole('button', { name, exact: true });
     await dialog.waitFor();
-    let active = true;
-    const visit = (async () => {
-      while (active) {
-        await section('Requirements').click();
-        await dialog.getByRole('searchbox', { name: 'Search requirements' }).fill('TCP');
-        await dialog.locator('#REQ-TCP').waitFor();
-        await section('Evidence').click();
-        await dialog.getByRole('searchbox', { name: 'Search evidence' }).fill('EV-BASE-GPU');
-        await dialog.locator('#EV-BASE-GPU summary').click();
-        await section('Reports').click();
-        await section('Generate report').click();
-        await dialog.getByRole('button', { name: 'Markdown', exact: true }).waitFor();
-        await page.waitForTimeout(4500);
-      }
-    })().then(() => null, (error) => error);
-    return async () => {
-      active = false;
-      const error = await visit;
-      if (error) throw error;
+    const close = async () => {
       await section('Close V&V').click();
       await dialog.waitFor({ state: 'hidden' });
     };
+    if (experiment === 'vv-overview') return close;
+    const actions = {
+      requirements: async () => {
+        await section('Requirements').click();
+        const search = dialog.getByRole('searchbox', { name: 'Search requirements' });
+        await search.fill('');
+        await search.fill('TCP');
+        await dialog.locator('#REQ-TCP').waitFor();
+      },
+      traceability: async () => {
+        await section('Traceability').click();
+        const status = dialog.getByLabel('Verification or validation status');
+        await status.selectOption('');
+        await status.selectOption('BLOCKED');
+        await dialog.getByText('REQ-TCP', { exact: true }).waitFor();
+      },
+      evidence: async () => {
+        await section('Evidence').click();
+        const search = dialog.getByRole('searchbox', { name: 'Search evidence' });
+        await search.fill('');
+        await search.fill('EV-BASE-GPU');
+        const detail = dialog.locator('#EV-BASE-GPU');
+        if (!await detail.getAttribute('open') && !await detail.evaluate((node) => node.open)) await detail.locator('summary').click();
+        await detail.getByText('SHA-256', { exact: true }).waitFor();
+      },
+      reports: async () => {
+        await section('Reports').click();
+        const type = dialog.getByLabel('Report type');
+        const next = await type.inputValue() === 'traceability' ? 'verification' : 'traceability';
+        await type.selectOption(next);
+        await section('Generate report').click();
+        await dialog.getByRole('button', { name: 'Markdown', exact: true }).waitFor();
+      },
+    };
+    const action = experiment === 'vv-workflows' ? async () => {
+      for (const action of Object.values(actions)) await action();
+    } : actions[experiment.slice(3)];
+    await action();
+    return repeatedAction(page, action, close);
   }
   if (experiment === 'tour') {
     await button('Guided tour').click();
@@ -783,25 +838,42 @@ async function exercise(page, experiment) {
   }
 }
 
+function repeatedAction(page, action, close) {
+  let active = true;
+  const visit = (async () => {
+    while (active) {
+      await page.waitForTimeout(2500);
+      if (active) await action();
+    }
+  })().then(() => null, (error) => error);
+  return async () => {
+    active = false;
+    const error = await visit;
+    if (error) throw error;
+    await close();
+  };
+}
+
 async function main() {
-  const localHold = path.join(root, '.tmp', 'phase6', 'hold-queue');
-  if (/^perf-/.test(path.basename(output))) {
-    while (fs.existsSync(localHold)) await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  const controlsHold = path.join(root, '.tmp', 'phase6', 'hold-controls');
-  if (/^control-/.test(path.basename(output))) {
-    while (fs.existsSync(controlsHold)) await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
   const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
   const folder = path.resolve(output);
+  const referenceBuild = options?.['reference-build'];
+  if (referenceBuild && (options.baseline || options.software || preset.scenario !== 'default')) {
+    throw new Error('Interleave a reference build using the desktop preset and hardware rendering');
+  }
   if (options && fs.existsSync(folder)) throw new Error('Use a fresh benchmark output directory: ' + folder);
   if (!fs.existsSync(path.resolve(build, 'index.html'))) throw new Error('Production build missing: ' + build);
+  if (referenceBuild && !fs.existsSync(path.resolve(referenceBuild, 'index.html'))) throw new Error('Reference production build missing');
+  const initialPower = requireComparablePower();
   fs.mkdirSync(folder, { recursive: true });
+  const referenceFolder = referenceBuild && path.join(folder, 'reference');
+  if (referenceFolder) fs.mkdirSync(referenceFolder);
   const server = serve(path.resolve(build));
+  const referenceServer = referenceBuild && serve(path.resolve(referenceBuild));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  if (referenceServer) await new Promise((resolve) => referenceServer.listen(0, '127.0.0.1', resolve));
   let browser;
   try {
-    const powerSource = readPowerSource();
     browser = await chromium.launch({ headless: false, channel: 'chrome',
       ...(process.env.PLATFORM_BROWSER ? { executablePath: process.env.PLATFORM_BROWSER } : {}),
       args: ['--start-maximized', ...(options?.software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [])] });
@@ -825,36 +897,60 @@ async function main() {
     await page.close();
     const cpus = os.cpus();
     const machine = { platform: os.platform(), release: os.release(), cpu: cpus[0]?.model, logicalCpus: cpus.length };
-    const metadata = { chrome: browser.version(), gpu, display, machine, powerSource, durationMs: duration, record };
+    const metadata = { chrome: browser.version(), gpu, display, machine, powerSource: initialPower.source,
+      power: initialPower, buildSha256: buildFingerprint(build), durationMs: duration, record };
+    const referenceMetadata = referenceBuild && { ...metadata, buildSha256: buildFingerprint(referenceBuild) };
     fs.writeFileSync(path.join(folder, record ? 'browser-recorded.json' : 'browser.json'), JSON.stringify(metadata, null, 2));
-    console.log(JSON.stringify({ chrome: metadata.chrome, display, gpu: gpu.auxAttributes?.glRenderer, webgl: gpu.featureStatus.webgl }));
+    if (referenceFolder) fs.writeFileSync(path.join(referenceFolder, 'browser.json'), JSON.stringify(referenceMetadata, null, 2));
+    console.log(JSON.stringify({ chrome: metadata.chrome, display, power: initialPower, gpu: gpu.auxAttributes?.glRenderer, webgl: gpu.featureStatus.webgl }));
     const origin = 'http://127.0.0.1:' + server.address().port;
+    const referenceOrigin = referenceServer && 'http://127.0.0.1:' + referenceServer.address().port;
     const failures = [];
     const comparisons = {};
+    const schedule = [];
     for (const experiment of experiments.length ? experiments : ['default']) {
       for (const size of sizes) {
         const reports = [];
+        const referenceReports = [];
         for (let run = 1; run <= repetitions; run++) {
-          try { reports.push(await scenario(browser, origin, folder, size, display.nativeDpr, experiment, run)); }
-          catch (error) {
-            const failure = { size, experiment, run, error: String(error) };
-            console.error(JSON.stringify(failure));
-            failures.push(failure);
+          const roles = referenceBuild ? (run % 2 ? ['reference', 'candidate'] : ['candidate', 'reference']) : ['candidate'];
+          for (const role of roles) {
+            const power = options?.['require-ac'] ? requireComparablePower() : initialPower;
+            if (options?.['require-ac'] && (power.scheme !== initialPower.scheme || power.overlay !== initialPower.overlay)) {
+              throw new Error('Windows power mode changed during the benchmark');
+            }
+            schedule.push({ role, size, run, power, startedAt: new Date().toISOString() });
+            const reference = role === 'reference';
+            try {
+              const report = await scenario(browser, reference ? referenceOrigin : origin, reference ? referenceFolder : folder,
+                size, display.nativeDpr, experiment, run);
+              (reference ? referenceReports : reports).push(report);
+            } catch (error) {
+              const failure = { role, size, experiment, run, error: String(error) };
+              console.error(JSON.stringify(failure));
+              failures.push(failure);
+            }
           }
         }
         if (options) {
           const folders = options.baseline ? [path.resolve(options.baseline)] :
             budget.referenceDirectories.map((directory) => path.resolve(__dirname, directory));
+          const references = referenceBuild ? referenceReports.map((report, index) => ({
+            report, metadata: referenceMetadata, source: `reference/${size}-${experiment}-${index + 1}.json.gz`,
+          })) : folders.flatMap((directory) => readReference(directory, preset.compareAgainst ?? experiment, size));
           comparisons[size] = evaluate({ reports, metadata, expectedRuns: repetitions, compare: preset.compare !== false,
-            compareAgainst: preset.compareAgainst, references: preset.compare === false ? []
-              : folders.flatMap((directory) => readReference(directory, preset.compareAgainst ?? experiment, size)) });
+            compareAgainst: preset.compareAgainst, references: preset.compare === false ? [] : references });
           console.log(JSON.stringify({ size, status: comparisons[size].status, breaches: comparisons[size].breaches }));
         }
       }
     }
     if (options) {
+      if (options['require-ac']) {
+        const power = requireComparablePower();
+        if (power.scheme !== initialPower.scheme || power.overlay !== initialPower.overlay) throw new Error('Windows power mode changed');
+      }
       const statuses = Object.values(comparisons).map(({ status }) => status);
-      fs.writeFileSync(path.join(folder, 'regression.json'), JSON.stringify({ preset: options.preset, comparisons, failures }, null, 2));
+      fs.writeFileSync(path.join(folder, 'regression.json'), JSON.stringify({ preset: options.preset, comparisons, failures, schedule }, null, 2));
       if (statuses.some((status) => ['invalid', 'regression'].includes(status))) process.exitCode = 1;
       else if (options['require-baseline'] && statuses.some((status) => status !== 'pass')) process.exitCode = 2;
     }
@@ -865,6 +961,7 @@ async function main() {
   } finally {
     await browser?.close();
     server.close();
+    referenceServer?.close();
   }
 }
 

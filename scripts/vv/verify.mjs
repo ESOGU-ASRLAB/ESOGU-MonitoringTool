@@ -19,14 +19,20 @@ const results = groups.map(([group, directory, args]) => {
     env: { ...process.env, CI: 'true' }, encoding: 'utf8', timeout: 180000 });
   const log = (run.stdout || '') + (run.stderr || '');
   writeFileSync(resolve(logDir, group + '.log'), log);
-  const passed = Number(log.match(/Tests:\s+(\d+) passed/)?.[1] ?? log.match(/(?:#|ℹ) pass (\d+)/)?.[1] ?? 0);
   const countsExpected = ['client', 'api', 'scripts'].includes(group);
+  const jestSummary = log.match(/^Tests:\s+(.+)$/m)?.[1] ?? '';
+  const count = (jestWord, nodeWord = jestWord) => Number(jestSummary.match(new RegExp('(\\d+) ' + jestWord))?.[1]
+    ?? log.match(new RegExp('(?:#|ℹ) ' + nodeWord + ' (\\d+)'))?.[1] ?? 0);
+  const passed = count('passed', 'pass'), failed = count('failed', 'fail'), skipped = count('skipped');
   return { group, directory, command: ['node', ...args].join(' '),
     status: run.status === 0 && (!countsExpected || passed > 0) ? 'PASSED' : 'FAILED',
-    passed: countsExpected ? passed : null, exitCode: run.status };
+    passed: countsExpected ? passed : null, failed: countsExpected ? failed : null,
+    skipped: countsExpected ? skipped : null, exitCode: run.status };
 });
 const summary = { schemaVersion: 1, executedAt: new Date().toISOString(), status: results.every(({ status }) => status === 'PASSED') ? 'PASSED' : 'FAILED',
   environment: { os: process.platform, node: process.version, build: 'CI test' }, results,
-  testCount: results.reduce((total, result) => total + (result.passed ?? 0), 0) };
+  testCount: results.reduce((total, result) => total + (result.passed ?? 0), 0),
+  failed: results.reduce((total, result) => total + (result.failed ?? 0), 0),
+  skipped: results.reduce((total, result) => total + (result.skipped ?? 0), 0) };
 console.log(JSON.stringify(summary, null, 2));
 process.exitCode = Number(summary.status === 'FAILED');

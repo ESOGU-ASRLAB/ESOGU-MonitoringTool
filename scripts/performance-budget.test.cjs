@@ -47,6 +47,16 @@ test('the V&V workload can vary only the explicitly declared scenario condition'
     { compareAgainst: 'default' }).status, 'unmatched');
 });
 
+test('a recorded power source and Windows power scheme both constrain matching', () => {
+  const ac = { ...metadata, powerSource: 'ac', power: { scheme: 'balanced', overlay: 'balanced' } };
+  const baselines = references.map((entry) => ({ ...entry, metadata: ac }));
+  assert.equal(compare(reports, { references: baselines, metadata: ac }).status, 'pass');
+  assert.equal(compare(reports, { references: baselines, metadata: { ...ac, powerSource: 'battery' } }).status, 'unmatched');
+  assert.equal(compare(reports, { references: baselines, metadata: {
+    ...ac, power: { ...ac.power, overlay: 'performance' },
+  } }).status, 'unmatched');
+});
+
 test('structural breaches fail a smoke test and a background tab invalidates the capture', () => {
   const report = { ...reports[0], complexity: { pointLights: 7, monitorMipmappedTextures: 1, monitorTextureCount: 0 } };
   const result = compare([report], { compare: false });

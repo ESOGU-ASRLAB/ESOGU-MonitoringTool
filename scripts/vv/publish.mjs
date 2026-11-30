@@ -13,7 +13,6 @@ const browserData = 'client/src/vv/';
 const options = process.argv.slice(2);
 const commitOption = options.find((arg) => arg.startsWith('--revision='))?.slice(11);
 const verify = options.includes('--verify');
-const hash = (buffer) => createHash('sha256').update(buffer).digest('hex');
 const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 16 * 1024 * 1024 });
 const bytes = (file) => readFileSync(resolve(root, file));
 const json = (file) => JSON.parse(bytes(file));
@@ -61,6 +60,8 @@ const candidateSources = [
   ['EV-BROWSER-06', 'Phase 6 desktop and mobile browser execution', 'Faz 6 masaüstü ve mobil tarayıcı yürütmesi', 'browser', 'browser-results.json'],
   ['EV-XR-06', 'Phase 6 XR emulator execution', 'Faz 6 XR emülatörü yürütmesi', 'xr-emulator', 'webxr-results.json'],
   ['EV-GPU-06', 'Phase 6 headed hardware comparisons', 'Faz 6 görünür tarayıcı donanım karşılaştırmaları', 'gpu', 'candidate-performance.json'],
+  ['EV-CHAIN-GLSL', 'Per-pose chain intersection and authored GLSL comparison', 'Poz bazında zincir kesişimi ve üretim GLSL karşılaştırması',
+    'model', 'cable-chain-classified.json'],
 ];
 const executions = [
   ['FAULT', 'TELEMETRY', 'EV-FAULT', 'synthetic-telemetry.mjs', 'PASSED'],
@@ -87,41 +88,55 @@ function performanceRecord(directory, filename, revision, label, source, conditi
       driver: meta.gpu.devices[0].driverVersion, viewport: browser.viewport, logicalDisplay: meta.display.screen,
       nativeDpr: browser.nativeDpr, renderDpr: browser.dpr, quality: browser.quality ?? 'balanced',
       path: raw.experiment, durationMs: raw.requestedDurationMs ?? conditions ?? meta.durationMs,
-      refreshHz: meta.display.refreshHzEstimate },
+      refreshHz: meta.display.refreshHzEstimate, powerSource: meta.powerSource ?? null,
+      powerScheme: meta.power?.scheme ?? null, powerOverlay: meta.power?.overlay ?? null,
+      hardwareAcceleration: meta.gpu.featureStatus?.webgl ?? null },
     drawingBuffer: browser.drawingBuffer, averageFps: summary.averageFps, medianFps: summary.medianFps,
-    p95: summary.ms.p95, p99: summary.ms.p99, longFrames: summary.over['100'],
+    p50: summary.ms.p50, p95: summary.ms.p95, p99: summary.ms.p99, longFrames: summary.over['100'],
     longFramesPerMinute: summary.over['100'] * 60000 / elapsedMs,
-    drawCalls: summary.calls, gpuMedianMs: summary.gpuMs?.p50 ?? null,
+    drawCalls: summary.calls, shadowDrawCalls: summary.passes.shadow?.calls ?? null, gpuMedianMs: summary.gpuMs?.p50 ?? null,
+    mainThreadLongTasks: raw.tasks?.length ?? null,
     geometries: maximum('geometries'), textures: maximum('textures'),
     resources: { first: memory[0], last: memory.at(-1) }, canvasCommits: raw.react.canvasCommits,
+    vvModuleLoaded: raw.marks?.some(({ name }) => name === 'matisse:vv-module') ?? false,
+    validWorkflow: !raw.errors?.length && !raw.workflowError && !raw.activities?.some(({ passed }) => !passed),
   };
 }
 
 if (options.includes('--capture-current')) {
   if (!implementation) throw new Error('Supply the tested implementation revision');
-  const presetFolders = ['desktop', 'vv-workflows', 'engineering', 'copilot', 'replay', 'walking', 'extended-hd', 'extended-wide',
-    'desktop-repeat', 'vv-workflows-repeat'];
+  const presetFolders = ['interleaved', 'extended-vv', 'vv-closed', 'vv-overview', 'vv-requirements', 'vv-traceability',
+    'vv-evidence', 'vv-reports', 'vv-copilot', 'vv-workflows', 'interleaved-repeat', 'vv-workflows-repeat', 'extended-reference'];
   const groups = [], captures = [];
-  for (const preset of presetFolders) {
-    const directory = '.tmp/phase6/perf-' + preset;
-    if (!existsSync(resolve(root, directory, 'regression.json'))) continue;
-    const report = json(directory + '/regression.json');
-    groups.push({ preset, comparisons: Object.fromEntries(Object.entries(report.comparisons).map(([size, result]) =>
-      [size, { status: result.status, regressions: result.regressions, breaches: result.breaches, references: result.references,
-        growth: result.readings.map(({ growth }) => growth) }])) });
-    for (const filename of readdirSync(resolve(root, directory)).filter((file) => /^\d+x\d+-[\w-]+\.json\.gz$/.test(file))) {
-      const raw = JSON.parse(gunzipSync(bytes(directory + '/' + filename)));
-      if (raw.browser?.rendererClass !== 'hardware' || !raw.summary?.ms) continue;
-      captures.push(performanceRecord(directory, filename, implementation.id, 'PERF-06-' + preset.toUpperCase()
-        + '-' + filename.split('-')[0].toUpperCase() + '-' + filename.match(/-(\d+)\.json/)[1], 'Phase 6 ' + preset));
+  function collect(directory, key, revision, role) {
+    if (!existsSync(resolve(root, directory, 'browser.json'))) return;
+    for (const filename of readdirSync(resolve(root, directory))) {
+      const match = /^(\d+x\d+)-[\w-]+-(\d+)\.json\.gz$/.exec(filename);
+      if (!match) continue;
+      const id = ['PERF', role, key.toUpperCase(), match[1].toUpperCase(), match[2]].join('-');
+      captures.push(performanceRecord(directory, filename, revision, id, (role === 'REF' ? 'Phase 5.2 ' : 'Phase 6 ') + key));
     }
   }
-  const required = ['desktop', 'vv-workflows'];
+  for (const preset of presetFolders) {
+    const directory = '.tmp/phase6/ac-' + preset;
+    if (!existsSync(resolve(root, directory, 'regression.json'))) continue;
+    const report = json(directory + '/regression.json');
+    groups.push({ preset, schedule: report.schedule, failures: report.failures.map(({ role, size, run }) => ({ role, size, run })),
+      comparisons: Object.fromEntries(Object.entries(report.comparisons).map(([size, result]) =>
+      [size, { status: result.status, regressions: result.regressions, breaches: result.breaches, references: result.references,
+        growth: result.readings.map(({ growth }) => growth) }])) });
+    collect(directory, preset, preset === 'extended-reference' ? phase52.id : implementation.id,
+      preset === 'extended-reference' ? 'REF' : 'VV');
+    if (preset.startsWith('interleaved')) collect(directory + '/reference', preset, phase52.id, 'REF');
+  }
+  const required = ['interleaved', 'vv-workflows'];
   const decided = required.map((preset) => groups.findLast((group) => [preset, preset + '-repeat'].includes(group.preset)));
-  const verified = decided.every((group) => ['1920x1080', '2250x958'].every((size) => group?.comparisons[size]?.status === 'pass'));
+  const matchedDesktop = decided.every((group) => ['1920x1080', '2250x958'].every((size) => group?.comparisons[size]?.status === 'pass'));
+  const longRun = groups.find(({ preset }) => preset === 'extended-vv');
+  const verified = matchedDesktop && longRun?.comparisons['1920x1080']?.status === 'pass';
   write(archive + 'candidate-performance.json', { schemaVersion: 1, executedAt: new Date().toISOString(), revision: implementation.commit,
     status: verified ? 'PASSED' : 'INCONCLUSIVE', conditions: { os: 'Windows', build: 'CRA production / headed Chrome' },
-    groups, captures });
+    matchedDesktop, groups, captures });
 }
 
 if (implementation) {
@@ -202,6 +217,15 @@ if (implementation) {
       fixtureSha256: item.sha256, command, environment: actual.environment ?? actual.conditions,
       repetitions: id === 'EV-GPU-06' ? 2 : 1, ...(actual.testCount != null && { testCount: actual.testCount }),
     }));
+  }
+  const chainEvidence = evidence.find(({ id }) => id === 'EV-CHAIN-GLSL');
+  if (chainEvidence) {
+    const observed = json(chainEvidence.reference);
+    runs.push({ id: 'RUN-06-CHAIN-GLSL', caseId: 'CASE-CHAIN', experimentId: 'EXP-TRANSFORM',
+      status: 'INCONCLUSIVE', evidence: [chainEvidence.id], revision: implementation.id, classification: 'model',
+      executedAt: observed.executedAt, fixtureSha256: chainEvidence.sha256, supersedes: 'RUN-06-CHAIN',
+      command: 'node scripts/vv/cable-chain.mjs --shader', repetitions: 1,
+      environment: { os: 'win32', build: 'offline Node.js and headless Chrome', renderer: observed.shaderEquivalence?.renderer ?? null } });
   }
 }
 const modelResults = implementation ? {

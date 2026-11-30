@@ -11,7 +11,7 @@ const store = (name, value) => writeFileSync(resolveAt(output + name), JSON.stri
 const browserStatus = read('browser-status.txt').split(/\r?\n/).filter(Boolean);
 const select = (suite) => Number(browserStatus.findLast((line) => line.startsWith(suite + ' '))?.split(' ')[1]);
 const vvLog = existsSync(resolveAt(runDir + 'vv-browser-recheck.json')) ? JSON.parse(read('vv-browser-recheck.json')) : null;
-const build = /Compiled successfully\./i.test(read('build.log'));
+const build = /Compiled successfully\./i.test(read('resumed-build.log'));
 const now = new Date().toISOString();
 
 const existing = ['desktop', 'mobile'].map((suite) => ({
