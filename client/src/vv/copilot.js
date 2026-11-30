@@ -12,7 +12,7 @@ export const verificationTools = {
   get_evidence_metadata: ({ id }) => releases.evidence.find((entry) => entry.id === id && entry.access === 'APPROVED_METADATA'),
   get_validation_limitations: () => catalog.limitations,
   get_release_verification_summary: () => ({ revision: revision(), coverage: summary(), manualAcceptance: 'NOT_RUN',
-    performance: releases.performance.filter(({ revision: id }) => id === revision().id) }),
+    performance: releases.performance.filter(({ revision: id }) => id === revision().id || id === 'REV-PHASE6-BENCHMARK') }),
 };
 
 export function answerVerification(question, raw, language, execute) {
@@ -73,7 +73,7 @@ export function answerVerification(question, raw, language, execute) {
     answer = last ? t(`${last.id} recorded ${last.averageFps} FPS at ${last.conditions.viewport.join('×')} and p95 ${last.p95} ms in ${last.conditions.quality}. Applies to ${last.revision}.`,
       `${last.id}, ${last.conditions.viewport.join('×')} ve ${last.conditions.quality} profilinde ${last.averageFps} FPS ile ${last.p95} ms p95 ölçtü. ${last.revision} için geçerli.`)
       : t('No approved hardware benchmark is available.', 'Onaylı donanım ölçümü yok.');
-    citations = cite(last?.revision === 'REV-PHASE6' ? 'EV-GPU-06' : 'EV-BASE-GPU');
+    citations = cite(['REV-PHASE6', 'REV-PHASE6-BENCHMARK'].includes(last?.revision) ? 'EV-GPU-06' : 'EV-BASE-GPU');
   } else if (/\b(experiments?|deney|deneyler|reproduce|reproducible)\b/.test(question)) {
     const items = lookup('list_experiments');
     answer = items.map((item) => item.id + ' · ' + item.title[language]).join('\n');

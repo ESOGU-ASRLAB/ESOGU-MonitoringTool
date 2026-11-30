@@ -45,8 +45,10 @@ export function detectUnsupportedMetricRequest(question) {
 }
 
 export function isVerificationQuestion(question) {
-  return /\b(?:req|exp|ev)-[a-z0-9-]+\b|\b(?:verification|validation|requirements?|traceability|reproduc(?:e|ible)|experiments?|kinematic|kinematik|gereksinim|dogrulama|gecerleme|izlenebilirlik|deneyler)\b|physical tcp calibration|fiziksel tcp kalibrasyon|research limitations?|arastirma kisit|source of (?:this|the) result|bu sonucun kaynagi|software tests|yazilim test|(?:latest|son|guncel).*(?:benchmark|performance|kiyaslama|performans)/i
-    .test(normalize(String(question || '').slice(0, 600)));
+  const text = String(question || '').slice(0, 600);
+  return /\b(?:req|exp|ev)-[a-z0-9-]+\b/i.test(text)
+    || /\b(?:verification|validation|requirements?|traceability|reproduc(?:e|ible)|experiments?|kinematic|kinematik|gereksinim|dogrulama|gecerleme|izlenebilirlik|deneyler)\b|physical tcp calibration|fiziksel tcp kalibrasyon|research limitations?|arastirma kisit|source of (?:this|the) result|bu sonucun kaynagi|software tests|yazilim test|(?:latest|son|guncel).*(?:benchmark|performance|kiyaslama|performans)/i
+      .test(normalize(text));
 }
 
 function nowMs() {

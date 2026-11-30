@@ -12,6 +12,7 @@ const archive = 'artifacts/platform-phase-6/';
 const browserData = 'client/src/vv/';
 const options = process.argv.slice(2);
 const commitOption = options.find((arg) => arg.startsWith('--revision='))?.slice(11);
+const benchmarkOption = options.find((arg) => arg.startsWith('--benchmark-revision='))?.split('=')[1];
 const verify = options.includes('--verify');
 const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 16 * 1024 * 1024 });
 const bytes = (file) => readFileSync(resolve(root, file));
@@ -39,6 +40,8 @@ const initialPhase6 = makeRevision('REV-PHASE6-INITIAL', rev('939cf7e'), 'platfo
 revisions.push(initialPhase6);
 const implementation = commitOption ? makeRevision('REV-PHASE6', rev(commitOption), 'platform/verification-validation', null) : null;
 if (implementation) revisions.push(implementation);
+const benchmarked = benchmarkOption ? makeRevision('REV-PHASE6-BENCHMARK', rev(benchmarkOption), 'platform/verification-validation', null) : implementation;
+if (benchmarkOption) revisions.push(benchmarked);
 const assessedRevision = implementation?.id ?? phase52.id;
 const assetIds = new Set(ASSETS.map(({ id }) => id));
 const catalog = json(browserData + 'catalog.json');
@@ -149,7 +152,7 @@ if (options.includes('--capture-current')) {
       comparisons: Object.fromEntries(Object.entries(report.comparisons).map(([size, result]) =>
       [size, { status: result.status, regressions: result.regressions, breaches: result.breaches, references: result.references,
         growth: result.readings.map(({ growth }) => growth) }])) });
-    collect(directory, preset, preset === 'extended-reference' ? phase52.id : implementation.id,
+    collect(directory, preset, preset === 'extended-reference' ? phase52.id : benchmarked.id,
       preset === 'extended-reference' ? 'REF' : 'VV');
     if (preset.startsWith('interleaved')) collect(directory + '/reference', preset, phase52.id, 'REF');
   }
@@ -158,7 +161,7 @@ if (options.includes('--capture-current')) {
   const matchedDesktop = decided.every((group) => ['1920x1080', '2250x958'].every((size) => group?.comparisons[size]?.status === 'pass'));
   const longRun = groups.findLast(({ preset }) => ['extended-vv', 'extended-vv-repeat'].includes(preset));
   const verified = matchedDesktop && longRun?.comparisons['1920x1080']?.status === 'pass';
-  write(archive + 'candidate-performance.json', { schemaVersion: 1, executedAt: new Date().toISOString(), revision: implementation.commit,
+  write(archive + 'candidate-performance.json', { schemaVersion: 1, executedAt: new Date().toISOString(), revision: benchmarked.commit,
     status: verified ? 'PASSED' : 'INCONCLUSIVE', conditions: { os: 'Windows', build: 'CRA production / headed Chrome' },
     matchedDesktop, groups, captures });
 }
@@ -237,7 +240,6 @@ if (implementation) {
     ['EV-BROWSER-06', ['ASSET', 'CAMERA', 'ENGINEERING', 'QUALITY', 'HISTORY', 'VV-BROWSER'],
       ['INTERACTION', 'INTERACTION', 'INTERACTION', 'RENDER', 'REPLAY', 'INTERACTION'], 'Existing browser suites and node scripts/vv/browser.cjs'],
     ['EV-XR-06', ['XR'], ['XR'], 'node scripts/platform-browser-check.cjs xr spatial phase5'],
-    ['EV-GPU-06', ['GPU'], ['RENDER'], 'node scripts/profile-runtime.cjs --preset desktop / vv-workflows'],
   ];
   for (const [id, keys, experiments, command] of outcomes) {
     const item = evidence.find((entry) => entry.id === id);
@@ -249,6 +251,15 @@ if (implementation) {
       fixtureSha256: item.sha256, command, environment: actual.environment ?? actual.conditions,
       repetitions: id === 'EV-GPU-06' ? 2 : 1, ...(actual.testCount != null && { testCount: actual.testCount }),
     }));
+  }
+  const gpuEvidence = evidence.find(({ id }) => id === 'EV-GPU-06');
+  if (gpuEvidence) {
+    const actual = json(gpuEvidence.reference);
+    runs.push({ id: 'RUN-06-GPU', caseId: 'CASE-GPU', experimentId: 'EXP-RENDER', status: gpuEvidence.status,
+      evidence: [gpuEvidence.id], revision: implementation.id, classification: gpuEvidence.classification,
+      originRevision: benchmarked.id, executedAt: actual.executedAt, fixtureSha256: gpuEvidence.sha256,
+      command: 'node scripts/profile-runtime.cjs --preset desktop / vv-workflows / extended-vv',
+      environment: actual.conditions, repetitions: 2 });
   }
   const chainEvidence = evidence.find(({ id }) => id === 'EV-CHAIN-GLSL');
   if (chainEvidence) {
