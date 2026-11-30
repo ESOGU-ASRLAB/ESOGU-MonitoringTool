@@ -19,7 +19,7 @@ test('deterministic reports preserve revision, evidence and limitations in both 
 test('performance comparisons isolate mismatched viewport, backend and profiles', () => {
   const baseline = releases.performance[0];
   expect(matchedPerformance(baseline, { ...baseline })).toBe(true);
-  for (const conditions of [{ viewport: [10, 10] }, { quality: 'high' }, { backend: 'swiftshader' }]) {
+  for (const conditions of [{ viewport: [10, 10] }, { quality: 'high' }, { backend: 'swiftshader' }, { powerSource: 'battery' }]) {
     expect(matchedPerformance(baseline, { ...baseline, conditions: { ...baseline.conditions, ...conditions } })).toBe(false);
   }
 });

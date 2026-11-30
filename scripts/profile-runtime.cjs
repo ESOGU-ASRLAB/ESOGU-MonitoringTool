@@ -756,12 +756,16 @@ async function exercise(page, experiment) {
   if (experiment === 'copilot') {
     const alreadyLoaded = await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('docs-index.json')));
     if (alreadyLoaded) throw new Error('The Copilot index was loaded while the panel was closed');
-    await button('Digital Twin Assistant').click();
+    // The normal factory can fill Chromium's Resource Timing buffer before the assistant opens.
+    const [index] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === '/assets/copilot/docs-index.json'),
+      button('Digital Twin Assistant').click(),
+    ]);
+    if (!index.ok()) throw new Error('The Copilot index returned HTTP ' + index.status());
     const panel = page.locator('#asrlab-guide-panel');
     await panel.locator('#guide-question').fill('Why is historical production data unavailable?');
     await panel.locator('.guide-form button[type=submit]').click();
     await panel.locator('.copilot-evidence-card').getByText('UNAVAILABLE', { exact: true }).waitFor();
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('docs-index.json')));
     return () => panel.getByRole('button', { name: 'Close assistant', exact: true }).click();
   }
   if (experiment === 'vv-copilot') {
@@ -898,6 +902,7 @@ async function main() {
     const cpus = os.cpus();
     const machine = { platform: os.platform(), release: os.release(), cpu: cpus[0]?.model, logicalCpus: cpus.length };
     const metadata = { chrome: browser.version(), gpu, display, machine, powerSource: initialPower.source,
+      requirePower: options?.['require-ac'] === true,
       power: initialPower, buildSha256: buildFingerprint(build), durationMs: duration, record };
     const referenceMetadata = referenceBuild && { ...metadata, buildSha256: buildFingerprint(referenceBuild) };
     fs.writeFileSync(path.join(folder, record ? 'browser-recorded.json' : 'browser.json'), JSON.stringify(metadata, null, 2));

@@ -35,6 +35,8 @@ const phase3 = makeRevision('REV-PHASE3', rev('dd60883'), 'platform/historical-a
 const phase4 = makeRevision('REV-PHASE4', rev('2603f22'), 'platform/advanced-graphics-xr', null);
 const phase5 = makeRevision('REV-PHASE5', rev('3b504ee'), 'platform/industrial-ai-intelligence', null);
 const revisions = [phase3, phase4, phase5, phase51, phase52];
+const initialPhase6 = makeRevision('REV-PHASE6-INITIAL', rev('939cf7e'), 'platform/verification-validation', null);
+revisions.push(initialPhase6);
 const implementation = commitOption ? makeRevision('REV-PHASE6', rev(commitOption), 'platform/verification-validation', null) : null;
 if (implementation) revisions.push(implementation);
 const assessedRevision = implementation?.id ?? phase52.id;
@@ -53,7 +55,7 @@ const allowlist = [
   ['EV-FAULT', 'Synthetic telemetry faults', 'Sentetik telemetri hataları', 'synthetic', 'PASSED', archive + 'synthetic-telemetry.json', 'REV-PHASE6'],
   ['EV-TCP', 'Offline TCP verification', 'Çevrimdışı TCP doğrulaması', 'model', 'PASSED', archive + 'kinematics.json', 'REV-PHASE6'],
   ['EV-CAD', 'Directional display-tier comparisons', 'Yönlü görüntüleme kademesi karşılaştırmaları', 'cad', 'PASSED', archive + 'mesh-fidelity.json', 'REV-PHASE6'],
-  ['EV-CHAIN', 'Static and CPU-folded surface measurements', 'Statik ve CPU katlanmış yüzey ölçümleri', 'model', 'INCONCLUSIVE', archive + 'cable-chain.json', 'REV-PHASE6'],
+  ['EV-CHAIN', 'Static and CPU-folded surface measurements', 'Statik ve CPU katlanmış yüzey ölçümleri', 'model', 'INCONCLUSIVE', archive + 'cable-chain.json', initialPhase6.id],
 ];
 const candidateSources = [
   ['EV-TESTS-06', 'Automated regression execution', 'Otomatik regresyon yürütmesi', 'software', 'automated-results.json'],
@@ -69,6 +71,12 @@ const executions = [
   ['CAD', 'TRANSFORM', 'EV-CAD', 'mesh-fidelity.mjs', 'PASSED'],
   ['CHAIN', 'TRANSFORM', 'EV-CHAIN', 'cable-chain.mjs', 'INCONCLUSIVE'],
 ];
+const preservedDependencies = {
+  FAULT: ['client/src/vv/faults.js', src + 'telemetryQuality.js', src + 'telemetrySchema.js',
+    src + 'history/historyAdapter.js', src + 'history/replay.js', src + 'history/recorder.js', src + 'history/recordingFile.js'],
+  TCP: ['scripts/otokar/scene_inspection.mjs', ...modelInputs],
+  CAD: ['scripts/otokar/glb_geometry.mjs', 'scripts/otokar/scene_inspection.mjs'],
+};
 
 function trustedBytes(file) {
   const resolved = realpathSync(resolve(root, file));
@@ -87,10 +95,13 @@ function performanceRecord(directory, filename, revision, label, source, conditi
     conditions: { browser: meta.chrome, renderer: browser.renderer, backend: meta.gpu.auxAttributes.glImplementationParts,
       driver: meta.gpu.devices[0].driverVersion, viewport: browser.viewport, logicalDisplay: meta.display.screen,
       nativeDpr: browser.nativeDpr, renderDpr: browser.dpr, quality: browser.quality ?? 'balanced',
-      path: raw.experiment, durationMs: raw.requestedDurationMs ?? conditions ?? meta.durationMs,
+      path: raw.experiment, route: browser.route ?? '/', animation: browser.animation ?? null,
+      durationMs: raw.requestedDurationMs ?? conditions ?? meta.durationMs,
       refreshHz: meta.display.refreshHzEstimate, powerSource: meta.powerSource ?? null,
       powerScheme: meta.power?.scheme ?? null, powerOverlay: meta.power?.overlay ?? null,
-      hardwareAcceleration: meta.gpu.featureStatus?.webgl ?? null },
+      hardwareAcceleration: meta.gpu.featureStatus?.webgl ?? null, buildSha256: meta.buildSha256 ?? null,
+      charging: meta.power?.charge ?? null, batteryPercent: meta.power?.percent ?? null,
+      background: meta.power?.background ?? [] },
     drawingBuffer: browser.drawingBuffer, averageFps: summary.averageFps, medianFps: summary.medianFps,
     p50: summary.ms.p50, p95: summary.ms.p95, p99: summary.ms.p99, longFrames: summary.over['100'],
     longFramesPerMinute: summary.over['100'] * 60000 / elapsedMs,
@@ -98,6 +109,10 @@ function performanceRecord(directory, filename, revision, label, source, conditi
     mainThreadLongTasks: raw.tasks?.length ?? null,
     geometries: maximum('geometries'), textures: maximum('textures'),
     resources: { first: memory[0], last: memory.at(-1) }, canvasCommits: raw.react.canvasCommits,
+    sampledDurationMs: elapsedMs,
+    activities: raw.activities?.map(({ name, passed, summary: result }) => ({ name, passed,
+      averageFps: passed ? result?.averageFps : null, p95: passed ? result?.ms?.p95 : null })) ?? [],
+    pageErrorCount: raw.errors?.length ?? 0,
     vvModuleLoaded: raw.marks?.some(({ name }) => name === 'matisse:vv-module') ?? false,
     validWorkflow: !raw.errors?.length && !raw.workflowError && !raw.activities?.some(({ passed }) => !passed),
   };
@@ -105,7 +120,7 @@ function performanceRecord(directory, filename, revision, label, source, conditi
 
 if (options.includes('--capture-current')) {
   if (!implementation) throw new Error('Supply the tested implementation revision');
-  const presetFolders = ['interleaved', 'extended-vv', 'vv-closed', 'vv-overview', 'vv-requirements', 'vv-traceability',
+  const presetFolders = ['interleaved', 'extended-vv', 'extended-vv-repeat', 'vv-closed', 'vv-overview', 'vv-requirements', 'vv-traceability',
     'vv-evidence', 'vv-reports', 'vv-copilot', 'vv-workflows', 'interleaved-repeat', 'vv-workflows-repeat', 'extended-reference'];
   const groups = [], captures = [];
   function collect(directory, key, revision, role) {
@@ -132,7 +147,7 @@ if (options.includes('--capture-current')) {
   const required = ['interleaved', 'vv-workflows'];
   const decided = required.map((preset) => groups.findLast((group) => [preset, preset + '-repeat'].includes(group.preset)));
   const matchedDesktop = decided.every((group) => ['1920x1080', '2250x958'].every((size) => group?.comparisons[size]?.status === 'pass'));
-  const longRun = groups.find(({ preset }) => preset === 'extended-vv');
+  const longRun = groups.findLast(({ preset }) => ['extended-vv', 'extended-vv-repeat'].includes(preset));
   const verified = matchedDesktop && longRun?.comparisons['1920x1080']?.status === 'pass';
   write(archive + 'candidate-performance.json', { schemaVersion: 1, executedAt: new Date().toISOString(), revision: implementation.commit,
     status: verified ? 'PASSED' : 'INCONCLUSIVE', conditions: { os: 'Windows', build: 'CRA production / headed Chrome' },
@@ -194,9 +209,17 @@ if (implementation) {
       || observed.robots?.some((entry) => !Number.isFinite(entry.maximumErrorMm) || entry.maximumErrorMm > observed.toleranceMm))) {
       throw new Error('Failed evidence cannot be published as passed');
     }
+    if (preservedDependencies[caseKey]) {
+      const dependencies = ['scripts/vv/' + script, ...preservedDependencies[caseKey]];
+      const unchanged = dependencies.every((file) =>
+        hash(git('show', initialPhase6.commit + ':' + file)) === hash(git('show', implementation.commit + ':' + file)));
+      const sameAssets = caseKey === 'FAULT' || initialPhase6.modelSha256 === implementation.modelSha256;
+      if (!unchanged || !sameAssets) throw new Error('Re-execute changed model or fixture: ' + caseKey);
+    }
     runs.push({ id: 'RUN-06-' + caseKey, caseId: 'CASE-' + caseKey, experimentId: 'EXP-' + experiment,
-      status, evidence: [id], revision: implementation.id, classification: item.classification,
-      executedAt: observed.executedAt, fixtureSha256: hash(git('show', implementation.commit + ':scripts/vv/' + script)),
+      status, evidence: [id], revision: item.revision, classification: item.classification,
+      originRevision: initialPhase6.id, carriedForward: item.revision !== initialPhase6.id,
+      executedAt: observed.executedAt, fixtureSha256: hash(git('show', initialPhase6.commit + ':scripts/vv/' + script)),
       command: 'node scripts/vv/' + script, environment: { os: 'win32', build: 'offline Node.js v24.17.0' },
       repetitions: 1, limitation: observed.scope ?? observed.note ?? 'Versioned approved fixture or display model.' });
   }
@@ -228,14 +251,16 @@ if (implementation) {
       environment: { os: 'win32', build: 'offline Node.js and headless Chrome', renderer: observed.shaderEquivalence?.renderer ?? null } });
   }
 }
+const classifiedChain = implementation && evidence.find(({ id }) => id === 'EV-CHAIN-GLSL');
 const modelResults = implementation ? {
   kinematics: json(archive + 'kinematics.json').robots.map(({ id, maximumErrorMm, axes, runs }) =>
     ({ asset: id, maximumErrorMm, axes, poses: runs.length, evidence: 'EV-TCP' })),
-  fidelity: { sourceCadStatus: 'BLOCKED', evidence: 'EV-CAD', chainEvidence: 'EV-CHAIN',
+  fidelity: { sourceCadStatus: 'BLOCKED', evidence: 'EV-CAD', chainEvidence: classifiedChain?.id ?? 'EV-CHAIN',
     pairs: json(archive + 'mesh-fidelity.json').pairs.map(({ reference, derived, referenceToDerived, derivedToReference }) =>
       ({ reference: reference.identity, derived: derived.identity, referenceToDerived, derivedToReference })),
     chain: ((info) => ({ staticBelowThreshold: info.staticBelowThreshold, foldedBelowThreshold: info.foldedBelowThreshold,
-      thresholdMm: info.thresholdMm, status: info.status }))(json(archive + 'cable-chain.json')),
+      thresholdMm: info.thresholdMm, status: info.status, shaderEquivalence: info.shaderEquivalence ?? null }))(
+      json(classifiedChain?.reference ?? archive + 'cable-chain.json')),
   },
 } : null;
 const recent = implementation && existsSync(resolve(root, archive, 'candidate-performance.json'))

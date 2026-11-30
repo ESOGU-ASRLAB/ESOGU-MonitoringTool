@@ -51,6 +51,7 @@ test('a recorded power source and Windows power scheme both constrain matching',
   const ac = { ...metadata, powerSource: 'ac', power: { scheme: 'balanced', overlay: 'balanced' } };
   const baselines = references.map((entry) => ({ ...entry, metadata: ac }));
   assert.equal(compare(reports, { references: baselines, metadata: ac }).status, 'pass');
+  assert.equal(compare(reports, { metadata: { ...ac, requirePower: true } }).status, 'unmatched');
   assert.equal(compare(reports, { references: baselines, metadata: { ...ac, powerSource: 'battery' } }).status, 'unmatched');
   assert.equal(compare(reports, { references: baselines, metadata: {
     ...ac, power: { ...ac.power, overlay: 'performance' },

@@ -124,9 +124,9 @@ function evaluate({ reports, references, metadata, compare, compareAgainst, expe
     valid(report) && !reading.conditions.recorded && !reading.conditions.traced
     && reading.conditions.rendererClass !== 'unknown' && reading.conditions.driverRenderer
     && (!referenceMetadata.machine || JSON.stringify(referenceMetadata.machine) === JSON.stringify(metadata.machine))
-    && (!referenceMetadata.powerSource || referenceMetadata.powerSource === metadata.powerSource)
-    && (!referenceMetadata.power?.scheme || referenceMetadata.power.scheme === metadata.power?.scheme)
-    && (referenceMetadata.power?.overlay == null || referenceMetadata.power.overlay === metadata.power?.overlay)
+    && ((!metadata.requirePower && !referenceMetadata.powerSource) || referenceMetadata.powerSource === metadata.powerSource)
+    && ((!metadata.requirePower && !referenceMetadata.power?.scheme) || referenceMetadata.power?.scheme === metadata.power?.scheme)
+    && ((!metadata.requirePower && referenceMetadata.power?.overlay == null) || referenceMetadata.power?.overlay === metadata.power?.overlay)
     && JSON.stringify({ ...reading.conditions, experiment: compareAgainst ?? reading.conditions.experiment })
       === JSON.stringify(conditions(report, referenceMetadata))));
   const breaches = readings.map(({ metrics: values, growth }, index) => {
