@@ -108,6 +108,10 @@ test('extended stability compares three post-workload floors without mistaking l
   assert.equal(reading.growth.textures.sustained, false);
   assert.equal(reading.metrics.composerPixels, null);
   assert(compare([{ ...report, dynamicComposerSampling: true }], options).readings[0].metrics.composerPixels > 0);
+  const balanced = { ...report, activities: report.activities.map((activity) =>
+    activity.name === 'quality-high' ? { ...activity, heldBalanced: true } : activity) };
+  const fixed = compare([balanced], options).readings[0].metrics;
+  assert.equal(fixed.longFramesOutsideQualityCycle, fixed.longFrames);
   const growing = { ...report, memory: report.memory.map((sample) => ({
     ...sample, textures: sample.textures + Math.max(0, Math.floor((sample.at - 450000) / 4000)),
   })) };

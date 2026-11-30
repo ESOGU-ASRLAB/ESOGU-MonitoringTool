@@ -60,7 +60,8 @@ function metrics(report) {
   const intervals = report.frames.slice(1);
   const longFrames = intervals.filter(({ ms }) => ms > budget.longFrameMs);
   const sessionMs = sampleWindowMs[1] - sampleWindowMs[0];
-  const expensiveStart = report.activities?.find(({ name }) => name === 'tour')?.end;
+  const high = report.activities?.find(({ name }) => name === 'quality-high');
+  const expensiveStart = high?.heldBalanced ? null : report.activities?.find(({ name }) => name === 'tour')?.end;
   const expensiveEnd = report.activities?.find(({ name }) => name === 'quality-balanced')?.start;
   const includesQualityCycle = Number.isFinite(expensiveStart) && Number.isFinite(expensiveEnd) && expensiveEnd > expensiveStart;
   const longFramesOutsideQualityCycle = includesQualityCycle ? longFrames.filter(({ at }) =>
