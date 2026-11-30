@@ -24,8 +24,9 @@ function windowMetrics(frames, ms) {
   const intervals = sorted(frames.map((frame) => frame.ms));
   const median = percentile(intervals, .5);
   const slowest = intervals.slice(intervals.length - Math.ceil(intervals.length * .01));
+  const timing = (fraction) => intervals.length ? round(percentile(intervals, fraction)) : null;
   return { durationMs: round(ms), frames: frames.length, fps: divide(frames.length, ms), medianFps: median ? divide(1, median) : null,
-    p50: median, p95: percentile(intervals, .95), p99: percentile(intervals, .99), onePercentLow: slowest.length ? divide(1, mean(slowest)) : null,
+    p50: timing(.5), p95: timing(.95), p99: timing(.99), onePercentLow: slowest.length ? divide(1, mean(slowest)) : null,
     over50: intervals.filter((n) => n > 50).length, over100: intervals.filter((n) => n > 100).length,
     cpuSubmissionMs: mean(frames.map(({ cpuMs }) => cpuMs).filter(Number.isFinite)),
     drawCalls: percentile(sorted(frames.map(({ calls }) => calls)), .5),
@@ -91,13 +92,29 @@ function alignedOnset(reference, candidate) {
 
 function evidenceRecord(report) {
   const [start, end] = report.sampleWindowMs;
+  const length = end - start;
+  const intervals = { transition: [], steady: [] };
+  for (const { setupStart, start: steadyStart, end: steadyEnd, cleanupEnd } of report.activities ?? []) {
+    if (!Number.isFinite(setupStart) || !Number.isFinite(steadyStart)) continue;
+    for (const [phase, left, right] of [['transition', setupStart, steadyStart],
+      ['steady', steadyStart, steadyEnd], ['transition', steadyEnd, cleanupEnd]]) {
+      intervals[phase].push([left - start, right - start]);
+    }
+  }
+  const phaseMetrics = Object.fromEntries(Object.entries(intervals).filter(([, times]) => times.length).map(([phase, times]) => [
+    phase, windowMetrics(report.frames.filter(({ at }) => times.some(([left, right]) => at >= left && at < right)),
+      times.reduce((ms, [left, right]) => ms + right - left, 0)),
+  ]));
+  const startupMs = report.marks?.find(({ name }) => name === 'matisse:full-factory')?.startTime;
   return { ...windowMetrics(report.frames, end - start), recordedSummary: report.summary,
+    phaseMetrics, startupMs: Number.isFinite(startupMs) ? round(startupMs) : null,
     startupMarks: report.marks?.filter(({ name }) => name.startsWith('matisse:')),
     gpuSamples: report.gpuMs?.length ?? 0, disjoint: report.disjoint, react: report.react, complexity: report.complexity,
     longTasks: report.tasks?.length, visible: report.browser.visible, visibility: report.visibility,
     browser: report.browser, resources: { first: report.memory[0], last: report.memory.at(-1) },
     workflowError: report.workflowError ?? null, errors: report.errors?.length ?? 0,
-    activities: report.activities?.map(({ name, passed, setupStart, setupEnd, start: steadyStart, end: steadyEnd, cleanupEnd, summary }) => ({
+    activities: report.activities?.map(({ name, passed, heldBalanced, setupStart, setupEnd, start: steadyStart, end: steadyEnd, cleanupEnd, summary }) => ({
+      heldBalanced,
       name, passed, setupStartMs: setupStart - start, setupEndMs: setupEnd - start, steadyStartMs: steadyStart - start,
       steadyEndMs: steadyEnd - start, cleanupEndMs: cleanupEnd - start, summary,
     })) ?? [] };
