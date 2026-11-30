@@ -140,3 +140,23 @@ test('renders offline mode, evidence card with citations, validated action, repo
   expect(container.textContent).toContain('Çevrimdışı deterministik');
   expect(container.querySelector('#guide-reports-tab').textContent).toBe('Raporlar');
 });
+
+test('an offline V&V submission updates the card without a remote provider call', async () => {
+  await act(async () => {
+    root.render(<CopilotPanel language="en" guide={{ session: null }} liveStatus="offline"
+      readContext={() => ({})} onClose={() => {}} />);
+  });
+  const input = container.querySelector('#guide-question');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'Has physical TCP calibration been completed?');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await act(async () => {
+    container.querySelector('.guide-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  const card = container.querySelector('.copilot-evidence-card');
+  expect(card.querySelector('.copilot-badge').textContent).toBe('UNVERIFIED');
+  expect(card.textContent).toContain('Physical TCP calibration is blocked');
+  expect(global.fetch.mock.calls.some(([url]) => String(url).includes('/copilot/query'))).toBe(false);
+});

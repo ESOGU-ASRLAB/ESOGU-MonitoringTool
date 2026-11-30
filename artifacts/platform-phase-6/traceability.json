@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "assessedRevision": "REV-PHASE6",
+  "coverage": {
+    "requirements": 12,
+    "mapped": 12,
+    "executed": 12,
+    "passed": 10,
+    "validationApplicable": 6,
+    "sufficientlyValidated": 0,
+    "awaitingPhysical": 3
+  },
+  "requirements": [
+    {
+      "id": "REQ-ASSETS",
+      "title": {
+        "en": "Registered asset synchronization",
+        "tr": "Kayıtlı varlık eşzamanlama"
+      },
+      "origin": "existing",
+      "component": "spatial/SpatialWorkspace.js",
+      "assets": [
+        "ur10e",
+        "robot1"
+      ],
+      "verificationStatus": "PASSED",
+      "validationStatus": null,
+      "missingEvidence": false,
+      "cases": [
+        {
+          "caseId": "CASE-ASSET",
+          "classification": "browser",
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-ARCH-ASSET",
+              "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-ASSET",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-CAMERA",
+      "title": {
+        "en": "Factory camera transitions",
+        "tr": "Fabrika kamerası geçişleri"
+      },
+      "origin": "existing",
+      "component": "pages/DigitalTwin.js",
+      "assets": [],
+      "verificationStatus": "PASSED",
+      "validationStatus": null,
+      "missingEvidence": false,
+      "cases": [
+        {
+          "caseId": "CASE-CAMERA",
+          "classification": "browser",
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-ARCH-CAMERA",
+              "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-CAMERA",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-ENGINEERING",
+          "classification": "browser",
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-ARCH-ENGINEERING",
+              "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-ENGINEERING",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-SSE",
+      "title": {
+        "en": "Reject invalid and older telemetry",
+        "tr": "Geçersiz ve eski telemetriyi reddetme"
+      },
+      "origin": "existing",
+      "component": "components/telemetryStream.js",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "verificationStatus": "PASSED",
+      "validationStatus": "BLOCKED",
+      "missingEvidence": true,
+      "cases": [
+        {
+          "caseId": "CASE-FAULT",
+          "classification": "synthetic",
+          "status": "PASSED",
+          "evidence": [
+            "EV-FAULT"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-FAULT",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-PHYSICAL-ROBOT",
+          "classification": "physical-robot",
+          "status": "BLOCKED",
+          "evidence": [],
+          "runs": []
+        }
+      ]
+    },
+    {
+      "id": "REQ-REPLAY",
+      "title": {
+        "en": "Playback honors timestamp gaps",
+        "tr": "Tekrar oynatma zaman boşluklarını korur"
+      },
+      "origin": "existing",
+      "component": "components/history/replay.js",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "verificationStatus": "PASSED",
+      "validationStatus": null,
+      "missingEvidence": false,
+      "cases": [
+        {
+          "caseId": "CASE-FAULT",
+          "classification": "synthetic",
+          "status": "PASSED",
+          "evidence": [
+            "EV-FAULT"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-FAULT",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-HISTORY",
+          "classification": "browser",
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-ARCH-HISTORY",
+              "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-HISTORY",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GPU",
+      "title": {
+        "en": "Protect Phase 5.2 frame timing",
+        "tr": "Faz 5.2 kare sürelerini koruma"
+      },
+      "origin": "existing",
+      "component": "scripts/performance-budget.json",
+      "assets": [],
+      "verificationStatus": "INCONCLUSIVE",
+      "validationStatus": "NOT_RUN",
+      "missingEvidence": true,
+      "cases": [
+        {
+          "caseId": "CASE-GPU",
+          "classification": "gpu",
+          "status": "INCONCLUSIVE",
+          "evidence": [
+            "EV-GPU-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-GPU",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-QUALITY",
+          "classification": "browser",
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-ARCH-QUALITY",
+              "revision": "REV-PHASE52"
+            },
+            {
+              "runId": "RUN-06-QUALITY",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-MANUAL",
+          "classification": "expert",
+          "status": "NOT_RUN",
+          "evidence": [],
+          "runs": []
+        }
+      ]
+    },
+    {
+      "id": "REQ-TCP",
+      "title": {
+        "en": "Verify model-derived TCP transforms",
+        "tr": "Model kaynaklı TCP dönüşümlerini doğrulama"
+      },
+      "origin": "existing",
+      "component": "components/history/tcpModel.js",
+      "assets": [
+        "ur10e",
+        "kawasaki"
+      ],
+      "verificationStatus": "PASSED",
+      "validationStatus": "BLOCKED",
+      "missingEvidence": true,
+      "cases": [
+        {
+          "caseId": "CASE-TCP",
+          "classification": "model",
+          "status": "PASSED",
+          "evidence": [
+            "EV-TCP"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-TCP",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-PHYSICAL-TCP",
+          "classification": "physical-robot",
+          "status": "BLOCKED",
+          "evidence": [],
+          "runs": []
+        }
+      ]
+    },
+    {
+      "id": "REQ-CAD",
+      "title": {
+        "en": "Trace display mesh fidelity",
+        "tr": "Görüntüleme ağlarının sadakatini izleme"
+      },
+      "origin": "existing",
+      "component": "scripts/vv/mesh-fidelity.mjs",
+      "assets": [
+        "robot1",
+        "robot2"
+      ],
+      "verificationStatus": "INCONCLUSIVE",
+      "validationStatus": "BLOCKED",
+      "missingEvidence": true,
+      "cases": [
+        {
+          "caseId": "CASE-CAD",
+          "classification": "cad",
+          "status": "PASSED",
+          "evidence": [
+            "EV-CAD"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-CAD",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-CAD-SOURCE",
+          "classification": "cad",
+          "status": "BLOCKED",
+          "evidence": [],
+          "runs": []
+        },
+        {
+          "caseId": "CASE-CHAIN",
+          "classification": "model",
+          "status": "INCONCLUSIVE",
+          "evidence": [
+            "EV-CHAIN-ANGLE"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-CHAIN",
+              "revision": "REV-PHASE6-INITIAL"
+            },
+            {
+              "runId": "RUN-06-CHAIN-GLSL",
+              "revision": "REV-PHASE6"
+            },
+            {
+              "runId": "RUN-06-CHAIN-ANGLE",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-COPILOT",
+      "title": {
+        "en": "Ground assistant responses in evidence",
+        "tr": "Asistan yanıtlarını kanıta dayandırma"
+      },
+      "origin": "existing",
+      "component": "components/copilot/copilotEngine.js",
+      "assets": [],
+      "verificationStatus": "PASSED",
+      "validationStatus": "BLOCKED",
+      "missingEvidence": true,
+      "cases": [
+        {
+          "caseId": "CASE-COPILOT",
+          "classification": "software",
+          "status": "PASSED",
+          "evidence": [
+            "EV-TESTS-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-COPILOT",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-PROVIDER",
+          "classification": "expert",
+          "status": "BLOCKED",
+          "evidence": [],
+          "runs": []
+        }
+      ]
+    },
+    {
+      "id": "REQ-SAFE-ACTIONS",
+      "title": {
+        "en": "Restrict visualization requests",
+        "tr": "Görselleştirme isteklerini sınırlandırma"
+      },
+      "origin": "existing",
+      "component": "components/copilot/visualizationActions.js",
+      "assets": [],
+      "verificationStatus": "PASSED",
+      "validationStatus": null,
+      "missingEvidence": false,
+      "cases": [
+        {
+          "caseId": "CASE-ACTIONS",
+          "classification": "software",
+          "status": "PASSED",
+          "evidence": [
+            "EV-TESTS-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-ACTIONS",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-XR",
+      "title": {
+        "en": "Restore scene state after XR",
+        "tr": "XR sonrasında sahne durumunu geri yükleme"
+      },
+      "origin": "existing",
+      "component": "components/xrSession.js",
+      "assets": [],
+      "verificationStatus": "PASSED",
+      "validationStatus": "BLOCKED",
+      "missingEvidence": true,
+      "cases": [
+        {
+          "caseId": "CASE-XR",
+          "classification": "xr-emulator",
+          "status": "PASSED",
+          "evidence": [
+            "EV-XR-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-XR",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        },
+        {
+          "caseId": "CASE-PHYSICAL-XR",
+          "classification": "physical-headset",
+          "status": "BLOCKED",
+          "evidence": [],
+          "runs": []
+        }
+      ]
+    },
+    {
+      "id": "REQ-VV",
+      "title": {
+        "en": "Trace results to revisions and evidence",
+        "tr": "Sonuçları revizyona ve kanıta bağlama"
+      },
+      "origin": "proposed",
+      "component": "vv/model.js",
+      "assets": [],
+      "verificationStatus": "PASSED",
+      "validationStatus": null,
+      "missingEvidence": false,
+      "cases": [
+        {
+          "caseId": "CASE-INTEGRITY",
+          "classification": "software",
+          "status": "PASSED",
+          "evidence": [
+            "EV-TESTS-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-INTEGRITY",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-ACCESS",
+      "title": {
+        "en": "Support responsive V&V navigation",
+        "tr": "Uyarlanabilir D&G gezinmesini destekleme"
+      },
+      "origin": "proposed",
+      "component": "pages/Verification.js",
+      "assets": [],
+      "verificationStatus": "PASSED",
+      "validationStatus": null,
+      "missingEvidence": false,
+      "cases": [
+        {
+          "caseId": "CASE-VV-BROWSER",
+          "classification": "browser",
+          "status": "PASSED",
+          "evidence": [
+            "EV-BROWSER-06"
+          ],
+          "runs": [
+            {
+              "runId": "RUN-06-VV-BROWSER",
+              "revision": "REV-PHASE6"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

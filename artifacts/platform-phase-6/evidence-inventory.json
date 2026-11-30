@@ -11,7 +11,7 @@
       "status": "INCONCLUSIVE",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-5.2/validation-report.md",
-      "sha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "sha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "createdAt": null,
       "revision": "REV-PHASE52"
     },
@@ -25,7 +25,7 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-5.2/validation-report.md",
-      "sha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "sha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "createdAt": null,
       "revision": "REV-PHASE52"
     },
@@ -53,7 +53,7 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-4/cad-visualization-inventory.json",
-      "sha256": "3b1ca6149408952baa4ceb97aa9481c468a24619a6ecf129b1cabfdad40c067b",
+      "sha256": "8a5ff5259f15504b92a4b5477665fa2e5978e2b4055261cdb48fa755b986262e",
       "createdAt": null,
       "revision": "REV-PHASE4"
     },
@@ -67,7 +67,7 @@
       "status": "FAILED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-4/cad-cell-collisions-threshold.txt",
-      "sha256": "f99a993182e517d4472ad731b3b17abd0e990c669d5af78674b366c90d8b7341",
+      "sha256": "720154922027d9a4fd38204ac13466eff17d348047e5742da21953049925e0d7",
       "createdAt": null,
       "revision": "REV-PHASE4"
     },
@@ -81,7 +81,7 @@
       "status": "INCONCLUSIVE",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-3/mongodb-readonly.json",
-      "sha256": "6ec0175582e6be9d35848cf06fc1ba4cfe90829d7e894e3469cdbb1cef95a1b5",
+      "sha256": "1cdb503aef622109c5c86892d239718b436dfa21f57b72dea3272fd48a03230c",
       "createdAt": null,
       "revision": "REV-PHASE3"
     },
@@ -109,7 +109,7 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-5/webxr.json",
-      "sha256": "b645ce0fd739277b51d39f613729b93260fb1295d9c2b81ec274ad0070cd8dfb",
+      "sha256": "3b5d3cc0837a220b0a51a468191aeb0104f462694f016c35c0e47f9037f0de79",
       "createdAt": null,
       "revision": "REV-PHASE5"
     },
@@ -123,7 +123,7 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-6/synthetic-telemetry.json",
-      "sha256": "20518b32458e97b63b3091a370f9864db882d40451a02a6e74ca9c4ba27d66d7",
+      "sha256": "cdf83139d47c4c9d0064a4a0da9c8539c7b6e7fd633c9eb4d05294cc6e664f93",
       "createdAt": "2026-11-29T23:20:16.101Z",
       "revision": "REV-PHASE6"
     },
@@ -137,7 +137,7 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-6/kinematics.json",
-      "sha256": "2817df6f84348e81aa773f4f2f740760f2c15151e0733adbc8ba16d6e20ecab1",
+      "sha256": "1058da442d07dd857ed8630052ea97ed2473f026dabd149804c20992f54cab2e",
       "createdAt": "2026-11-29T23:34:03.259Z",
       "revision": "REV-PHASE6"
     },
@@ -151,7 +151,7 @@
       "status": "PASSED",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-6/mesh-fidelity.json",
-      "sha256": "eff8053b3bf87aa58092b61249c6b6f21f35660a5cbbb3bc8b574272dfe85c20",
+      "sha256": "e77165c0860bfcfc046afe3369ec07936625995d8df68d7ef22313a10b07c650",
       "createdAt": "2026-11-29T23:20:23.723Z",
       "revision": "REV-PHASE6"
     },
@@ -165,8 +165,92 @@
       "status": "INCONCLUSIVE",
       "access": "APPROVED_METADATA",
       "reference": "artifacts/platform-phase-6/cable-chain.json",
-      "sha256": "c1470b86ed23038a911ca37634be1c4b31cc69ccda8db6f08431691329f37284",
+      "sha256": "adf1317629eb29a587314b43f02bb8500ffb65e20a3e47a8be8b956f5e93ca0e",
       "createdAt": "2026-11-29T23:22:39.427Z",
+      "revision": "REV-PHASE6-INITIAL"
+    },
+    {
+      "id": "EV-TESTS-06",
+      "title": {
+        "en": "Automated regression execution",
+        "tr": "Otomatik regresyon yürütmesi"
+      },
+      "classification": "software",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/automated-results.json",
+      "sha256": "5ea2f70426f9bb25cec4fca30a64b2411aeb957d73b5668ff15012135af9eef9",
+      "createdAt": "2026-11-30T10:00:19.214Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-BROWSER-06",
+      "title": {
+        "en": "Phase 6 desktop and mobile browser execution",
+        "tr": "Faz 6 masaüstü ve mobil tarayıcı yürütmesi"
+      },
+      "classification": "browser",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/browser-results.json",
+      "sha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "createdAt": "2026-11-30T10:08:12.316Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-XR-06",
+      "title": {
+        "en": "Phase 6 XR emulator execution",
+        "tr": "Faz 6 XR emülatörü yürütmesi"
+      },
+      "classification": "xr-emulator",
+      "status": "PASSED",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/webxr-results.json",
+      "sha256": "1d6fa711bdeca4030335b899f3c00f3dc19776bbe217ea63c91ce2766756d93f",
+      "createdAt": "2026-11-30T10:08:12.316Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-GPU-06",
+      "title": {
+        "en": "Phase 6 headed hardware comparisons",
+        "tr": "Faz 6 görünür tarayıcı donanım karşılaştırmaları"
+      },
+      "classification": "gpu",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/candidate-performance.json",
+      "sha256": "14845487cea464b84442a64369e301b1886222578a41ca960b4cf9f113c79d66",
+      "createdAt": "2026-11-30T10:08:21.324Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CHAIN-GLSL",
+      "title": {
+        "en": "Per-pose chain intersection and authored GLSL comparison",
+        "tr": "Poz bazında zincir kesişimi ve üretim GLSL karşılaştırması"
+      },
+      "classification": "model",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/cable-chain-classified.json",
+      "sha256": "dd3086fdd8d3220b54e14b6f095d54be18304ac6efe973445eece413704c01c3",
+      "createdAt": "2026-11-30T09:31:36.615Z",
+      "revision": "REV-PHASE6"
+    },
+    {
+      "id": "EV-CHAIN-ANGLE",
+      "title": {
+        "en": "Authored chain GLSL comparison on the benchmark renderer",
+        "tr": "Ölçüm çizicisinde zincir GLSL karşılaştırması"
+      },
+      "classification": "model",
+      "status": "INCONCLUSIVE",
+      "access": "APPROVED_METADATA",
+      "reference": "artifacts/platform-phase-6/cable-chain-hardware.json",
+      "sha256": "3172fdb2cec4d5ee26a95e950e915701ea855c01dd4912d64a4cf2dd1c619cc0",
+      "createdAt": "2026-11-30T09:38:53.730Z",
       "revision": "REV-PHASE6"
     }
   ]

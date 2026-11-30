@@ -8,7 +8,7 @@
       "branch": "platform/historical-analytics",
       "tag": null,
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
-      "modelSha256": "60f9f909c150d03b9f9548f6d202a4e01f1dd7b8cb2f2dfe813501dede00290f"
+      "modelSha256": "3f2ffd90f550f4bf702b994ebaf0b96b1397d1c431208869b5a6edbf6f8a5e92"
     },
     {
       "id": "REV-PHASE4",
@@ -16,7 +16,7 @@
       "branch": "platform/advanced-graphics-xr",
       "tag": null,
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
-      "modelSha256": "d3a219f89ac70021a638247e5d2717925e6f54daf4224330daff4d410e4d95e1"
+      "modelSha256": "f461847d9ae3ba1b3b35adc406c77269bf40b2cc03b69c4b656b5e777609775c"
     },
     {
       "id": "REV-PHASE5",
@@ -24,7 +24,7 @@
       "branch": "platform/industrial-ai-intelligence",
       "tag": null,
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
-      "modelSha256": "08fd56a8970ba52fb8d8bfb27c83c49ee6e3cb8ab68363ddb1bf02aaf29dc03e"
+      "modelSha256": "c42dadbbc27efa26a1bb4d2d8aae46bf91701bb0bc5c29397cbb82827d664e90"
     },
     {
       "id": "REV-PHASE51",
@@ -32,7 +32,7 @@
       "branch": "platform/critical-performance-recovery",
       "tag": null,
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
-      "modelSha256": "330342420ac178d406c28aa1801f46ecdfe268b54222d40fa86bca129e33fdc9"
+      "modelSha256": "8a8637b6d940398a0c1092afa78e9d1de41b72021257255226412ff99a71d4e6"
     },
     {
       "id": "REV-PHASE52",
@@ -40,15 +40,31 @@
       "branch": "platform/critical-performance-recovery",
       "tag": "phase-5.2-rc.1",
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
-      "modelSha256": "330342420ac178d406c28aa1801f46ecdfe268b54222d40fa86bca129e33fdc9"
+      "modelSha256": "8a8637b6d940398a0c1092afa78e9d1de41b72021257255226412ff99a71d4e6"
     },
     {
-      "id": "REV-PHASE6",
+      "id": "REV-PHASE6-INITIAL",
       "commit": "939cf7e31276a8e3fa829b5042442f947a66d2d0",
       "branch": "platform/verification-validation",
       "tag": null,
       "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
-      "modelSha256": "e315a85944d29979207a42b37ef0537ad6630b7d78713e8c32560992c2b69860"
+      "modelSha256": "e9b934bef4ccd2347b92f5b0d67bcb67f6c730bb742b386ba8827190614510d1"
+    },
+    {
+      "id": "REV-PHASE6",
+      "commit": "664dd74ebfd2fe7c40b7e98c0cdc48ac57528b5f",
+      "branch": "platform/verification-validation",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "e9b934bef4ccd2347b92f5b0d67bcb67f6c730bb742b386ba8827190614510d1"
+    },
+    {
+      "id": "REV-PHASE6-BENCHMARK",
+      "commit": "f25bd6e020503a966bc7a44eb1ff3c695d6023aa",
+      "branch": "platform/verification-validation",
+      "tag": null,
+      "lockSha256": "9baa9b36989f0870a29f0eaccb167a4b1198004579b90025200975eee16d9a83",
+      "modelSha256": "e9b934bef4ccd2347b92f5b0d67bcb67f6c730bb742b386ba8827190614510d1"
     }
   ],
   "runs": [
@@ -64,7 +80,7 @@
       ],
       "archived": true,
       "executedAt": null,
-      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "fixtureSha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "command": "See Phase 5.2 validation report",
       "environment": {
         "os": "Windows",
@@ -85,7 +101,7 @@
       ],
       "archived": true,
       "executedAt": null,
-      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "fixtureSha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "command": "See Phase 5.2 validation report",
       "environment": {
         "os": "Windows",
@@ -106,7 +122,7 @@
       ],
       "archived": true,
       "executedAt": null,
-      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "fixtureSha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "command": "See Phase 5.2 validation report",
       "environment": {
         "os": "Windows",
@@ -127,7 +143,7 @@
       ],
       "archived": true,
       "executedAt": null,
-      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "fixtureSha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "command": "See Phase 5.2 validation report",
       "environment": {
         "os": "Windows",
@@ -148,7 +164,7 @@
       ],
       "archived": true,
       "executedAt": null,
-      "fixtureSha256": "08c48a2790294509644d3151f81b53e58e992a7161622e1b4ae48cce21cdd40b",
+      "fixtureSha256": "cdb42d5a2831dcf29a80982169bba7fc1520a7941fad78ac8fc202734dbd90fd",
       "command": "See Phase 5.2 validation report",
       "environment": {
         "os": "Windows",
@@ -167,6 +183,8 @@
       ],
       "revision": "REV-PHASE6",
       "classification": "synthetic",
+      "originRevision": "REV-PHASE6-INITIAL",
+      "carriedForward": true,
       "executedAt": "2026-11-29T23:20:16.101Z",
       "fixtureSha256": "de7da51face2b1ba0df8c3757c9f9b2a33008a10f02b47e84b5a3d6d6bf1d918",
       "command": "node scripts/vv/synthetic-telemetry.mjs",
@@ -187,6 +205,8 @@
       ],
       "revision": "REV-PHASE6",
       "classification": "model",
+      "originRevision": "REV-PHASE6-INITIAL",
+      "carriedForward": true,
       "executedAt": "2026-11-29T23:34:03.259Z",
       "fixtureSha256": "c2927d7cd3a6b64f247b3eac6169fbf41503e2aba1e69d26811c3a889c0a0001",
       "command": "node scripts/vv/kinematics.mjs",
@@ -207,6 +227,8 @@
       ],
       "revision": "REV-PHASE6",
       "classification": "cad",
+      "originRevision": "REV-PHASE6-INITIAL",
+      "carriedForward": true,
       "executedAt": "2026-11-29T23:20:23.723Z",
       "fixtureSha256": "39e1af764608f5ecfbf22e9664a454f6ee2d35f09f3f58fbfd7dc9041406b6e6",
       "command": "node scripts/vv/mesh-fidelity.mjs",
@@ -225,8 +247,10 @@
       "evidence": [
         "EV-CHAIN"
       ],
-      "revision": "REV-PHASE6",
+      "revision": "REV-PHASE6-INITIAL",
       "classification": "model",
+      "originRevision": "REV-PHASE6-INITIAL",
+      "carriedForward": false,
       "executedAt": "2026-11-29T23:22:39.427Z",
       "fixtureSha256": "2caf244b8dd87ffa3c1aa96fc32dc319ee73ad350a36ad7349eac1bf971ba86f",
       "command": "node scripts/vv/cable-chain.mjs",
@@ -236,6 +260,271 @@
       },
       "repetitions": 1,
       "limitation": "null means no distance found within the 20 mm screening cutoff. LOD lo, sampled authored axis positions, CPU fold mapped to matching triangle vertices. GPU precision and real cable geometry are outside scope."
+    },
+    {
+      "id": "RUN-06-INTEGRITY",
+      "caseId": "CASE-INTEGRITY",
+      "experimentId": "EXP-AUDIT",
+      "status": "PASSED",
+      "evidence": [
+        "EV-TESTS-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "software",
+      "executedAt": "2026-11-30T10:00:19.214Z",
+      "fixtureSha256": "5ea2f70426f9bb25cec4fca30a64b2411aeb957d73b5668ff15012135af9eef9",
+      "command": "node scripts/vv/verify.mjs",
+      "environment": {
+        "os": "win32",
+        "node": "v24.17.0",
+        "build": "CI test"
+      },
+      "repetitions": 1,
+      "testCount": 152
+    },
+    {
+      "id": "RUN-06-COPILOT",
+      "caseId": "CASE-COPILOT",
+      "experimentId": "EXP-RETRIEVAL",
+      "status": "PASSED",
+      "evidence": [
+        "EV-TESTS-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "software",
+      "executedAt": "2026-11-30T10:00:19.214Z",
+      "fixtureSha256": "5ea2f70426f9bb25cec4fca30a64b2411aeb957d73b5668ff15012135af9eef9",
+      "command": "node scripts/vv/verify.mjs",
+      "environment": {
+        "os": "win32",
+        "node": "v24.17.0",
+        "build": "CI test"
+      },
+      "repetitions": 1,
+      "testCount": 152
+    },
+    {
+      "id": "RUN-06-ACTIONS",
+      "caseId": "CASE-ACTIONS",
+      "experimentId": "EXP-RETRIEVAL",
+      "status": "PASSED",
+      "evidence": [
+        "EV-TESTS-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "software",
+      "executedAt": "2026-11-30T10:00:19.214Z",
+      "fixtureSha256": "5ea2f70426f9bb25cec4fca30a64b2411aeb957d73b5668ff15012135af9eef9",
+      "command": "node scripts/vv/verify.mjs",
+      "environment": {
+        "os": "win32",
+        "node": "v24.17.0",
+        "build": "CI test"
+      },
+      "repetitions": 1,
+      "testCount": 152
+    },
+    {
+      "id": "RUN-06-ASSET",
+      "caseId": "CASE-ASSET",
+      "experimentId": "EXP-INTERACTION",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BROWSER-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "browser",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "command": "Existing browser suites and node scripts/vv/browser.cjs",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "chrome": "158.0.8127.37"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-CAMERA",
+      "caseId": "CASE-CAMERA",
+      "experimentId": "EXP-INTERACTION",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BROWSER-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "browser",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "command": "Existing browser suites and node scripts/vv/browser.cjs",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "chrome": "158.0.8127.37"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-ENGINEERING",
+      "caseId": "CASE-ENGINEERING",
+      "experimentId": "EXP-INTERACTION",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BROWSER-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "browser",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "command": "Existing browser suites and node scripts/vv/browser.cjs",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "chrome": "158.0.8127.37"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-QUALITY",
+      "caseId": "CASE-QUALITY",
+      "experimentId": "EXP-RENDER",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BROWSER-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "browser",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "command": "Existing browser suites and node scripts/vv/browser.cjs",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "chrome": "158.0.8127.37"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-HISTORY",
+      "caseId": "CASE-HISTORY",
+      "experimentId": "EXP-REPLAY",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BROWSER-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "browser",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "command": "Existing browser suites and node scripts/vv/browser.cjs",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "chrome": "158.0.8127.37"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-VV-BROWSER",
+      "caseId": "CASE-VV-BROWSER",
+      "experimentId": "EXP-INTERACTION",
+      "status": "PASSED",
+      "evidence": [
+        "EV-BROWSER-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "browser",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "8bdc5df79daa1ba2d75014d880ed83bba49245967bd7d4200a94193507ec16cd",
+      "command": "Existing browser suites and node scripts/vv/browser.cjs",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "chrome": "158.0.8127.37"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-XR",
+      "caseId": "CASE-XR",
+      "experimentId": "EXP-XR",
+      "status": "PASSED",
+      "evidence": [
+        "EV-XR-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "xr-emulator",
+      "executedAt": "2026-11-30T10:08:12.316Z",
+      "fixtureSha256": "1d6fa711bdeca4030335b899f3c00f3dc19776bbe217ea63c91ce2766756d93f",
+      "command": "node scripts/platform-browser-check.cjs xr spatial phase5",
+      "environment": {
+        "os": "win32",
+        "build": "CRA production",
+        "device": "Meta Quest 3 IWER emulator"
+      },
+      "repetitions": 1
+    },
+    {
+      "id": "RUN-06-GPU",
+      "caseId": "CASE-GPU",
+      "experimentId": "EXP-RENDER",
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-GPU-06"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "gpu",
+      "originRevision": "REV-PHASE6-BENCHMARK",
+      "executedAt": "2026-11-30T10:08:21.324Z",
+      "fixtureSha256": "14845487cea464b84442a64369e301b1886222578a41ca960b4cf9f113c79d66",
+      "command": "node scripts/profile-runtime.cjs --preset desktop / vv-workflows / extended-vv",
+      "environment": {
+        "os": "Windows",
+        "build": "CRA production / headed Chrome"
+      },
+      "repetitions": 2
+    },
+    {
+      "id": "RUN-06-CHAIN-GLSL",
+      "caseId": "CASE-CHAIN",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-CHAIN-GLSL"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "model",
+      "executedAt": "2026-11-30T09:31:36.615Z",
+      "fixtureSha256": "dd3086fdd8d3220b54e14b6f095d54be18304ac6efe973445eece413704c01c3",
+      "supersedes": "RUN-06-CHAIN",
+      "command": "node scripts/vv/cable-chain.mjs --shader",
+      "repetitions": 1,
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js and Chrome WebGL2",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      }
+    },
+    {
+      "id": "RUN-06-CHAIN-ANGLE",
+      "caseId": "CASE-CHAIN",
+      "experimentId": "EXP-TRANSFORM",
+      "status": "INCONCLUSIVE",
+      "evidence": [
+        "EV-CHAIN-ANGLE"
+      ],
+      "revision": "REV-PHASE6",
+      "classification": "model",
+      "executedAt": "2026-11-30T09:38:53.730Z",
+      "fixtureSha256": "3172fdb2cec4d5ee26a95e950e915701ea855c01dd4912d64a4cf2dd1c619cc0",
+      "supersedes": "RUN-06-CHAIN",
+      "command": "node scripts/vv/cable-chain.mjs --shader-hardware",
+      "repetitions": 1,
+      "environment": {
+        "os": "win32",
+        "build": "offline Node.js and Chrome WebGL2",
+        "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
     }
   ]
 }

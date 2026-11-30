@@ -9,6 +9,14 @@
     "replay": { "scenario": "history", "seconds": 20, "runs": 2 },
     "walking": { "scenario": "walking", "seconds": 20, "runs": 2 },
     "vv-workflows": { "scenario": "vv-workflows", "seconds": 30, "runs": 2, "compareAgainst": "default" },
+    "vv-closed": { "scenario": "default", "seconds": 12, "runs": 1, "compare": false },
+    "vv-overview": { "scenario": "vv-overview", "seconds": 12, "runs": 1, "compareAgainst": "default" },
+    "vv-requirements": { "scenario": "vv-requirements", "seconds": 12, "runs": 1, "compareAgainst": "default" },
+    "vv-traceability": { "scenario": "vv-traceability", "seconds": 12, "runs": 1, "compareAgainst": "default" },
+    "vv-evidence": { "scenario": "vv-evidence", "seconds": 12, "runs": 1, "compareAgainst": "default" },
+    "vv-reports": { "scenario": "vv-reports", "seconds": 12, "runs": 1, "compareAgainst": "default" },
+    "vv-copilot": { "scenario": "vv-copilot", "seconds": 12, "runs": 1, "compareAgainst": "default" },
+    "extended-vv": { "scenario": "extended-vv", "seconds": 600, "runs": 1, "compareAgainst": "extended" },
     "extended": { "scenario": "extended", "seconds": 600, "runs": 1 }
   },
   "referenceDirectories": [

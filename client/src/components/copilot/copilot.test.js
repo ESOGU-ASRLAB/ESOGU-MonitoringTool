@@ -186,6 +186,18 @@ test('copilot engine delivers evidence-based EN/TR answers, blocks prompt inject
   const cal = await queryCopilot('Has physical TCP calibration been verified?', { language: 'en', context, retriever, allowRemoteProvider: false });
   expect(cal.classification).toBe(DATA_CLASSIFICATIONS.UNVERIFIED);
 
+  const historicalValidation = await queryCopilot('Why is production historical validation unavailable?', { language: 'en', context, retriever });
+  expect(historicalValidation.classification).toBe(DATA_CLASSIFICATIONS.UNAVAILABLE);
+  expect(historicalValidation.citations.map(({ section }) => section)).toContain('EV-HISTORY');
+
+  const source = await queryCopilot('What is the source of this result?', { language: 'en', context, retriever });
+  expect(source.answer).toMatch(/evidence, requirement, or experiment ID/);
+  expect(source.citations).toEqual([]);
+
+  const evidence = await queryCopilot('What is the evidence EV-BASE-GPU?', { language: 'en', context, retriever });
+  expect(evidence.answer).toMatch(/EV-BASE-GPU.*GPU/);
+  expect(evidence.citations.map(({ section }) => section)).toContain('EV-BASE-GPU');
+
   const p4 = await queryCopilot('What performance improvements were achieved in Phase 4?', { language: 'en', context, retriever, allowRemoteProvider: false });
   expect(p4.answer).toContain('1569');
   expect(p4.answer).toContain('45.85');

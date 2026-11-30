@@ -1,0 +1,1032 @@
+{
+  "executedAt": "2026-11-30T09:38:53.730Z",
+  "classification": "model",
+  "thresholdMm": 20,
+  "nearZeroMm": 0.001,
+  "models": [
+    {
+      "robot": "robot1",
+      "chain": {
+        "asset": "client/public/meshes/bus-inspection/robot1/lo/axis1_chain.glb",
+        "sha256": "d3ea65177bbaf99a0829cfeaba893a397da4fe253145d8eceadc3969d5fa9170"
+      },
+      "carriage": {
+        "asset": "client/public/meshes/bus-inspection/robot1/lo/axis1_carriage.glb",
+        "sha256": "2aebe1c91e1ff721a46b89956bbff012a7e6b3c6c910328fc135579a47370c2f"
+      },
+      "vertices": 30384,
+      "uniforms": {
+        "uArcAxis": [
+          1,
+          0,
+          0
+        ],
+        "uSepAxis": [
+          0,
+          0,
+          1
+        ],
+        "uArcOrigin": -2960.7696533203125,
+        "uAnchor": -4376,
+        "uTowed": -11499,
+        "uLength": 8533.534049987793,
+        "uRadius": 117.3228631560011,
+        "uCentreSep": -787.5490486621857,
+        "uSpacing": 234.6457263120022,
+        "uFoldDir": -1
+      }
+    },
+    {
+      "robot": "robot2",
+      "chain": {
+        "asset": "client/public/meshes/bus-inspection/robot2/lo/axis1_chain.glb",
+        "sha256": "f112ec31f40f07501927140b15f333ec99b1cd6e02fc4328635b16ee81f7f9f9"
+      },
+      "carriage": {
+        "asset": "client/public/meshes/bus-inspection/robot2/lo/axis1_carriage.glb",
+        "sha256": "19d170cd08283064460b79494c28bcb45d65c27840ab9c4aa0a4e9e71d6cc90e"
+      },
+      "vertices": 30401,
+      "uniforms": {
+        "uArcAxis": [
+          1,
+          0,
+          0
+        ],
+        "uSepAxis": [
+          0,
+          0,
+          1
+        ],
+        "uArcOrigin": -2963.1404876708984,
+        "uAnchor": -4376,
+        "uTowed": -11499,
+        "uLength": 8533.463478088379,
+        "uRadius": 117.30264579605787,
+        "uCentreSep": -787.5716090202332,
+        "uSpacing": 234.60529159211575,
+        "uFoldDir": -1
+      }
+    }
+  ],
+  "shaderEquivalence": {
+    "renderer": "ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "shaderSha256": "aa8789836186edc8c9d07feef803ab91a35505eee95250017a6c9e0f264ca666",
+    "toleranceMm": 0.01,
+    "maximumVertexDifferenceMm": 0.008120462954303534,
+    "matchingScreenClasses": 22,
+    "screenedCases": 22
+  },
+  "staticBelowThreshold": 16,
+  "foldedBelowThreshold": 22,
+  "note": "Narrow-phase triangle intersection takes precedence over bounded nearest points. OUTSIDE_SCREENING_WINDOW gives no exact distance. The sampled dimension is pose, not surface. Single-precision BVH and shader calculations represent only the displayed LOD; positive or zero numerical values do not validate installed clearance.",
+  "status": "INCONCLUSIVE",
+  "record": [
+    {
+      "robot": "robot1",
+      "axis1Mm": 0,
+      "axis2Mm": 400,
+      "towedMm": -11499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.004774700375611313
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 200,
+      "axis2Mm": 400,
+      "towedMm": -11299,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.2,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.006482467552658634
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 500,
+      "axis2Mm": 400,
+      "towedMm": -10999,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.5,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0038596021109967415
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 1000,
+      "axis2Mm": 400,
+      "towedMm": -10499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.002198918669902887
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 2000,
+      "axis2Mm": 400,
+      "towedMm": -9499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -2,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0013287959581379863
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 4000,
+      "axis2Mm": 400,
+      "towedMm": -7499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -4,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0013287959581379863
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 6000,
+      "axis2Mm": 400,
+      "towedMm": -5499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -6,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0019082797281243947
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 8000,
+      "axis2Mm": 400,
+      "towedMm": -3499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -8,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0013287959581379863
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 10000,
+      "axis2Mm": 400,
+      "towedMm": -1499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -10,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "OUTSIDE_SCREENING_WINDOW",
+        "distanceMm": null
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0019258850123171222
+      },
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 12000,
+      "axis2Mm": 400,
+      "towedMm": 501,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -12,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "OUTSIDE_SCREENING_WINDOW",
+        "distanceMm": null
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0013914844429408016
+      },
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot1",
+      "axis1Mm": 15247,
+      "axis2Mm": 400,
+      "towedMm": 3748,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -15.247,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "OUTSIDE_SCREENING_WINDOW",
+        "distanceMm": null
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.008109956124149728
+      },
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 9.094947017729282e-13,
+      "sectionMm": 380.2404999732971,
+      "runSpacingMm": 234.6457263120022
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 0,
+      "axis2Mm": 2600,
+      "towedMm": -11499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.004777675730550706
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 200,
+      "axis2Mm": 2600,
+      "towedMm": -11299,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.2,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.00666106906844085
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 500,
+      "axis2Mm": 2600,
+      "towedMm": -10999,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.5,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.004696301365755131
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 1000,
+      "axis2Mm": 2600,
+      "towedMm": -10499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -1,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0028832880550498543
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 2000,
+      "axis2Mm": 2600,
+      "towedMm": -9499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -2,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.002871558539973714
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 4000,
+      "axis2Mm": 2600,
+      "towedMm": -7499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -4,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.002871558539973714
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 6000,
+      "axis2Mm": 2600,
+      "towedMm": -5499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -6,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0028710945496860357
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 8000,
+      "axis2Mm": 2600,
+      "towedMm": -3499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -8,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0019524501984309194
+      },
+      "staticDistanceMm": 0,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 10000,
+      "axis2Mm": 2600,
+      "towedMm": -1499,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -10,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "OUTSIDE_SCREENING_WINDOW",
+        "distanceMm": null
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0016869272825819142
+      },
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 12000,
+      "axis2Mm": 2600,
+      "towedMm": 501,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -12,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "OUTSIDE_SCREENING_WINDOW",
+        "distanceMm": null
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.0019221920366999028
+      },
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 0,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    },
+    {
+      "robot": "robot2",
+      "axis1Mm": 15247,
+      "axis2Mm": 2600,
+      "towedMm": 3748,
+      "chainToCarriage": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -15.247,
+        0,
+        0,
+        1
+      ],
+      "static": {
+        "classification": "OUTSIDE_SCREENING_WINDOW",
+        "distanceMm": null
+      },
+      "cpuFolded": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0
+      },
+      "runtime": {
+        "classification": "TRIANGLE_INTERSECTION",
+        "distanceMm": 0,
+        "discrepancyMm": 0.008120462954303534
+      },
+      "staticDistanceMm": null,
+      "foldedDistanceMm": 0,
+      "anchorErrorMm": 0,
+      "towedErrorMm": 9.094947017729282e-13,
+      "sectionMm": 380.237340927124,
+      "runSpacingMm": 234.60529159211575
+    }
+  ]
+}

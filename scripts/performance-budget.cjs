@@ -68,6 +68,7 @@ function metrics(report) {
   return {
     averageFps: summary.averageFps,
     medianFps: summary.medianFps,
+    frameP50Ms: summary.ms.p50,
     frameP95Ms: summary.ms.p95,
     frameP99Ms: summary.ms.p99,
     longFrames: longFrames.length,
@@ -84,6 +85,7 @@ function metrics(report) {
     drawingBufferPixels: pixels('drawingBuffer'),
     composerPixels: report.experiment !== 'extended' || report.dynamicComposerSampling ? pixels('composerBuffer') : null,
     canvasCommits: react.canvasCommits,
+    mainThreadLongTasks: report.tasks?.length ?? 0,
     ...report.complexity,
   };
 }
@@ -122,7 +124,9 @@ function evaluate({ reports, references, metadata, compare, compareAgainst, expe
     valid(report) && !reading.conditions.recorded && !reading.conditions.traced
     && reading.conditions.rendererClass !== 'unknown' && reading.conditions.driverRenderer
     && (!referenceMetadata.machine || JSON.stringify(referenceMetadata.machine) === JSON.stringify(metadata.machine))
-    && (!referenceMetadata.powerSource || referenceMetadata.powerSource === metadata.powerSource)
+    && ((!metadata.requirePower && !referenceMetadata.powerSource) || referenceMetadata.powerSource === metadata.powerSource)
+    && ((!metadata.requirePower && !referenceMetadata.power?.scheme) || referenceMetadata.power?.scheme === metadata.power?.scheme)
+    && ((!metadata.requirePower && referenceMetadata.power?.overlay == null) || referenceMetadata.power?.overlay === metadata.power?.overlay)
     && JSON.stringify({ ...reading.conditions, experiment: compareAgainst ?? reading.conditions.experiment })
       === JSON.stringify(conditions(report, referenceMetadata))));
   const breaches = readings.map(({ metrics: values, growth }, index) => {

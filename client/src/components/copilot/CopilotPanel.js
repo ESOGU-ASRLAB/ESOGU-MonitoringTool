@@ -5,7 +5,7 @@ import GuideAvatar from '../guide/GuideAvatar';
 import { GUIDE_UI } from '../guide/guideLanguage';
 import { getGuideTopics } from '../guide/guidePresentation';
 import { normalize } from '../guide/guideAnswers';
-import { answerCopilotSync, fetchProviderStatus, queryCopilot } from './copilotEngine';
+import { answerCopilotSync, fetchProviderStatus, isVerificationQuestion, queryCopilot } from './copilotEngine';
 import { loadAuthorizedRetriever } from './ragRetriever';
 import {
   downloadReportFile,
@@ -151,7 +151,8 @@ export default function CopilotPanel({
       },
     ]);
 
-    if (!providerStatus.configured || syncResult.policyBlocked) {
+    const verification = isVerificationQuestion(text);
+    if (syncResult.policyBlocked || (!providerStatus.configured && !verification)) {
       return;
     }
 
@@ -175,7 +176,7 @@ export default function CopilotPanel({
 
     (async () => {
       try {
-        const activeRetriever = retriever || await loadAuthorizedRetriever();
+        const activeRetriever = verification ? retriever : retriever || await loadAuthorizedRetriever();
         if (!retriever && !controller.signal.aborted) setRetriever(activeRetriever);
         const remote = await queryCopilot(text, {
           language,
@@ -186,10 +187,18 @@ export default function CopilotPanel({
           history: historyTurns,
           retriever: activeRetriever,
           providerStatus,
+          allowRemoteProvider: !verification,
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
         setTurns((old) => old.map((entry) => (entry.id === turnId ? { ...entry, remoteResult: remote } : entry)));
+      } catch (error) {
+        if (!controller.signal.aborted && verification) {
+          const message = language === 'tr' ? 'Doğrulama kanıtları yüklenemedi. Yeniden deneyin.' : 'Verification evidence could not load. Try again.';
+          setTurns((old) => old.map((entry) => (entry.id === turnId ? {
+            ...entry, remoteResult: { ...syncResult, answer: message, citations: [], limitations: [], proposedAction: null },
+          } : entry)));
+        }
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null;
