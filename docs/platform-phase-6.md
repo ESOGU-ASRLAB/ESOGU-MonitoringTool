@@ -81,7 +81,7 @@ node scripts/vv/verify.mjs
 node scripts/vv/synthetic-telemetry.mjs
 node scripts/vv/kinematics.mjs
 node scripts/vv/mesh-fidelity.mjs
-node scripts/vv/cable-chain.mjs
+node scripts/vv/cable-chain.mjs --shader
 $env:CI = 'true'
 npm.cmd --prefix client run build
 python -m http.server 4176 --bind 127.0.0.1 --directory client/build
@@ -90,16 +90,67 @@ python -m http.server 4176 --bind 127.0.0.1 --directory client/build
 Diğer kabukta `PLATFORM_ORIGIN=http://127.0.0.1:4176` ve kurulu Playwright/Chrome yollarını ayarlayın. `node scripts/vv/browser.cjs` D&G arayüzünü denetler. Mevcut tarayıcı, mobil ve XR komutları Faz 5.2 kılavuzunda yer alır.
 
 ```powershell
-node scripts/profile-runtime.cjs --preset desktop --baseline .tmp/phase52/repeat-desktop-set --require-baseline
-node scripts/profile-runtime.cjs --preset vv-workflows --baseline .tmp/phase52/repeat-desktop-set --require-baseline
-node scripts/profile-runtime.cjs --preset engineering
-node scripts/profile-runtime.cjs --preset replay
-node scripts/profile-runtime.cjs --preset copilot
-node scripts/profile-runtime.cjs --preset walking
-node scripts/profile-runtime.cjs --preset extended --size 1920x1080
+node scripts/profile-runtime.cjs --preset desktop --reference-build ../ESOGU-MonitoringTool-phase52/client/build --require-ac --require-baseline --runs 2 --output .tmp/phase6/ac-interleaved
+node scripts/profile-runtime.cjs --preset vv-workflows --baseline .tmp/phase6/ac-interleaved --require-ac --require-baseline
+node scripts/profile-runtime.cjs --preset extended-vv --size 1920x1080 --baseline .tmp/phase52/final-extended --require-ac
 ```
 
-Yeni `vv-workflows` ölçümü açılış kamerasını, kaliteyi, süreyi ve çiziciyi korur. Bağımsız değişken, D&G diyaloğunun açık olması ve gereksinim filtresi, kanıt detayı ve rapor üretiminin çalıştırılmasıdır. Masaüstü referansı için Phase 5.2 ölçümleri kullanılır. Ham referans yoksa aynı donanımda `fd3de50` derlenerek referans yeniden alınabilir. Arşivlenmiş 5.1/5.2 değerleri aynı ölçümleri yeniden çalıştırmadan okunabilir. WebGL çizim aralığı, GPU yürütme süresi ve ekran sunum hızı farklı metriklerdir.
+Faz 5.2 referans derlemesi `fd3de50` kaynaklarıyla ayrı dizinde tutuldu. Karşılaştırma bir görünür Chrome oturumunda referans → aday → aday → referans sırasını her görünüm boyutunda yeniden başlattı. Her ölçüm ayrı tarayıcı bağlamında, normal `/` adresinde, tam fabrika yüklendikten sonra 30 saniye sürdü. `--require-ac` güç kaynağını her ölçümden önce ve işlemin sonunda doğrular. Güç şeması, AC güç kipi, pil durumu, süreç sayıları, Chrome, çizici, WebGL hızlandırma durumu, ekran yenileme tahmini, DPR ve gerçek çizim tamponu kaydedilir.
+
+Yeni `vv-workflows` ölçümü açılış kamerasını, kaliteyi, süreyi ve çiziciyi korur. Bağımsız değişken D&G diyaloğu ile gereksinim filtresi, izlenebilirlik, kanıt detayı ve rapor üretimidir. Kısa tanı koşulları `vv-closed`, `vv-overview`, `vv-requirements`, `vv-traceability`, `vv-evidence`, `vv-reports` ve `vv-copilot` ile ayrı ayrı ölçülür. `extended-vv` önceki 12 adımı aynı sırada tamamlar ve kalite Balanced’a döndükten sonra D&G etkileşimini ekler. WebGL çizim aralığı, GPU yürütme süresi ve ekran sunum hızı farklı metriklerdir.
+
+## AC güçte eşleştirilmiş masaüstü ölçümü
+
+Chrome 158.0.8127.37, Intel Arc 140V, ANGLE Direct3D11, 32.0.101.8860 sürücüsü, WebGL donanım hızlandırması, 60 Hz tahmini ve yerel DPR 2 kullanıldı. Windows şeması Balanced, AC güç kipi varsayılandı. Pil şarj olurken yüzde 28–32 aralığındaydı. Her iki derlemede Balanced uyarlamalı ölçekleme sonunda DPR 0,70’e indi. Arka plan Chrome, Edge, Node ve Python süreçleri sayıldı. Makine tamamen yalıtılmadı ve arka plan GPU çekişinin kaynağı doğrulanmadı.
+
+| CSS görünüm alanı | Gerçek WebGL tamponu | Faz 5.2 ortalama FPS | Faz 6 ortalama FPS | Faz 5.2 p95 | Faz 6 p95 | Bağıl bütçe |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1920×1080 | 1344×756 | 35,65 ve 34,41 | 34,45 ve 34,63 | 44,6–45,3 ms | 45,2–45,3 ms | Geçti |
+| 2250×958 | 1575×670 | 32,01 ve 33,41 | 33,34 ve 33,60 | 48,0–52,2 ms | 46,1–47,8 ms | Geçti |
+
+Bu eşleştirme Faz 6’ya özgü bir yavaşlama göstermedi. Önceki pil koşusundaki 1080p örnekleri 34,05–34,94 FPS ölçtü. Eşleştirilmiş AC koşusunda referans derleme de düşük mutlak FPS verdi. Arşivdeki yüksek FPS düzeyinin neden yeniden üretilemediği açık kaldı. Her iki derlemede iki Canvas React commit’i ve benzer gölge çağrısı dağılımı gözlendi. D&G modül işareti kapalı koşulda oluşmadı.
+
+### Bağımsız D&G ölçümleri
+
+1920×1080, Balanced, AC güç ve tam fabrika sahnesinde her durum 12 saniye ölçüldü. Her satırda iki Canvas commit’i, 473 geometri, 145 doku ve p95’te 275 gölge çizim çağrısı kaydedildi.
+
+| Durum | Ortalama FPS | Ortanca FPS | Kare süresi p50 / p95 / p99 (ms) | 100 ms üzeri kare | Ana iş parçacığında uzun iş |
+| --- | --- | --- | --- | --- | --- |
+| Kapalı | 30,88 | 33,90 | 29,5 / 45,5 / 124,5 | 6 | 1 |
+| Genel bakış | 30,44 | 34,13 | 29,3 / 54,8 / 139,7 | 5 | 3 |
+| Gereksinim filtresi | 31,38 | 35,46 | 28,2 / 52,4 / 127,3 | 7 | 3 |
+| İzlenebilirlik | 30,86 | 34,97 | 28,6 / 50,9 / 135,2 | 7 | 2 |
+| Kanıt tarama | 31,04 | 34,36 | 29,1 / 50,9 / 128,1 | 7 | 1 |
+| Rapor üretimi | 32,66 | 36,23 | 27,6 / 51,3 / 119,0 | 7 | 4 |
+| D&G Copilot sorgusu | 32,02 | 35,97 | 27,8 / 48,7 / 127,8 | 5 | 2 |
+
+Genel bakış ve gereksinim filtresinde p95, gereksinim, izlenebilirlik, kanıt ve rapor koşullarında 100 ms üzeri kare sıklığı tek örnekli sınırı aştı. Bu kısa tanı örneklerinin bütçe durumu `provisional` olarak saklanır. Çizim çağrısı ve GPU süreleri dahil ölçümler ayrı kaydedildi. [Aday performans kayıtları](../artifacts/platform-phase-6/candidate-performance.json)
+
+Birleşik D&G akışı, her çözünürlükte iki 30 saniyelik örnekle kapalı Faz 6 örneklerine karşı bütçeyi geçti. 1920×1080’de 32,98 ve 35,55 FPS ile 47,0 ve 42,9 ms p95 ölçüldü. 2250×958’de 33,78 ve 33,60 FPS ile 45,1 ve 46,2 ms p95 ölçüldü. Dört koşuda da Canvas iki React commit’i kaydetti.
+
+### İlk on dakikalık koşu
+
+AC gücünde 600 saniyelik ilk aday örneği 24,72 FPS, 93,2 ms p95 ve 198,8 ms p99 ölçtü. D&G akışı 16,82 FPS, hemen öncesindeki Balanced evresi 16,85 FPS verdi. Yürüyüş, mühendislik, geçmiş, tur ve üç kalite geçişi tamamlandı. Çevrimdışı Copilot yanıtı görüntülendi ve kaynak zamanlamasına dayanan test denetimi zaman aşımına uğradı. Test sürücüsü HTTP yanıtını doğrudan izleyecek şekilde güncellendi. İlk yakalamanın karşılaştırma sonucu `invalid` olarak korunur.
+
+Arşivdeki Faz 5.2 oturumu 51,12 FPS ve 28,1 ms p95 ölçtü. Tarayıcı, ekran ve sürücü kimlikleri eşleşir. Arşivde güç kipi ve arka plan iş yükü kaydı eksiktir. Aday 665, arşiv 264 adet 100 ms üzeri kare kaydetti. İki koşu da 571 geometri, 170 doku ve 63 programla sona erdi. Bunlar uzun oturum performans kabulünü açık tutar.
+
+## Uygulama envanteri
+
+| Alan | Dosyalar |
+| --- | --- |
+| Doğrudan `/vv/` rotası ve fabrika diyaloğu | `client/src/App.js`, `client/src/pages/Verification.*`, `DigitalTwin.js`, `Documentation.js`, `client/src/components/Navbar.js` |
+| Gereksinimler, vakalar, deneyler, kanıt ve raporlar | `client/src/vv/catalog.json`, `approved.json`, `model.js`, `registry.js`, `localRuns.js`, `reports.js` |
+| Sentetik deney, tekrar kaydı sözleşmesi ve fiziksel-dijital karşılaştırma | `client/src/vv/faults.js`, `comparison.js`, `client/src/components/history/{historyAdapter,recorder,recordingFile}.js` |
+| Çevrimdışı, iki dilli Copilot | `client/src/vv/copilot.js`, `client/src/components/copilot/{CopilotPanel,copilotEngine,toolRegistry}.js`, `client/public/assets/copilot/docs-index.json` |
+| Tekrarlanabilir kanıt ve regresyon | `scripts/vv/`, `scripts/profile-runtime.cjs`, `scripts/performance-budget.*`, `artifacts/platform-phase-6/` |
+
+Tam dosya listesi için `git diff --name-status fd3de50..HEAD` kullanılabilir.
+
+## Yazılım, tarayıcı ve kanıt bütünlüğü
+
+Son otomatik koşuda 99 istemci, 8 API ve 45 betik testi olmak üzere 152 test geçti. Başarısız veya atlanan test yok. Faz 5.2’nin 139 testi korundu. Yerleşim ve palet denetimleri ayrıca geçti. [Otomatik sonuçlar](../artifacts/platform-phase-6/automated-results.json)
+
+Sentetik telemetri, TCP ve görüntüleme ağı sonuçları ilk Faz 6 revizyonunda üretildi. Yayın aracı, ilgili fikstür ve kod özetlerini karşılaştırarak bunları aday kaydına taşıdı. İlk gözlemlerin zaman damgaları ve revizyonu saklanır. Dosya bütünlüğü `node scripts/vv/publish.mjs --revision=f25bd6e --verify` komutuyla yeniden denetlenebilir. [Kanıt envanteri](../artifacts/platform-phase-6/evidence-inventory.json) · [Deney kayıtları](../artifacts/platform-phase-6/experiment-runs.json) · [Güvenlik incelemesi](../artifacts/platform-phase-6/security-review.md)
 
 ## Güvenlik ve açık fiziksel geçerleme
 

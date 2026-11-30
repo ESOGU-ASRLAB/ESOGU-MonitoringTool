@@ -23,6 +23,7 @@ async function main() {
     const desktop = await context({ viewport: { width: 1536, height: 864 }, acceptDownloads: true });
     await desktop.goto(origin + '/?lod=vr&vrstats=0', { waitUntil: 'domcontentloaded' });
     await desktop.getByRole('button', { name: 'Walk', exact: true }).waitFor();
+    await desktop.waitForFunction(() => performance.getEntriesByName('matisse:first-interactive-factory').length > 0);
     assert.equal(await desktop.evaluate(() => performance.getEntriesByName('matisse:vv-module').length), 0);
     await desktop.getByRole('link', { name: 'V&V Center', exact: true }).click();
     const dialog = desktop.getByRole('dialog', { name: 'Verification & Validation' });

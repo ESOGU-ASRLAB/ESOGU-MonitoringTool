@@ -1,6 +1,6 @@
 # MATISSE IFARLAB-EDIH Monitoring Tool
 
-The [Verification & Validation Center](/vv/) links requirements, experiments and approved evidence to specific revisions. Its synthetic telemetry tools run locally on explicit activation. / D&G Merkezi gereksinimleri, deneyleri ve onaylı kanıtları belirli revizyonlarla ilişkilendirir. Sentetik telemetri denetimleri isteğe bağlı olarak yerelde çalışır. [Phase 6 engineering report / Faz 6 mühendislik raporu](docs/platform-phase-6.md)
+Open the Verification & Validation Center at `/vv/` in the running application to explore requirements, experiments and approved evidence for specific revisions. Its synthetic telemetry tools run locally on explicit activation. / Çalışan uygulamadaki `/vv/` adresinden D&G Merkezi’ni açarak gereksinimleri, deneyleri ve onaylı kanıtları revizyon bazında inceleyebilirsiniz. Sentetik telemetri denetimleri isteğe bağlı olarak yerelde çalışır. [Phase 6 engineering report / Faz 6 mühendislik raporu](docs/platform-phase-6.md)
 
 > [!WARNING]
 > **Unauthorised use and redistribution.** Third-party models, textures and logos
