@@ -8,6 +8,7 @@ raw-cad/
 /.tmp/phase4-baseline/
 /.tmp/phase52/
 /.tmp/phase6/
+/.tmp/phase61/
 
 node_modules/
 .env

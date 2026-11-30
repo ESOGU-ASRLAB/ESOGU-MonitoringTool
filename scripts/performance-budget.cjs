@@ -37,6 +37,7 @@ function conditions(report, metadata) {
     animation: browser.animation ?? 'normal',
     seconds: report.requestedDurationMs ?? (report.experiment === 'extended' ? 600000 : metadata.durationMs),
     experiment: report.experiment,
+    ...(report.scheduled && { fixture: metadata.benchmark?.fixtureSha256, lightweight: report.lightweight }),
     recorded: Boolean(metadata.record),
     traced: Boolean(report.traced),
     disabled: report.disabled,
@@ -174,7 +175,7 @@ function evaluate({ reports, references, metadata, compare, compareAgainst, expe
     : !compare ? 'smoke'
     : referenceMatches.some((matches) => !matches.length) ? 'unmatched'
     : keys.length || readings.length < budget.minimumMatchingRuns
-      || readings.some(({ conditions, growth }) => conditions.experiment === 'extended' && !growth)
+      || readings.some(({ conditions, growth }) => ['extended', 'extended-vv', 'common-long', 'common-balanced'].includes(conditions.experiment) && !growth)
       || referenceMatches.some((matches) => matches.length < budget.minimumMatchingRuns) ? 'provisional'
     : 'pass';
   return { status, regressions, breaches, readings,

@@ -6,14 +6,17 @@ const { createHash } = require('node:crypto');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { gzipSync } = require('node:zlib');
+const { setTimeout: delay } = require('node:timers/promises');
 const { budget, evaluate, readReference, rendererClass } = require('./performance-budget.cjs');
+const stability = require('./stability-scenario.json');
 
 const args = process.argv.slice(2);
 const options = args[0]?.startsWith('--') ? parseArgs({ args, options: {
   preset: { type: 'string' }, size: { type: 'string', multiple: true }, build: { type: 'string' },
   output: { type: 'string' }, baseline: { type: 'string' }, runs: { type: 'string' },
   software: { type: 'boolean' }, 'require-baseline': { type: 'boolean' }, 'require-ac': { type: 'boolean' },
-  'reference-build': { type: 'string' },
+  'reference-build': { type: 'string' }, 'build-revision': { type: 'string' }, 'reference-revision': { type: 'string' },
+  'reverse-order': { type: 'boolean' }, 'trace-onset': { type: 'boolean' }, 'full-instrumentation': { type: 'boolean' },
 } }).values : null;
 const preset = options && Object.hasOwn(budget.presets, options.preset) && budget.presets[options.preset];
 if (options && !preset) throw new Error('Choose --preset ' + Object.keys(budget.presets).join(', '));
@@ -21,6 +24,7 @@ const root = path.resolve(__dirname, '..');
 const build = options ? options.build ?? path.join(root, 'client', 'build') : args[0];
 const output = options ? options.output ?? path.join(root, '.tmp', 'phase52', options.preset + '-' + Date.now()) : args[1];
 const experiments = options ? [preset.scenario] : args.slice(2);
+const scheduled = options && stability.variants[preset.scenario];
 const sizes = options ? options.size ?? budget.sizes : (process.env.RUNTIME_SIZES || budget.sizes.join(',')).split(',');
 const repetitions = Number(options ? options.runs ?? preset.runs : process.env.RUNTIME_RUNS || 2);
 const duration = (options ? preset.seconds : Number(process.env.RUNTIME_SECONDS || 30)) * 1000;
@@ -59,6 +63,21 @@ function buildFingerprint(folder) {
     if (fs.existsSync(file)) digest.update(fs.readFileSync(file));
   }
   return digest.digest('hex');
+}
+
+function benchmarkProvenance() {
+  const digest = (value) => createHash('sha256').update(value).digest('hex');
+  const revision = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout?.trim();
+  return { revision, harnessSha256: digest(Buffer.concat([
+    fs.readFileSync(__filename), fs.readFileSync(require.resolve('./performance-budget.cjs')),
+    fs.readFileSync(require.resolve('./performance-budget.json')),
+  ])), fixtureSha256: digest(Buffer.concat([
+    fs.readFileSync(require.resolve('./stability-scenario.json')), Buffer.from(String(exercise)),
+  ])), manifest: scheduled, activities: scheduledSequence(scheduled), command: ['node', 'scripts/profile-runtime.cjs', ...args],
+  hardwareCounters: { sampled: ['host CPU utilization', 'host available memory'],
+    unavailable: ['GPU utilization', 'GPU process utilization', 'CPU/GPU clocks, temperature, power and throttling',
+      'presented/dropped compositor frames outside focused trace', 'JavaScript GC outside focused trace',
+      'general event listener count', 'render targets outside active composer buffers'] } };
 }
 
 function serve(root) {
@@ -121,14 +140,14 @@ function instrument() {
   window.runtimeCounters = counters;
 }
 
-async function measure({ duration, experiment, startup = false }) {
+async function measure({ duration, experiment, startup = false, scheduled = false, lightweight = false }) {
   const { state, composer } = window.runtimeState();
   const { gl, scene, camera, internal } = state;
   const context = gl.getContext();
   const timer = context.getExtension('EXT_disjoint_timer_query_webgl2');
   const debug = context.getExtension('WEBGL_debug_renderer_info');
   const counters = window.runtimeCounters;
-  const dynamicComposerSampling = experiment.startsWith('extended') || experiment.startsWith('quality-');
+  const dynamicComposerSampling = scheduled || experiment.startsWith('extended') || experiment.startsWith('quality-');
   const passes = composer?.passes || [];
   const originalRender = gl.render;
   const originalShadow = gl.shadowMap.render;
@@ -140,9 +159,10 @@ async function measure({ duration, experiment, startup = false }) {
   let start, commits;
   const samples = [];
   const timings = [];
+  const timedGpu = [];
   const memory = [];
   const pending = [];
-  let sampledComposer = composer, sampledDpr, sampledCamera;
+  let sampledComposer = composer, sampledDpr, sampledCamera, sampleAt = -Infinity, gpuAt = -Infinity;
   let lastStart, stats, query, sequence = 0, disjoint = 0;
   const inventory = {};
   function sceneSnapshot() {
@@ -330,7 +350,7 @@ async function measure({ duration, experiment, startup = false }) {
   }
   const subscribers = internal.subscribers;
   const animations = experiment.startsWith('no-frame-') ? experiment.slice(9).split('+').map(Number) : [];
-  const animationSources = subscribers.map(({ ref, priority }, index) =>
+  const animationSources = lightweight ? [] : subscribers.map(({ ref, priority }, index) =>
     ({ index, priority, source: String(ref.current).slice(0, 260) }));
   for (const animation of animations) {
     if (!subscribers[animation]) throw new Error('No frame subscriber at index ' + animation);
@@ -340,7 +360,7 @@ async function measure({ duration, experiment, startup = false }) {
     ref.current = () => {};
     disabled.push('animation subscription ' + animation);
   }
-  gl.renderBufferDirect = function (...args) {
+  if (!lightweight) gl.renderBufferDirect = function (...args) {
     if (sequence === 5) {
       const [, , geometry, material, object] = args;
       let category = '';
@@ -356,7 +376,7 @@ async function measure({ duration, experiment, startup = false }) {
   };
 
   function discardQueries() {
-    while (pending.length) context.deleteQuery(pending.shift());
+    while (pending.length) context.deleteQuery(pending.shift().query);
   }
   function pollGpu() {
     if (!timer) return;
@@ -365,9 +385,11 @@ async function measure({ duration, experiment, startup = false }) {
       discardQueries();
       return false;
     }
-    while (pending.length && context.getQueryParameter(pending[0], context.QUERY_RESULT_AVAILABLE)) {
-      const available = pending.shift();
-      timings.push(context.getQueryParameter(available, context.QUERY_RESULT) / 1e6);
+    while (pending.length && context.getQueryParameter(pending[0].query, context.QUERY_RESULT_AVAILABLE)) {
+      const { query: available, at } = pending.shift();
+      const ms = context.getQueryParameter(available, context.QUERY_RESULT) / 1e6;
+      timings.push(ms);
+      if (scheduled) timedGpu.push({ at, ms });
       context.deleteQuery(available);
     }
     return true;
@@ -376,13 +398,15 @@ async function measure({ duration, experiment, startup = false }) {
     const now = performance.now();
     sequence++;
     gl.info.reset();
-    if (sequence % 20 === 1) {
+    if (lightweight ? now - gpuAt >= 500 : sequence % 20 === 1) {
+      gpuAt = now;
       if (pollGpu() && pending.length < 3 && !context.getQuery(timer.TIME_ELAPSED_EXT, context.CURRENT_QUERY)) {
         query = context.createQuery();
         if (query) context.beginQuery(timer.TIME_ELAPSED_EXT, query);
       }
     }
-    if (sequence % 60 === 1) {
+    if (scheduled ? now - sampleAt >= 1000 : sequence % 60 === 1) {
+      sampleAt = now;
       const dpr = gl.getPixelRatio();
       const activeCamera = state.get().camera;
       if (dynamicComposerSampling && (dpr !== sampledDpr || activeCamera !== sampledCamera)) {
@@ -393,14 +417,19 @@ async function measure({ duration, experiment, startup = false }) {
       memory.push({ at: now - start, ...gl.info.memory, dpr,
         programs: gl.info.programs?.length, jsHeap: performance.memory?.usedJSHeapSize,
         drawingBuffer: [context.drawingBufferWidth, context.drawingBufferHeight],
-        composerBuffer: sampledComposer ? [sampledComposer.inputBuffer.width, sampledComposer.inputBuffer.height] : null });
+        composerBuffer: sampledComposer ? [sampledComposer.inputBuffer.width, sampledComposer.inputBuffer.height] : null,
+        ...(scheduled && { quality: localStorage.getItem('matisse-render-quality'), camera: activeCamera.type,
+          cameraPosition: activeCamera.position.toArray(), frameSubscribers: internal.subscribers.length - 1,
+          canvasCommits: counters.canvasCommits - commits[1], commits: counters.commits - commits[0],
+          fixtureSseEvents: window.runtimeSseEvents ?? 0,
+          postPasses: sampledComposer?.passes.filter((pass) => pass.enabled).length ?? 0 }) });
     }
     stats = { at: now - start, ms: lastStart == null ? null : now - lastStart, animationDeltaMs: delta * 1000, passes: {} };
     lastStart = now;
     queueMicrotask(() => {
       if (query) {
         context.endQuery(timer.TIME_ELAPSED_EXT);
-        pending.push(query);
+        pending.push({ query, at: now - start });
         query = null;
       }
       stats.cpuMs = performance.now() - now;
@@ -416,6 +445,7 @@ async function measure({ duration, experiment, startup = false }) {
   start = performance.now();
   commits = [counters.commits, counters.canvasCommits, window.runtimeSseEvents ?? 0];
   const stop = internal.subscribe({ current: begin }, -1000, { getState: state.get });
+  if (scheduled) window.runtimeSampleStart = start;
   await new Promise((resolve) => setTimeout(resolve, duration));
   const end = performance.now();
   stop();
@@ -434,7 +464,7 @@ async function measure({ duration, experiment, startup = false }) {
     .filter(([texture]) => before.monitorTextures.has(texture))
     .map(([texture, version]) => (version - before.monitorTextures.get(texture) - 1) * 1000 / (end - start)));
   const geometryInventory = [];
-  scene.traverse((object) => {
+  if (!lightweight) scene.traverse((object) => {
     const geometry = object.geometry;
     if (!geometry || !object.isMesh) return;
     geometryInventory.push({ id: object.id, geometry: geometry.id, name: object.name, parent: object.parent?.name,
@@ -444,7 +474,7 @@ async function measure({ duration, experiment, startup = false }) {
       materials: [].concat(object.material).map((material) => material?.name || material?.type) });
   });
   const report = {
-    experiment, startup, disabled, frames: samples, gpuMs: timings, disjoint, memory, complexity, inventory, geometryInventory, animationSources,
+    experiment, startup, disabled, frames: samples, gpuMs: timings, timedGpu, disjoint, memory, complexity, inventory, geometryInventory, animationSources,
     dynamicComposerSampling,
     sampleWindowMs: [start, end], visibility: counters.visibility.filter(([time]) => time >= start),
     tasks: counters.tasks.filter((entry) => entry.start >= (startup ? 0 : start)),
@@ -500,7 +530,10 @@ function summarize(report) {
   if (!ms) return null;
   const worst = [...intervals].sort((a, b) => b - a).slice(0, Math.ceil(intervals.length / 100));
   const keys = [...new Set(frames.flatMap(({ passes }) => Object.keys(passes)))];
-  return { ms, averageFps: round(1000 / ms.average), medianFps: round(1000 / ms.p50),
+  const elapsedMs = report.sampleWindowMs?.[1] - report.sampleWindowMs?.[0];
+  return { ms, averageFps: report.scheduled ? round(report.frames.length * 1000 / elapsedMs) : round(1000 / ms.average),
+    ...(report.scheduled && { measuredCallbacks: report.frames.length, elapsedMs: round(elapsedMs) }),
+    medianFps: round(1000 / ms.p50),
     onePercentLowFps: round(1000 * worst.length / worst.reduce((a, b) => a + b, 0)),
     over: Object.fromEntries([33.3, 50, 100].map((value) => [value, intervals.filter((ms) => ms > value).length])),
     cpuSubmissionMs: distribution(frames.map(({ cpuMs }) => cpuMs)), gpuMs: distribution(report.gpuMs),
@@ -541,17 +574,19 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       if (/VALIDATE_STATUS false|shader error|framebuffer is incomplete|context lost/i.test(message.text())) errors.add(message.text());
     });
     await page.addInitScript(instrument);
+    if (scheduled) await page.route((url) => url.origin !== origin, (route) => route.abort());
     if (experiment === 'telemetry') await page.addInitScript(mockTelemetry);
     if (quality) await page.addInitScript((quality) => localStorage.setItem('matisse-render-quality', quality), quality);
     const cdp = await context.newCDPSession(page);
-    const tracing = trace && run === 1 && ['default', 'startup', 'walking'].includes(experiment);
-    if (tracing) await cdp.send('Tracing.start', { transferMode: 'ReturnAsStream',
+    const tracing = options?.['trace-onset'] === true || (trace && run === 1 && ['default', 'startup', 'walking'].includes(experiment));
+    const startTrace = () => cdp.send('Tracing.start', { transferMode: 'ReturnAsStream',
       categories: 'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,disabled-by-default-v8.gc,v8,blink.user_timing,cc,viz,gpu,benchmark' });
+    if (tracing && !scheduled) await startTrace();
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     const startup = experiment === 'startup';
     await page.waitForFunction((startup) => window.runtimeState?.().state &&
       (startup || performance.getEntriesByName('matisse:full-factory').length), startup, { polling: 250, timeout: 120000 });
-    if (!startup) await page.waitForTimeout(1800);
+    if (!startup) await page.waitForTimeout(scheduled ? stability.startupQuietMs : 1800);
     if (options && !quality) {
       const defaults = await page.evaluate(() => ({
         quality: localStorage.getItem('matisse-render-quality'),
@@ -565,6 +600,7 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       }
     }
     console.log('Factory ready for ' + path.basename(filename));
+    if (tracing && scheduled) await startTrace();
     const activeExperiments = experiment === 'isolation' ? isolation : [experiment];
     let report;
     for (const runExperiment of activeExperiments) {
@@ -572,23 +608,48 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       const switchingQuality = runExperiment.startsWith('quality-');
       const transition = switchingQuality && page.waitForTimeout(2000)
         .then(() => exercise(page, runExperiment)).then(() => null, (error) => String(error));
-      const action = switchingQuality ? null : await exercise(page, runExperiment);
-      const sampleTime = runExperiment.startsWith('extended') ? 600000 : duration;
-      report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup });
+      const scheduledActions = scheduled && runScheduled(page, scheduled).then((value) => ({ value }), (error) => ({ error }));
+      const action = switchingQuality || scheduled ? null : await exercise(page, runExperiment);
+      const sampleTime = scheduled?.durationMs ?? (runExperiment.startsWith('extended') ? 600000 : duration);
+      const lightweight = Boolean(scheduled && !options['full-instrumentation']);
+      const hardware = [];
+      const hostCpu = () => os.cpus().reduce(([idle, total], { times }) =>
+        [idle + times.idle, total + Object.values(times).reduce((sum, ms) => sum + ms, 0)], [0, 0]);
+      let previous = scheduled && hostCpu();
+      const hostStart = Date.now();
+      if (scheduled) hardware.push({ at: 0, cpuPercent: null, freeBytes: os.freemem() });
+      const hardwareTimer = scheduled && setInterval(() => {
+        const current = hostCpu();
+        const time = current[1] - previous[1];
+        hardware.push({ at: Date.now() - hostStart, cpuPercent: time ? round(100 - (current[0] - previous[0]) * 100 / time) : null,
+          freeBytes: os.freemem() });
+        previous = current;
+      }, 1000);
+      try {
+        report = await page.evaluate(measure, { duration: sampleTime, experiment: runExperiment, startup, scheduled: Boolean(scheduled), lightweight });
+      } finally { clearInterval(hardwareTimer); }
+      if (scheduled) Object.assign(report, { scheduled: true, lightweight, hardware });
       report.requestedDurationMs = sampleTime;
       report.executedAt = new Date().toISOString();
       report.traced = tracing;
       report.browser.rendererClass = rendererClass(report.browser.renderer);
       if (switchingQuality) report.workflowError = await transition;
       let activities;
-      try { activities = await action?.(); }
+      try {
+        if (scheduledActions) {
+          const { value, error } = await scheduledActions;
+          if (error) throw error;
+          activities = value;
+        } else activities = await action?.();
+      }
       catch (error) { report.workflowError = String(error); }
       report.summary = summarize(report);
       if (Array.isArray(activities)) {
         const origin = report.sampleWindowMs[0];
         report.activities = activities.map((activity) => {
           const frames = report.frames.filter(({ at }) => at + origin >= activity.start && at + origin <= activity.end);
-          return { ...activity, summary: summarize({ ...report, frames, gpuMs: [] }) };
+          return { ...activity, summary: summarize({ ...report, frames, sampleWindowMs: [activity.start, activity.end],
+            gpuMs: (report.timedGpu ?? []).filter(({ at }) => at + origin >= activity.start && at + origin <= activity.end).map(({ ms }) => ms) }) };
         });
       }
       report.errors = [...errors];
@@ -605,12 +666,18 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
       if (runExperiment.startsWith('extended') && report.activities?.length !== extendedSequence(runExperiment).length) {
         failures.push('The 600-second sample did not cover all extended activities');
       }
+      if (scheduled && report.activities?.length !== scheduledSequence(scheduled).length) failures.push('Incomplete shared workflow sequence');
+      if (scheduled?.fixedBalanced && report.memory.some(({ quality }) => quality !== 'balanced')) failures.push('Fixed Balanced changed');
       if (!report.browser.visible || report.visibility.some(([, status]) => status !== 'visible')) failures.push('Tab lost visibility');
       if (options?.software && report.browser.rendererClass !== 'software') failures.push('SwiftShader rendering was not active');
+      if (scheduled && !options?.software && report.browser.rendererClass !== 'hardware') failures.push('Hardware WebGL rendering was not active');
       if (report.browser.canvasCss.some((dimension, axis) => dimension !== report.browser.viewport[axis])) {
         failures.push('Canvas CSS size does not match the browser viewport');
       }
-      if (failures.length) throw new Error(failures.join('\n'));
+      if (failures.length) {
+        if (tracing) await stopTrace(cdp, filename + '.trace.json.gz');
+        throw new Error(failures.join('\n'));
+      }
       console.log(JSON.stringify({ size, experiment: runExperiment, run, recorded: record, ...report.browser,
         ...report.summary, passes: undefined, tasks: report.tasks.length, longFrames: report.longFrames.length,
         marks: report.marks, react: report.react }));
@@ -632,6 +699,49 @@ async function scenario(browser, origin, folder, size, nativeDpr, experiment, ru
 const extendedActivities = ['walking', 'controls', 'monitoring', 'inspection', 'assets', 'engineering', 'history', 'copilot',
   'tour', 'quality-high', 'quality-ultra', 'quality-balanced'];
 const extendedSequence = (experiment) => experiment === 'extended-vv' ? [...extendedActivities, 'vv-workflows'] : extendedActivities;
+const scheduledSequence = ({ extraActivity, activityCount }) => extraActivity
+  ? [...stability.activities, extraActivity] : stability.activities.slice(0, activityCount ?? stability.activities.length);
+
+async function runScheduled(page, definition) {
+  await page.waitForFunction(() => Number.isFinite(window.runtimeSampleStart));
+  const origin = await page.evaluate(() => window.runtimeSampleStart);
+  const clock = () => page.evaluate(() => performance.now());
+  const until = async (time) => {
+    const remaining = time - await clock();
+    if (remaining > 0) await delay(remaining);
+  };
+  const activities = [];
+  for (const [index, name] of scheduledSequence(definition).entries()) {
+    const slot = origin + definition.firstSlotMs + index * definition.slotMs;
+    await until(slot);
+    const setupStart = await clock();
+    const activity = { name, plannedStart: slot + definition.setupMs, plannedEnd: slot + definition.endMs, setupStart };
+    const heldBalanced = definition.fixedBalanced && name.startsWith('quality-');
+    let cleanup;
+    try {
+      await page.evaluate((name) => performance.mark('stability:setup:' + name), name);
+      if (!heldBalanced) cleanup = await exercise(page, name);
+      activity.setupEnd = await clock();
+      if (activity.setupEnd > activity.plannedStart) throw new Error('Workflow setup exceeded its scheduled slot');
+      await until(activity.plannedStart);
+      activity.start = activity.plannedStart;
+      await until(activity.plannedEnd);
+      activity.end = activity.plannedEnd;
+      activity.passed = true;
+      activity.heldBalanced = Boolean(heldBalanced);
+    } catch (error) {
+      activity.passed = false;
+      activity.error = String(error);
+    } finally {
+      try { await cleanup?.(); } catch (error) { activity.passed = false; activity.error = String(error); }
+      activity.cleanupEnd = await clock();
+      await page.evaluate((name) => performance.mark('stability:cleanup:' + name), name);
+    }
+    activities.push(activity);
+    console.log(JSON.stringify(activity));
+  }
+  return activities;
+}
 
 async function exercise(page, experiment) {
   const button = (name) => page.getByRole('button', { name, exact: true });
@@ -868,6 +978,10 @@ async function main() {
   const { chromium } = require(process.env.PLATFORM_PLAYWRIGHT || '../client/node_modules/playwright');
   const folder = path.resolve(output);
   const referenceBuild = options?.['reference-build'];
+  if (options?.['trace-onset'] && preset.scenario !== 'common-onset') throw new Error('Use tracing only with the focused onset preset');
+  if (scheduled && (!options['build-revision'] || (referenceBuild && !options['reference-revision']))) {
+    throw new Error('Identify each scheduled production build revision');
+  }
   if (referenceBuild && (options.baseline || options.software || preset.compare === false || preset.compareAgainst)) {
     throw new Error('Interleave a reference build using a shared comparison scenario and hardware rendering');
   }
@@ -909,8 +1023,10 @@ async function main() {
     const machine = { platform: os.platform(), release: os.release(), cpu: cpus[0]?.model, logicalCpus: cpus.length };
     const metadata = { chrome: browser.version(), gpu, display, machine, powerSource: initialPower.source,
       requirePower: options?.['require-ac'] === true,
-      power: initialPower, buildSha256: buildFingerprint(build), durationMs: duration, record };
-    const referenceMetadata = referenceBuild && { ...metadata, buildSha256: buildFingerprint(referenceBuild) };
+      power: initialPower, buildSha256: buildFingerprint(build), durationMs: duration, record,
+      ...(scheduled && { buildRevision: options['build-revision'], benchmark: benchmarkProvenance() }) };
+    const referenceMetadata = referenceBuild && { ...metadata, buildSha256: buildFingerprint(referenceBuild),
+      ...(scheduled && { buildRevision: options['reference-revision'] }) };
     fs.writeFileSync(path.join(folder, record ? 'browser-recorded.json' : 'browser.json'), JSON.stringify(metadata, null, 2));
     if (referenceFolder) fs.writeFileSync(path.join(referenceFolder, 'browser.json'), JSON.stringify(referenceMetadata, null, 2));
     console.log(JSON.stringify({ chrome: metadata.chrome, display, power: initialPower, gpu: gpu.auxAttributes?.glRenderer, webgl: gpu.featureStatus.webgl }));
@@ -924,18 +1040,22 @@ async function main() {
         const reports = [];
         const referenceReports = [];
         for (let run = 1; run <= repetitions; run++) {
-          const roles = referenceBuild ? (run % 2 ? ['reference', 'candidate'] : ['candidate', 'reference']) : ['candidate'];
+          const referenceFirst = Boolean(run % 2) !== Boolean(options?.['reverse-order']);
+          const roles = referenceBuild ? (referenceFirst ? ['reference', 'candidate'] : ['candidate', 'reference']) : ['candidate'];
           for (const role of roles) {
+            if (scheduled) await delay(stability.cooldownSeconds * 1000);
             const power = options?.['require-ac'] ? requireComparablePower() : initialPower;
             if (options?.['require-ac'] && (power.scheme !== initialPower.scheme || power.overlay !== initialPower.overlay)) {
               throw new Error('Windows power mode changed during the benchmark');
             }
             schedule.push({ role, size, run, power, startedAt: new Date().toISOString() });
+            if (scheduled) fs.writeFileSync(path.join(folder, 'schedule.json'), JSON.stringify(schedule, null, 2));
             const reference = role === 'reference';
             try {
               const report = await scenario(browser, reference ? referenceOrigin : origin, reference ? referenceFolder : folder,
                 size, display.nativeDpr, experiment, run);
-              (reference ? referenceReports : reports).push(report);
+              if (reference) referenceReports.push({ report, metadata: referenceMetadata, source: `reference/${size}-${experiment}-${run}.json.gz` });
+              else reports.push(report);
             } catch (error) {
               const failure = { role, size, experiment, run, error: String(error) };
               console.error(JSON.stringify(failure));
@@ -946,9 +1066,7 @@ async function main() {
         if (options) {
           const folders = options.baseline ? [path.resolve(options.baseline)] :
             budget.referenceDirectories.map((directory) => path.resolve(__dirname, directory));
-          const references = referenceBuild ? referenceReports.map((report, index) => ({
-            report, metadata: referenceMetadata, source: `reference/${size}-${experiment}-${index + 1}.json.gz`,
-          })) : folders.flatMap((directory) => readReference(directory, preset.compareAgainst ?? experiment, size));
+          const references = referenceBuild ? referenceReports : folders.flatMap((directory) => readReference(directory, preset.compareAgainst ?? experiment, size));
           comparisons[size] = evaluate({ reports, metadata, expectedRuns: repetitions, compare: preset.compare !== false,
             compareAgainst: preset.compareAgainst, references: preset.compare === false ? [] : references });
           console.log(JSON.stringify({ size, status: comparisons[size].status, breaches: comparisons[size].breaches }));
