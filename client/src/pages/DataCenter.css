@@ -49,6 +49,8 @@
   background: var(--data-surface);
 }
 
+.data-center-records { margin-top: 24px; }
+
 .data-center-robots.is-focused { grid-template-columns: minmax(0, 1fr); }
 .data-center-robot { padding: 14px 16px; min-width: 0; }
 .data-center-robot h3 { font-size: 1rem; }

@@ -28,6 +28,7 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
   const root = createRoot(container);
   document.body.appendChild(container);
   const rows = () => [...container.querySelectorAll('tbody tr')];
+  const headers = () => [...container.querySelectorAll('.data-center-table thead th')].map((node) => node.textContent);
   const statuses = () => [...container.querySelectorAll('.data-center-status')].map((node) => node.dataset.status);
   const send = (data) => streams[0].dispatchEvent(new MessageEvent('joint_states', { data: JSON.stringify(data) }));
   const joints = [1, 2, 3, 4, 5, 6];
@@ -37,6 +38,7 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
     expect(container.querySelector('a[aria-current="page"]').getAttribute('href')).toBe('/data/');
     expect(container.querySelector('.navbar-nav a[href="/vv"]').nextElementSibling.getAttribute('href')).toBe('/data/');
     expect(container.querySelector('h1').textContent).toBe('Data Center');
+    expect(container.querySelector('.data-center-heading').nextElementSibling.className).toBe('data-center-records');
     expect(container.querySelectorAll('.data-center-camera canvas')).toHaveLength(10);
     const emptyMessage = () => container.querySelector('.data-center-empty').textContent;
     expect(emptyMessage()).toContain('Connecting to the telemetry API');
@@ -71,6 +73,7 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
     expect(rows().map((row) => row.cells[0].textContent)).toEqual(['Kawasaki RS005L']);
     expect(rows()[0].cells[4].textContent).toBe('0');
     expect(rows()[0].cells[5].textContent).toBe('Stale on arrival');
+    expect(headers().slice(-2)).toEqual(['Rail (m)', 'Sample quality']);
     expect(container.querySelectorAll('.data-center-camera')).toHaveLength(1);
 
     act(() => container.querySelector('.navbar-language [lang="tr"]').click());
@@ -84,15 +87,27 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
       filter.value = '';
       filter.dispatchEvent(new Event('change', { bubbles: true }));
     });
+    act(() => {
+      publishTelemetry('robot1', [4500, 511, 1800, 90, 0]);
+      publishTelemetry('robot2', [2750, 2600, 300, 72, 0]);
+      jest.advanceTimersByTime(250);
+    });
+    expect(rows().slice(0, 2).map((row) => row.cells[0].textContent)).toEqual(['R1', 'R2']);
+    expect(rows()[0].querySelector('time').dateTime).toBe(rows()[1].querySelector('time').dateTime);
     act(() => container.querySelector('[data-robot="robot1"] .data-center-camera').click());
     expect(filter.value).toBe('robot1');
     expect(statuses()).toEqual(['simulation']);
-    act(() => {
-      publishTelemetry('robot1', [4500, 511, 1800, 90, 0]);
-      jest.advanceTimersByTime(250);
-    });
+    expect(headers()).toEqual(['Robot', 'Örnek zamanı (UTC)', 'Kaynak', 'Eksenler']);
     expect(rows()[0].cells[2].textContent).toBe('Simülasyon');
     expect(rows()[0].cells[3].textContent).toContain('Z 4.500mm');
+    const firstSimulationTime = rows()[0].querySelector('time').dateTime;
+    act(() => {
+      publishTelemetry('robot1', [4500.0001, 511, 1800, 90, -0]);
+      jest.advanceTimersByTime(750);
+    });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].querySelector('time').dateTime).toBe(firstSimulationTime);
+    expect(container.querySelector('[data-robot="robot1"] polyline')).not.toBeNull();
     const pause = container.querySelector('.data-center-toolbar button[aria-pressed]');
     act(() => pause.click());
     act(() => {
@@ -102,6 +117,7 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
     expect(rows()[0].cells[3].textContent).toContain('Z 4.500mm');
     expect(container.querySelector('[data-robot="robot1"] dd').textContent).toBe('4400 mm');
     act(() => pause.click());
+    expect(rows()).toHaveLength(2);
     expect(rows()[0].cells[3].textContent).toContain('Z 4.400mm');
   } finally {
     act(() => root.unmount());

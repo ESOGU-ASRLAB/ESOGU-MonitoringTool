@@ -90,7 +90,13 @@ async function check() {
       }
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    throw new Error('Condition not met: ' + expression + ' ' + JSON.stringify({ connections, streamRequests, exceptions, page: await evaluate('location.pathname + " " + document.querySelector("h1")?.textContent') }));
+    const view = await evaluate(`({
+      page: location.pathname, robot: document.querySelector('.data-center select')?.value,
+      camera: document.querySelector('.data-center-camera')?.getBoundingClientRect().toJSON(),
+      scrollTop: document.querySelector('.data-center')?.scrollTop,
+      rows: document.querySelectorAll('.data-center-table tbody tr').length,
+    })`);
+    throw new Error('Condition not met: ' + expression + ' ' + JSON.stringify({ connections, streamRequests, exceptions, view }));
   };
   const viewport = (width, height) => page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await page('Page.enable');
@@ -124,6 +130,7 @@ async function check() {
   await evaluate(`document.querySelector('.navbar-nav a[href="/data/"]').click()`);
   await wait("document.querySelectorAll('.data-center-robot').length === 10");
   assert.equal(await evaluate("document.querySelector('h1').textContent"), 'Data Center');
+  assert.equal(await evaluate("document.querySelector('.data-center-heading').nextElementSibling.classList.contains('data-center-records')"), true);
   assert.equal(await evaluate("document.querySelector('a[aria-current=page]').pathname"), '/data/');
   assert.equal(await evaluate(`document.querySelector('.navbar-nav a[href="/vv"]').nextElementSibling.pathname`), '/data/');
   const ids = await evaluate("Array.from(document.querySelectorAll('[data-robot]'), (robot) => robot.dataset.robot)");
@@ -134,6 +141,8 @@ async function check() {
   })()`);
   for (const id of ids) {
     await selectRobot(id);
+    await wait(`document.querySelector('.data-center-robot')?.dataset.robot === ${JSON.stringify(id)} && document.querySelector('.data-center tbody tr')`);
+    await evaluate("document.querySelector('.data-center-camera').scrollIntoView({ block: 'center' })");
     await wait("document.querySelector('.data-center-scene-error') || (document.querySelector('.data-center-camera canvas') && !document.querySelector('.data-center-camera-state'))", 35000);
     const sceneError = await evaluate("document.querySelector('.data-center-scene-error')?.textContent");
     assert.equal(sceneError, undefined, 'Could not start the robot camera scene for ' + id);
@@ -149,6 +158,7 @@ async function check() {
     }
     if (id === 'robot1') {
       assert.equal(await evaluate("document.querySelector('.data-center tbody tr').cells[2].textContent"), 'Simulation');
+      assert.equal(await evaluate("document.querySelectorAll('.data-center-table thead th').length"), 4);
     }
     console.log('Checked camera and samples for ' + id);
   }
@@ -175,6 +185,9 @@ async function check() {
   })()`), true);
   await selectRobot('kawasaki');
   await wait("document.querySelectorAll('.data-center tbody tr').length === 1");
+  assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.data-center-table th[scope=col]'), (node) => node.textContent)"),
+    ['Robot', 'Örnek zamanı (UTC)', 'Kaynak', 'Eksenler', 'Örnek kalitesi']);
+  await evaluate("document.querySelector('.data-center-camera').scrollIntoView({ block: 'center' })");
   await wait("!document.querySelector('.data-center-camera-state')");
   const mobile = await page('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync('.tmp/data-center-mobile.png', Buffer.from(mobile.data, 'base64'));
