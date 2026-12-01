@@ -7,6 +7,7 @@ import { DEFAULT_AUDIO_MIX } from './components/factoryGraphics';
 import { useTelemetryStream } from './components/telemetryStream';
 import Documentation from './pages/Documentation';
 import VRIntegration from './pages/VRIntegration';
+import DataCenter from './pages/DataCenter';
 import { LanguageProvider } from './LanguageContext';
 import SceneLoading from './components/SceneLoading';
 
@@ -68,15 +69,13 @@ function lazyWithRecovery(load) {
 const DigitalTwin = lazyWithRecovery(() => import('./pages/DigitalTwin'));
 const Verification = lazyWithRecovery(() => import('./pages/Verification'));
 
-// Pages chosen by path: the technical guide at /docs, the VR guide at /vr, the
-// twin otherwise.
 const isDocs = () => /^\/docs\/?$/.test(window.location.pathname);
 const isVR = () => /^\/vr\/?$/.test(window.location.pathname);
 const isVerification = () => /^\/vv\/?$/.test(window.location.pathname);
+const isDataCenter = () => /^\/data\/?$/.test(window.location.pathname);
 
-// The twin moves its arms at the stream's pace; the guides only show the
-// badge, so they ask the API to poll MongoDB every 2 s instead of 4 times a second.
-const TWIN_STREAM_MS = 250;
+// The twin and Data Center use the full stream cadence. The guides only show the badge.
+const TELEMETRY_STREAM_MS = 250;
 const GUIDE_STREAM_MS = 2000;
 const AMBIENT_SOUND_STORAGE_KEY = 'matisse-ambient-sound';
 
@@ -90,9 +89,10 @@ function readAmbientSoundEnabled() {
 
 export default function App() {
   const onGuide = isDocs() || isVR() || isVerification();
+  const workspace = !onGuide && !isDataCenter();
   // One telemetry stream per page, for the navbar's badge on every page and
-  // for the twin's arms (telemetryStream.js).
-  const liveStatus = useTelemetryStream(onGuide ? GUIDE_STREAM_MS : TWIN_STREAM_MS); // 'connecting' | 'live' | 'offline'
+  // for the twin's arms or the Data Center table.
+  const liveStatus = useTelemetryStream(onGuide ? GUIDE_STREAM_MS : TELEMETRY_STREAM_MS);
   const [workspaceDataMode, setWorkspaceDataMode] = useState(null);
   const [ambientSoundEnabled, setAmbientSoundEnabled] = useState(readAmbientSoundEnabled);
   const [ambientSoundDucked, setAmbientSoundDucked] = useState(false);
@@ -106,17 +106,17 @@ export default function App() {
 
   return (
     <LanguageProvider>
-    <div className={onGuide ? "app-shell" : "app-shell app-shell--workspace"}>
+    <div className={workspace ? "app-shell app-shell--workspace" : "app-shell"}>
       <Navbar
-        liveStatus={onGuide ? liveStatus : workspaceDataMode || liveStatus}
-        workspace={!onGuide}
-        onOpenVerification={onGuide ? undefined : () => setShowVerification(true)}
+        liveStatus={workspace ? workspaceDataMode || liveStatus : liveStatus}
+        workspace={workspace}
+        onOpenVerification={workspace ? () => setShowVerification(true) : undefined}
         ambientSoundEnabled={ambientSoundEnabled}
         onToggleAmbientSound={() => setAmbientSoundEnabled((enabled) => !enabled)}
       />
       <AmbientSound play={ambientSoundEnabled && !immersiveAudio} ducked={ambientSoundDucked} mix={audioMix} />
       <main className="app-main">
-        {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : (
+        {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : isDataCenter() ? <DataCenter /> : (
           <Suspense fallback={<SceneLoading />}>
             {isVerification() ? <Verification /> : <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode}
               onBackgroundAudioDucked={setAmbientSoundDucked} onImmersiveAudio={setImmersiveAudio} audioMix={audioMix} setAudioMix={setAudioMix} />}

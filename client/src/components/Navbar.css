@@ -407,12 +407,12 @@ a.partner-link:hover {
 /*
  * THE BAR GIVES WAY IN STEPS.
  *
- * Full width needs ~1300px. First the date leaves the chip; then, at the
+ * First the date leaves the chip; then, at the
  * compact breakpoint, links, partner marks and the clock move into the menu
  * and the toggle appears; on phones the bar is shorter and the product name
  * goes last.
  */
-@media (max-width: 1320px) {
+@media (max-width: 1440px) {
   .live-clock-date {
     display: none;
   }
@@ -422,7 +422,7 @@ a.partner-link:hover {
   }
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1400px) {
   .navbar:not(.navbar--workspace) :is(.navbar-partners, .navbar-nav, .navbar-status-clock) {
     display: none;
   }
@@ -514,11 +514,7 @@ a.partner-link:hover {
 .navbar--workspace .navbar-nav a { padding: 9px 11px; border-radius: 8px; font-size: 13px; }
 .navbar--workspace .navbar-status { justify-self: end; padding: 0 10px; }
 
-@media (min-width: 1051px) and (max-width: 1180px) {
-  .navbar--workspace .navbar-product { display: none; }
-}
-
-@media (max-width: 1050px) {
+@media (max-width: 1180px) {
   .navbar--workspace {
     display: flex;
     gap: 10px;

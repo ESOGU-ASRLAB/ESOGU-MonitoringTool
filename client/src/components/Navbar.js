@@ -6,8 +6,8 @@ import { telemetryLabel } from './telemetryQuality';
 const LOGO_BASE = `${process.env.PUBLIC_URL}/assets/logo/`;
 
 // Keep these in step with the compact layouts in Navbar.css.
-const COMPACT_QUERY = '(max-width: 1280px)';
-const WORKSPACE_COMPACT_QUERY = '(max-width: 1050px)';
+const COMPACT_QUERY = '(max-width: 1400px)';
+const WORKSPACE_COMPACT_QUERY = '(max-width: 1180px)';
 
 /*
  * Pages are chosen by path (App.js), and every link is a full page load, so the
@@ -15,6 +15,7 @@ const WORKSPACE_COMPACT_QUERY = '(max-width: 1050px)';
  */
 const NAV_LINKS = [
   { id: 'home', href: '/', en: 'Home', tr: 'Ana sayfa' },
+  { id: 'data', href: '/data/', en: 'Data Center', tr: 'Veri Merkezi' },
   { id: 'docs', href: '/docs', en: 'Documentation', tr: 'Dokümantasyon' },
   { id: 'vr', href: '/vr', en: 'VR Integration', tr: 'VR Entegrasyonu' },
   { id: 'vv', href: '/vv', en: 'V&V Center', tr: 'D&G Merkezi' },
@@ -22,6 +23,7 @@ const NAV_LINKS = [
 
 function currentPage() {
   const path = window.location.pathname;
+  if (/^\/data\/?$/.test(path)) return 'data';
   if (/^\/docs\/?$/.test(path)) return 'docs';
   if (/^\/vr\/?$/.test(path)) return 'vr';
   if (/^\/vv\/?$/.test(path)) return 'vv';
