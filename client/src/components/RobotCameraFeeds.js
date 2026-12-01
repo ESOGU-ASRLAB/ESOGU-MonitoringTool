@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { trackHeads } from './otokarHeads';
+import { FEED_W, FEED_H, feedCanvases } from './robotCameraRegistry';
 
 /*
  * LIVE CAMERA FEEDS FOR THE CONTROL PANEL.
@@ -17,15 +18,7 @@ import { trackHeads } from './otokarHeads';
  * The panel is outside the WebGL canvas, so it hands canvases in through
  * registerFeedCanvas and the frame loop here paints them.
  */
-export const FEED_W = 160;
-export const FEED_H = 108;
 const FEED_INTERVAL = 1 / 12;
-
-const canvases = new Map();
-export function registerFeedCanvas(key, canvas) {
-  if (canvas) canvases.set(key, canvas);
-  else canvases.delete(key);
-}
 
 /*
  * Other arms' cameras, by the key their panel row uses: the IFARLAB cell
@@ -51,7 +44,7 @@ export const FEED_TOOLS = Object.freeze({
   kawasaki: Object.freeze({ axis: KAW_TOOL_AXIS, setBack: -0.05 }),
 });
 
-export default function RobotCameraFeeds({ ur, kawasaki }) {
+export default function RobotCameraFeeds({ ur, kawasaki, offscreenOnly = false }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const target = useMemo(() => {
@@ -118,16 +111,16 @@ export default function RobotCameraFeeds({ ur, kawasaki }) {
     // headset's cameras, whatever camera is passed in -- a feed would be a
     // second full stereo draw of the hall, then a GPU stall to read it back.
     if (gl.xr.isPresenting) return;
-    if (!canvases.size) return;
+    if (!feedCanvases.size) return;
     const s = state.current;
     const now = clock.elapsedTime;
     if (s.pending || (now >= s.last && now - s.last < FEED_INTERVAL)) return;
     s.last = now;
 
-    const keys = [...canvases.keys()];
+    const keys = [...feedCanvases.keys()];
     const key = keys[s.next % keys.length];
     s.next += 1;
-    const canvas = canvases.get(key);
+    const entry = feedCanvases.get(key);
     if (key === 'robot1' || key === 'robot2') heads.current = trackHeads(scene, now, headCache.current);
     if (!view(key)) return;
 
@@ -147,20 +140,22 @@ export default function RobotCameraFeeds({ ur, kawasaki }) {
     }
     s.pending = true;
     gl.readRenderTargetPixelsAsync(target, 0, 0, FEED_W, FEED_H, pixels).then(() => {
-      if (!s.active || canvases.get(key) !== canvas) return;
+      if (!s.active || feedCanvases.get(key) !== entry) return;
       // WebGL reads bottom-up. Flip into the display canvas row by row.
       const row = FEED_W * 4;
       for (let y = 0; y < FEED_H; y += 1) {
         image.data.set(pixels.subarray((FEED_H - 1 - y) * row, (FEED_H - y) * row), y * row);
       }
-      canvas.getContext('2d').putImageData(image, 0, 0);
+      entry.canvas.getContext('2d').putImageData(image, 0, 0);
+      entry.onFirstFrame?.();
+      entry.onFirstFrame = undefined;
     }).catch((error) => {
       if (s.active && !s.warned) {
         s.warned = true;
         console.warn('Robot camera frame unavailable', error);
       }
     }).finally(() => { s.pending = false; });
-  });
+  }, offscreenOnly ? 1 : 0);
 
   return null;
 }

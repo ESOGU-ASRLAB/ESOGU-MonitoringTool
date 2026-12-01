@@ -112,6 +112,8 @@ export const clampAxis = (index, value) => {
   return Math.min(a.max, Math.max(a.min, value));
 };
 
+export const OTOKAR_DEMO_SPEED = 4;
+
 export const formatAxis = (index, value) => {
   const a = OTOKAR_AXES[index];
   if (!a) return String(value);

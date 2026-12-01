@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import UR10eRobot from './UR10eRobot';
 import KawasakiRobot from './KawasakiRobot';
 import AGVBase from './AGVBase';
@@ -12,7 +12,19 @@ import { IfarlabCabinet } from './ServerCabinets';
 import CellDressing from './CellDressing';
 import { CELL_SCENARIOS } from './cellScenarios';
 import { FEED_TOOLS, registerFeedTool } from './RobotCameraFeeds';
-import { IFARLAB_COPY_OFFSET } from './cellLayout';
+import { IFARLAB_COPY_OFFSET, IFARLAB_DOOR_OFFSET, IFARLAB_INSPECTION_OFFSET } from './cellLayout';
+
+export function IfarlabCellCopies({ active, inVR, tableAssist, doorAssist }) {
+  const tableAssistActive = useRef(false);
+  return (
+    <Suspense fallback={null}>
+      <IfarlabCellCopy active={active} inVR={inVR} assistantHandleRef={tableAssist?.handleRef}
+        assistantActiveRef={tableAssist?.activeRef ?? tableAssistActive} />
+      <IfarlabCellCopy active={active} offset={IFARLAB_INSPECTION_OFFSET} scenario="inspection" />
+      <IfarlabCellCopy active={active} offset={IFARLAB_DOOR_OFFSET} scenario="door" assistantActiveRef={doorAssist?.activeRef} operatorRef={doorAssist?.operatorRef} />
+    </Suspense>
+  );
+}
 
 // The copies of the original cell's physical layout, each with its own work
 // program (`scenario`, see cellScenarios.js), not the original's controls:

@@ -1,10 +1,12 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { clearTelemetry, publishTelemetry } from './components/robotTelemetry';
 
 jest.mock('./components/AmbientSound', () => () => null);
+jest.mock('./components/RobotMonitoringScene', () => () => null);
 
-test('Data Center lists and filters accepted physical samples from the shared stream', () => {
+test('Data Center filters all robot monitors and keeps physical and simulated samples distinct', async () => {
   const previousAct = global.IS_REACT_ACT_ENVIRONMENT;
   const previousEventSource = window.EventSource;
   const previousUrl = window.location.href;
@@ -31,13 +33,20 @@ test('Data Center lists and filters accepted physical samples from the shared st
   const joints = [1, 2, 3, 4, 5, 6];
 
   try {
-    act(() => root.render(<App />));
+    await act(async () => root.render(<App />));
     expect(container.querySelector('a[aria-current="page"]').getAttribute('href')).toBe('/data/');
+    expect(container.querySelector('.navbar-nav a[href="/vv"]').nextElementSibling.getAttribute('href')).toBe('/data/');
     expect(container.querySelector('h1').textContent).toBe('Data Center');
-    expect(container.querySelector('canvas')).toBeNull();
-    expect(container.querySelector('.data-center-empty').textContent).toBe('Awaiting telemetry samples.');
+    expect(container.querySelectorAll('.data-center-camera canvas')).toHaveLength(10);
+    const emptyMessage = () => container.querySelector('.data-center-empty').textContent;
+    expect(emptyMessage()).toContain('Connecting to the telemetry API');
     expect(streams).toHaveLength(1);
     expect(streams[0].url).toContain('/telemetry/joint-states/stream?interval=250');
+
+    act(() => streams[0].dispatchEvent(new Event('open')));
+    expect(emptyMessage()).toContain('No valid samples have arrived');
+    act(() => streams[0].dispatchEvent(new Event('error')));
+    expect(emptyMessage()).toContain('connection to the telemetry API could not be established or was lost');
 
     act(() => {
       send({ timestamp: start - 20000, kawasaki: joints, agvRail: 0 });
@@ -48,12 +57,11 @@ test('Data Center lists and filters accepted physical samples from the shared st
       send({ timestamp: start + 1, ur10e: [999] });
     });
 
-    expect(rows()).toHaveLength(101);
+    expect(rows()).toHaveLength(25);
+    expect(container.querySelector('.data-center-pagination').textContent).toContain('101 samples');
     expect(rows()[0].querySelector('time').dateTime).toBe('2026-12-01T10:00:00.000Z');
-    expect([...rows()[0].cells].slice(2).map((cell) => cell.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '—', 'Valid']);
-    expect(rows()[100].cells[8].textContent).toBe('0');
-    expect(rows()[100].cells[9].textContent).toBe('Stale on arrival');
-    expect(statuses()).toEqual(['live', 'stale']);
+    expect([...rows()[0].cells].slice(2).map((cell) => cell.textContent)).toEqual(['Physical', 'J1 1°J2 2°J3 3°J4 4°J5 5°J6 6°', '—', 'Valid']);
+    expect(statuses()).toEqual(['live', 'stale', ...Array(8).fill('simulation')]);
 
     const filter = container.querySelector('.data-center select');
     act(() => {
@@ -61,13 +69,40 @@ test('Data Center lists and filters accepted physical samples from the shared st
       filter.dispatchEvent(new Event('change', { bubbles: true }));
     });
     expect(rows().map((row) => row.cells[0].textContent)).toEqual(['Kawasaki RS005L']);
+    expect(rows()[0].cells[4].textContent).toBe('0');
+    expect(rows()[0].cells[5].textContent).toBe('Stale on arrival');
+    expect(container.querySelectorAll('.data-center-camera')).toHaveLength(1);
 
     act(() => container.querySelector('.navbar-language [lang="tr"]').click());
     expect(container.querySelector('h1').textContent).toBe('Veri Merkezi');
-    expect(rows()[0].cells[9].textContent).toBe('Alındığında eski');
+    expect(rows()[0].cells[5].textContent).toBe('Alındığında eski');
 
     act(() => jest.advanceTimersByTime(10000));
-    expect(statuses()).toEqual(['stale', 'stale']);
+    expect(statuses()).toEqual(['stale']);
+
+    act(() => {
+      filter.value = '';
+      filter.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    act(() => container.querySelector('[data-robot="robot1"] .data-center-camera').click());
+    expect(filter.value).toBe('robot1');
+    expect(statuses()).toEqual(['simulation']);
+    act(() => {
+      publishTelemetry('robot1', [4500, 511, 1800, 90, 0]);
+      jest.advanceTimersByTime(250);
+    });
+    expect(rows()[0].cells[2].textContent).toBe('Simülasyon');
+    expect(rows()[0].cells[3].textContent).toContain('Z 4.500mm');
+    const pause = container.querySelector('.data-center-toolbar button[aria-pressed]');
+    act(() => pause.click());
+    act(() => {
+      publishTelemetry('robot1', [4400, 512, 1800, 90, 0]);
+      jest.advanceTimersByTime(250);
+    });
+    expect(rows()[0].cells[3].textContent).toContain('Z 4.500mm');
+    expect(container.querySelector('[data-robot="robot1"] dd').textContent).toBe('4400 mm');
+    act(() => pause.click());
+    expect(rows()[0].cells[3].textContent).toContain('Z 4.400mm');
   } finally {
     act(() => root.unmount());
     container.remove();
@@ -77,6 +112,7 @@ test('Data Center lists and filters accepted physical samples from the shared st
     global.IS_REACT_ACT_ENVIRONMENT = previousAct;
     window.localStorage.removeItem('matisse-ambient-sound');
     window.localStorage.removeItem('matisse-language');
+    clearTelemetry();
   }
   expect(streams[0].close).toHaveBeenCalledTimes(1);
 });

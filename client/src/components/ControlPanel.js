@@ -3,9 +3,10 @@ import './ControlPanel.css';
 import { useLanguage } from '../LanguageContext';
 import { ViewportIcon } from './ViewportControls';
 import { OTOKAR_AXES, OTOKAR_ROBOT_HOME, formatAxis } from './otokarAxes';
-import { useTelemetry, normaliseTrace } from './robotTelemetry';
-import { registerFeedCanvas, FEED_W, FEED_H } from './RobotCameraFeeds';
-import { CELL_SCENARIOS } from './cellScenarios';
+import { useTelemetry } from './robotTelemetry';
+import { registerFeedCanvas, FEED_W, FEED_H } from './robotCameraRegistry';
+import { TELEMETRY_ROWS, monitoredAxisUnit } from './robotMonitoringCatalog';
+import Sparkline, { traceStyle } from './RobotTelemetrySparkline';
 import AssetExplorer from './AssetExplorer';
 import { readFeedTraces, readRobotFeed } from './telemetryStream';
 import { STREAMED_ROBOT_IDS, telemetryLabel } from './telemetryQuality';
@@ -34,7 +35,7 @@ function RobotIcon({ kind }) {
 
 // A rendered viewpoint mounted on the virtual robot.
 function CameraFeed({ feedKey }) {
-  const attach = useCallback((canvas) => registerFeedCanvas(feedKey, canvas), [feedKey]);
+  const attach = useCallback((canvas) => { registerFeedCanvas(feedKey, canvas); }, [feedKey]);
   return (
     <div className="telemetry-feed" title="Virtual robot camera">
       <canvas
@@ -62,146 +63,6 @@ const ROBOT_TABS = [
   { id: 'gantry1', label: 'Gantry R1' },
   { id: 'gantry2', label: 'Gantry R2' },
 ];
-
-/*
- * THE LIVE READOUT.
- *
- * One row per machine, in the order they appear on the floor, each showing
- * every axis it has. The two families do not share a shape -- the IFARLAB arms
- * are six revolute joints, the Otokar gantries three linear axes in
- * millimetres plus two rotary -- so each carries its own axis labels and units
- * rather than being forced into one table.
- *
- * `key` is the telemetry id the robot component publishes under.
- */
-const TELEMETRY_ROWS = [
-  {
-    key: 'ur10e',
-    name: 'UR10e',
-    meta: '6-DOF on rail',
-    axes: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6'],
-    unit: '°',
-    digits: 0,
-  },
-  {
-    key: 'kawasaki',
-    name: 'Kawasaki',
-    meta: '6-DOF on AGV',
-    axes: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6'],
-    unit: '°',
-    digits: 0,
-  },
-  {
-    key: 'robot1',
-    name: 'R1',
-    meta: '5-axis gantry',
-    axes: ['Z', 'Y', 'X', 'AX', 'AZ'],
-    // Axes 1-3 are travel in millimetres, 4-5 are degrees. Per-axis units, not
-    // one for the row: printing a 12 000 mm rail position with a degree sign
-    // is the kind of small lie a readout should not tell.
-    units: ['mm', 'mm', 'mm', '°', '°'],
-    digits: 0,
-  },
-  {
-    key: 'robot2',
-    name: 'R2',
-    meta: '5-axis gantry',
-    axes: ['Z', 'Y', 'X', 'AX', 'AZ'],
-    units: ['mm', 'mm', 'mm', '°', '°'],
-    digits: 0,
-  },
-  /*
-   * The IFARLAB cell copies' arms, numbered by their cell as its floor tag
-   * numbers it (cellScenarios.js) -- UR10e 02 and Kawasaki 02 work cell 02 --
-   * in the same rows as the original cell's two.
-   */
-  ...Object.values(CELL_SCENARIOS)
-    .filter(({ number }) => number > 1)
-    .sort((a, b) => a.number - b.number)
-    .flatMap(({ number }) => {
-      const tag = String(number).padStart(2, '0');
-      return [
-        { key: `ur10e-${tag}`, logo: 'ur10e', name: `UR10e ${tag}`, meta: '6-DOF on rail', axes: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6'], unit: '°', digits: 0 },
-        { key: `kawasaki-${tag}`, logo: 'kawasaki', name: `Kawasaki ${tag}`, meta: '6-DOF on AGV', axes: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6'], unit: '°', digits: 0 },
-      ];
-    }),
-];
-
-// Each axis is scaled to its own recent range. The chart shows motion;
-// the readouts above it provide absolute positions and matching line keys.
-const SPARK_WIDTH = 240;
-const SPARK_HEIGHT = 64;
-const SPARK_PAD = 5;
-// One colour per channel, the standard categorical set of scientific plots.
-/*
- * Channels are told apart by shade and dash, inside the panel's one blue
- * family, rather than by six unrelated hues.
- */
-const TRACE_COLORS = ['#2060cd', '#0f2a57', '#3d6fd6', '#111827', '#1a3f80', '#4b5563'];
-const TRACE_DASHES = [undefined, undefined, '4 2', '4 2', '1.5 2', '1.5 2'];
-const TICKS = [0, 0.25, 0.5, 0.75, 1];
-const TICK_LENGTH = 3;
-
-function traceStyle(index) {
-  return { stroke: TRACE_COLORS[index % TRACE_COLORS.length], strokeDasharray: TRACE_DASHES[index] };
-}
-
-function Sparkline({ traces, horizontalLabel = 't (s)' }) {
-  const usable = SPARK_HEIGHT - SPARK_PAD * 2;
-  const lines = (traces || []).map((trace) => {
-    const points = normaliseTrace(trace);
-    if (points.length < 2) return null;
-    // y is flipped: the box's origin is top-left, and a rising value should
-    // rise on screen.
-    return points
-      .map(([x, y]) => `${(SPARK_PAD + x * (SPARK_WIDTH - SPARK_PAD * 2)).toFixed(1)},${(SPARK_PAD + (1 - y) * usable).toFixed(1)}`)
-      .join(' ');
-  });
-
-  return (
-    <div className="telemetry-chart" title="Motion history, scaled per axis. Latest samples on the right.">
-      <div className="telemetry-spark-frame">
-      <svg
-        className="telemetry-spark"
-        viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {TICKS.map((fraction) => {
-          const x = SPARK_PAD + fraction * (SPARK_WIDTH - SPARK_PAD * 2);
-          const y = SPARK_PAD + fraction * usable;
-          return (
-            <React.Fragment key={fraction}>
-              <line className="telemetry-spark-grid" x1={x} y1={SPARK_PAD} x2={x} y2={SPARK_HEIGHT - SPARK_PAD} />
-              <line className={fraction === 0.5 ? 'telemetry-spark-base' : 'telemetry-spark-grid'}
-                x1={SPARK_PAD} y1={y} x2={SPARK_WIDTH - SPARK_PAD} y2={y} />
-              <line className="telemetry-spark-tick"
-                x1={x} y1={SPARK_HEIGHT - SPARK_PAD} x2={x} y2={SPARK_HEIGHT - SPARK_PAD - TICK_LENGTH} />
-              <line className="telemetry-spark-tick"
-                x1={SPARK_PAD} y1={y} x2={SPARK_PAD + TICK_LENGTH} y2={y} />
-            </React.Fragment>
-          );
-        })}
-        <rect className="telemetry-spark-axes" rx={3} x={SPARK_PAD} y={SPARK_PAD}
-          width={SPARK_WIDTH - SPARK_PAD * 2} height={usable} />
-        {lines.map((d, i) => (d ? (
-          <polyline
-            key={i}
-            className="telemetry-spark-line"
-            points={d}
-            style={traceStyle(i)}
-          />
-        ) : null))}
-      </svg>
-      <span className="telemetry-spark-scale is-max">1.0</span>
-      <span className="telemetry-spark-scale is-min">0.0</span>
-      <span className="telemetry-spark-scale is-origin">t−</span>
-      <span className="telemetry-spark-scale is-time">{horizontalLabel}</span>
-      {!lines.some(Boolean) && <span className="telemetry-chart-empty">Awaiting samples</span>}
-      </div>
-    </div>
-  );
-}
 
 function TelemetryPanel({ tr, language, animate }) {
   const telemetry = useTelemetry(8);
@@ -235,7 +96,7 @@ function TelemetryPanel({ tr, language, animate }) {
                   <div className="telemetry-axes">
                     {row.axes.map((axis, i) => {
                       const value = feed ? feed.joints?.[i] : entry?.values[i];
-                      const unit = row.units ? row.units[i] : row.unit;
+                      const unit = monitoredAxisUnit(row, i);
                       return (
                         <span className="telemetry-axis" key={axis}>
                           <span className="telemetry-axis-label">

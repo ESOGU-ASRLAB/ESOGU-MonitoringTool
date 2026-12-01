@@ -14,7 +14,7 @@ import IfarlabTasks from "../components/IfarlabTasks";
 import ServerCabinets, { IfarlabCabinet } from "../components/ServerCabinets";
 import RobotCameraFeeds from "../components/RobotCameraFeeds";
 import EnvironmentElements from "../components/EnvironmentElements";
-import IfarlabCellCopy from "../components/IfarlabCellCopy";
+import { IfarlabCellCopies } from "../components/IfarlabCellCopy";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
 import { DEFAULT_AUDIO_MIX, LIGHTING_PRESETS } from "../components/factoryGraphics";
@@ -41,9 +41,9 @@ import ControlPanel from "../components/ControlPanel";
 import ViewportControls, { ViewportIcon } from "../components/ViewportControls";
 import Scene from "../components/Scene";
 import OtokarCell from "../components/OtokarCell";
-import { OTOKAR_ROBOT_HOME } from "../components/otokarAxes";
+import { OTOKAR_DEMO_SPEED, OTOKAR_ROBOT_HOME } from "../components/otokarAxes";
 import { LIGHTING } from "../components/scenePalette";
-import { IFARLAB_DOOR_OFFSET, IFARLAB_INSPECTION_OFFSET, IFARLAB_OFFSET } from "../components/cellLayout";
+import { IFARLAB_OFFSET } from "../components/cellLayout";
 import VRWalk from "../components/VRWalk";
 import VRStatsHud from "../components/VRStatsHud";
 import {
@@ -104,7 +104,6 @@ function openingFov(aspect) {
  * whole program plays faster -- every move and dwell alike, so the motion
  * profiles keep their shape and the collision-checked paths are unchanged.
  */
-const OTOKAR_DEMO_SPEED = 4;
 // Walking pace, and Shift to run.
 const WALK_SPEED = 7.5;
 const RUN_FACTOR = 2;
@@ -1218,11 +1217,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     <CellDressing running={animate} />
                   </group>
                   </Suspense>}
-                  {sceneReady && <Suspense fallback={null}>
-                  <IfarlabCellCopy active={animate} inVR={inVR} assistantHandleRef={tableAssist.handleRef} assistantActiveRef={tableAssist.activeRef} />
-                  <IfarlabCellCopy active={animate} offset={IFARLAB_INSPECTION_OFFSET} scenario="inspection" />
-                  <IfarlabCellCopy active={animate} offset={IFARLAB_DOOR_OFFSET} scenario="door" assistantActiveRef={doorAssist.activeRef} operatorRef={doorAssist.operatorRef} />
-                  </Suspense>}
+                  {sceneReady && <IfarlabCellCopies active={animate} inVR={inVR} tableAssist={tableAssist} doorAssist={doorAssist} />}
                   {/* Each robot's camera view, rendered small for the panel. */}
                   {sceneReady && panelOpen && !inVR && <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} />}
                   {sceneReady && <Suspense fallback={null}>
