@@ -11,6 +11,68 @@ export const LIGHTING_PRESETS = Object.freeze({
 
 export const ADAPTIVE_DPR = Object.freeze([1, 0.85, 0.7]);
 
+const MOBILE_PRESET_BUDGETS = Object.freeze({
+  performance: Object.freeze({ pixels: 700_000, maxDpr: 1.5, minRetinaDpr: 1, minStandardDpr: 0.75, shadowHz: 12 }),
+  balanced: Object.freeze({ pixels: 1_250_000, maxDpr: 2, minRetinaDpr: 1, minStandardDpr: 0.85, shadowHz: 12 }),
+  high: Object.freeze({ pixels: 1_850_000, maxDpr: 2.25, minRetinaDpr: 1.15, minStandardDpr: 0.9, shadowHz: 20 }),
+  ultra: Object.freeze({ pixels: 2_500_000, maxDpr: 2.5, minRetinaDpr: 1.25, minStandardDpr: 1, shadowHz: 24 }),
+  vr: Object.freeze({ pixels: 700_000, maxDpr: 1.5, minRetinaDpr: 1, minStandardDpr: 0.75, shadowHz: 15 }),
+});
+
+const quantizeDpr = (value) => Math.round(value * 20) / 20;
+
+export function isMobileViewport(viewport) {
+  const width = viewport?.width;
+  const height = viewport?.height;
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return false;
+  const shortest = Math.min(width, height);
+  return width <= 768 || shortest <= 540 || (Boolean(viewport.coarsePointer) && shortest <= 840);
+}
+
+export function resolveRenderSettings({
+  quality,
+  qualityProfile,
+  headsetShading = false,
+  viewport,
+  scaleResolution = false,
+  adaptiveFactor = 1,
+}) {
+  const nativeDpr = Number.isFinite(viewport?.dpr) && viewport.dpr > 0 ? viewport.dpr : 1;
+  const mobile = !headsetShading && isMobileViewport(viewport);
+  if (!mobile) {
+    const dpr = scaleResolution && adaptiveFactor < 1
+      ? Math.max(0.65, Math.min(qualityProfile.dpr[1], nativeDpr) * adaptiveFactor)
+      : qualityProfile.dpr;
+    return {
+      mobile: false,
+      dpr,
+      aoQuality: qualityProfile.ao,
+      hdrMsaa: quality !== 'balanced',
+      shadowHz: qualityProfile.shadowHz,
+    };
+  }
+
+  const budget = MOBILE_PRESET_BUDGETS[quality] ?? MOBILE_PRESET_BUDGETS.balanced;
+  const cssPixels = Math.max(1, viewport.width * viewport.height);
+  const pixelCappedDpr = Math.sqrt(budget.pixels / cssPixels);
+  const baseDpr = Math.min(nativeDpr, budget.maxDpr, Math.max(1, pixelCappedDpr));
+  const floorDpr = nativeDpr > 1 ? Math.min(nativeDpr, budget.minRetinaDpr) : budget.minStandardDpr;
+  const scaled = scaleResolution && adaptiveFactor < 1 ? Math.max(floorDpr, baseDpr * adaptiveFactor) : baseDpr;
+  const dpr = quantizeDpr(Math.max(floorDpr, Math.min(nativeDpr, scaled)));
+
+  // On mobile Balanced mode, trade half-res N8AO + multi-pass SMAA for higher
+  // pixel-budgeted DPR, hardware HDR MSAA (preserving alpha-to-coverage wire
+  // fences) and a lighter shadow cadence.
+  const balancedMobile = quality === 'balanced';
+  return {
+    mobile: true,
+    dpr,
+    aoQuality: balancedMobile ? false : qualityProfile.ao,
+    hdrMsaa: true,
+    shadowHz: qualityProfile.shadowHz == null ? budget.shadowHz : Math.min(qualityProfile.shadowHz, budget.shadowHz),
+  };
+}
+
 export function createAdaptiveState() {
   return { tier: 0, slowMs: 0, fastMs: 0, sinceChangeMs: 0, averageMs: null };
 }

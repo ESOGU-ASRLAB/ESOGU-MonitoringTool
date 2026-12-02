@@ -17,7 +17,7 @@ import EnvironmentElements from "../components/EnvironmentElements";
 import { IfarlabCellCopies } from "../components/IfarlabCellCopy";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
-import { DEFAULT_AUDIO_MIX, LIGHTING_PRESETS } from "../components/factoryGraphics";
+import { DEFAULT_AUDIO_MIX, isMobileViewport, LIGHTING_PRESETS, resolveRenderSettings } from "../components/factoryGraphics";
 import { AdaptiveResolution, CameraRestore, CaptureFrame, FactoryAnimationClock, FactoryExposure } from "../components/FactoryRenderLifecycle";
 import { ClearcoatContext, RealismContext } from "../components/realismContext";
 import { Workwear } from "../components/CeilingServices";
@@ -95,7 +95,38 @@ const WALK_MAX_FOV = 72;
 const FRAMED_ASPECT = 1.84;
 const FRAMED_HALF_WIDTH = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * FRAMED_ASPECT;
 function openingFov(aspect) {
-  return Math.max(BASE_FOV, THREE.MathUtils.radToDeg(2 * Math.atan(FRAMED_HALF_WIDTH / aspect)));
+  return Math.min(WALK_MAX_FOV, Math.max(BASE_FOV, THREE.MathUtils.radToDeg(2 * Math.atan(FRAMED_HALF_WIDTH / aspect))));
+}
+
+function readViewportDisplay() {
+  if (typeof window === "undefined") return { width: 1280, height: 720, dpr: 1, coarsePointer: false };
+  return {
+    width: window.innerWidth || 1280,
+    height: window.innerHeight || 720,
+    dpr: window.devicePixelRatio || 1,
+    coarsePointer: Boolean(window.matchMedia?.("(pointer: coarse)")?.matches),
+  };
+}
+
+function useViewportDisplay() {
+  const [display, setDisplay] = useState(readViewportDisplay);
+  useEffect(() => {
+    const sync = () => {
+      const next = readViewportDisplay();
+      setDisplay((prev) => (
+        prev.width === next.width && prev.height === next.height &&
+        prev.dpr === next.dpr && prev.coarsePointer === next.coarsePointer
+      ) ? prev : next);
+    };
+    window.addEventListener("resize", sync);
+    const media = window.matchMedia?.("(pointer: coarse)");
+    media?.addEventListener?.("change", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      media?.removeEventListener?.("change", sync);
+    };
+  }, []);
+  return display;
 }
 /*
  * The Otokar program runs on the axes' real speeds (500 mm/s on the rail,
@@ -416,10 +447,18 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const compactTextures = React.useDeferredValue(headsetShading || quality === "performance" || quality === "vr");
   const lighting = headsetShading ? LIGHTING_PRESETS.standard : LIGHTING_PRESETS[lightingId];
   const exposure = LIGHTING.exposure * lighting.exposure;
+  const viewportDisplay = useViewportDisplay();
+  const [initialMobile] = useState(() => isMobileViewport(viewportDisplay));
   const scaleResolution = adaptive && !headsetShading && sceneComplete;
-  const canvasDpr = scaleResolution && adaptiveFactor < 1
-    ? Math.max(0.65, Math.min(qualityProfile.dpr[1], window.devicePixelRatio || 1) * adaptiveFactor)
-    : qualityProfile.dpr;
+  const renderSettings = resolveRenderSettings({
+    quality,
+    qualityProfile,
+    headsetShading,
+    viewport: viewportDisplay,
+    scaleResolution,
+    adaptiveFactor,
+  });
+  const canvasDpr = renderSettings.dpr;
   useEffect(() => {
     onImmersiveAudio?.(inVR);
     return () => onImmersiveAudio?.(false);
@@ -1106,9 +1145,10 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
             className="twin-render-surface"
             shadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
             gl={{
-              // The desktop composer supplies AA. Direct Performance mode
-              // avoids multisampling the entire scene in the default buffer.
-              antialias: IS_QUEST_BROWSER,
+              // The desktop composer supplies AA; direct desktop Performance mode
+              // avoids multisampling the default buffer. Mobile keeps default
+              // MSAA so direct Performance fallback stays crisp too.
+              antialias: IS_QUEST_BROWSER || initialMobile,
               alpha: false,
               powerPreference: "high-performance",
               toneMapping: THREE.AgXToneMapping,
@@ -1144,7 +1184,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   realism={realistic}
                   areaLights={Boolean(qualityProfile.areaLights)}
                   shadowResolution={qualityProfile.shadows}
-                  shadowHz={qualityProfile.shadowHz}
+                  shadowHz={renderSettings.shadowHz}
                   lighting={lighting}
                   shafts={qualityProfile.shafts}
                   compactFixtures={qualityProfile.compactFixtures}
@@ -1360,7 +1400,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               {inVR && xrStats && <VRStatsHud />}
               {/* Compile progressive assets for the HDR path on their first draw. */}
               {realistic && qualityProfile.post &&
-                <PostEffects aoQuality={qualityProfile.ao} hdrMsaa={quality !== "balanced"} bloomEnabled={qualityProfile.bloom}
+                <PostEffects aoQuality={renderSettings.aoQuality} hdrMsaa={renderSettings.hdrMsaa} bloomEnabled={qualityProfile.bloom}
                   exposureValue={exposure} />}
               {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
                 <SpatialScene settings={engineering} layers={layers} projection={projection?.view} projectionCell={projection?.cell}

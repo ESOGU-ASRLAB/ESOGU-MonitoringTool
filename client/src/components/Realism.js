@@ -124,7 +124,8 @@ export const PostEffects = memo(function PostEffects({ aoQuality = 'medium', hdr
   const supportedSamples = useMemo(() => {
     if (!hdrMsaa) return [];
     const context = gl.getContext();
-    if (!gl.extensions.has('EXT_color_buffer_float')) return [];
+    if (typeof context.getInternalformatParameter !== 'function') return [];
+    if (!gl.extensions.has('EXT_color_buffer_float') && !gl.extensions.has('EXT_color_buffer_half_float')) return [];
     const samplesFor = (format) => context.getInternalformatParameter(context.RENDERBUFFER, format, context.SAMPLES);
     const color = samplesFor(context.RGBA16F);
     const depth = samplesFor(context.DEPTH_COMPONENT24);

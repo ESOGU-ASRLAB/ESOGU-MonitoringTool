@@ -1,4 +1,4 @@
-import { decorativeDetail, LIGHTING_PRESETS, mixedGain, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
+import { decorativeDetail, isMobileViewport, LIGHTING_PRESETS, mixedGain, resolveRenderSettings, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
 import { QUALITY_PRESETS } from './spatial/spatialModel';
 import { ARCHITECTURE, MARKING, METAL, PAINT, POLYMER } from './scenePalette';
 import { hallLightmapUrl } from './hallLightmap';
@@ -60,4 +60,94 @@ test('material registry keeps dielectrics non-metallic, bare metals metallic and
   }
   expect(hallLightmapUrl(true)).toMatch(/hall-lightmap-1024\.webp$/);
   expect(hallLightmapUrl(false)).toMatch(/hall-lightmap\.webp$/);
+});
+
+test('mobile viewport detection distinguishes phones and tablets from desktop viewports', () => {
+  expect(isMobileViewport({ width: 390, height: 844, coarsePointer: true })).toBe(true);
+  expect(isMobileViewport({ width: 844, height: 390, coarsePointer: true })).toBe(true);
+  expect(isMobileViewport({ width: 390, height: 844, coarsePointer: false })).toBe(true);
+  expect(isMobileViewport({ width: 768, height: 1024, coarsePointer: true })).toBe(true);
+  expect(isMobileViewport({ width: 960, height: 600, coarsePointer: false })).toBe(false);
+  expect(isMobileViewport({ width: 1280, height: 720, coarsePointer: false })).toBe(false);
+  expect(isMobileViewport({ width: 1920, height: 1080, coarsePointer: false })).toBe(false);
+  expect(isMobileViewport({ width: 2250, height: 958, coarsePointer: false })).toBe(false);
+});
+
+test('mobile render settings raise retina sharpness within a pixel budget while preserving desktop and VR defaults', () => {
+  const desktop = resolveRenderSettings({
+    quality: 'balanced',
+    qualityProfile: QUALITY_PRESETS.balanced,
+    viewport: { width: 1920, height: 1080, dpr: 2, coarsePointer: false },
+    scaleResolution: true,
+    adaptiveFactor: 1,
+  });
+  expect(desktop).toEqual({
+    mobile: false,
+    dpr: QUALITY_PRESETS.balanced.dpr,
+    aoQuality: 'low',
+    hdrMsaa: false,
+    shadowHz: 24,
+  });
+
+  const desktopScaled = resolveRenderSettings({
+    quality: 'balanced',
+    qualityProfile: QUALITY_PRESETS.balanced,
+    viewport: { width: 1920, height: 1080, dpr: 2, coarsePointer: false },
+    scaleResolution: true,
+    adaptiveFactor: 0.7,
+  });
+  expect(desktopScaled.dpr).toBeCloseTo(0.7, 5);
+
+  const phone = resolveRenderSettings({
+    quality: 'balanced',
+    qualityProfile: QUALITY_PRESETS.balanced,
+    viewport: { width: 390, height: 844, dpr: 3, coarsePointer: true },
+    scaleResolution: true,
+    adaptiveFactor: 1,
+  });
+  expect(phone.mobile).toBe(true);
+  expect(phone.dpr).toBeGreaterThanOrEqual(1.8);
+  expect(phone.dpr).toBeLessThanOrEqual(2);
+  expect(390 * 844 * phone.dpr * phone.dpr).toBeLessThanOrEqual(1_320_000);
+  expect(phone.aoQuality).toBe(false);
+  expect(phone.hdrMsaa).toBe(true);
+  expect(phone.shadowHz).toBe(12);
+
+  const phoneAdaptive = resolveRenderSettings({
+    quality: 'balanced',
+    qualityProfile: QUALITY_PRESETS.balanced,
+    viewport: { width: 390, height: 844, dpr: 3, coarsePointer: true },
+    scaleResolution: true,
+    adaptiveFactor: 0.7,
+  });
+  expect(phoneAdaptive.dpr).toBeGreaterThanOrEqual(1.25);
+  expect(phoneAdaptive.dpr).toBeLessThan(phone.dpr);
+
+  const phonePerformance = resolveRenderSettings({
+    quality: 'performance',
+    qualityProfile: QUALITY_PRESETS.performance,
+    viewport: { width: 390, height: 844, dpr: 3, coarsePointer: true },
+  });
+  expect(phonePerformance.dpr).toBeGreaterThan(1.2);
+  expect(phonePerformance.dpr).toBeLessThanOrEqual(1.5);
+  expect(phonePerformance.shadowHz).toBe(12);
+
+  const phoneStandardDpr = resolveRenderSettings({
+    quality: 'balanced',
+    qualityProfile: QUALITY_PRESETS.balanced,
+    viewport: { width: 390, height: 844, dpr: 1, coarsePointer: true },
+    scaleResolution: true,
+    adaptiveFactor: 0.7,
+  });
+  expect(phoneStandardDpr.dpr).toBe(0.85);
+  expect(phoneStandardDpr.hdrMsaa).toBe(true);
+
+  const headset = resolveRenderSettings({
+    quality: 'vr',
+    qualityProfile: QUALITY_PRESETS.vr,
+    headsetShading: true,
+    viewport: { width: 390, height: 844, dpr: 3, coarsePointer: true },
+  });
+  expect(headset.mobile).toBe(false);
+  expect(headset.dpr).toEqual(QUALITY_PRESETS.vr.dpr);
 });
