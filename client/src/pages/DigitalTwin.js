@@ -26,6 +26,7 @@ import Bus from "../components/Bus";
 import Workers from "../components/Workers";
 import Drones from "../components/Drones";
 import FactoryMarkings, { PARKED_BUSES, Walkway } from "../components/FactoryMarkings";
+import FactoryWayfinding from "../components/FactoryWayfinding";
 import WallLogos from "../components/WallLogos";
 import SafetyEquipment from "../components/SafetyEquipment";
 import HallMonitor from "../components/HallMonitor";
@@ -1303,6 +1304,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                         : <Bus key={bus.livery} {...bus} />))}
                       <FactoryMarkings />
                       <Walkway />
+                      <FactoryWayfinding />
                       <Suspense fallback={null}>
                         <Workwear />
                       </Suspense>
