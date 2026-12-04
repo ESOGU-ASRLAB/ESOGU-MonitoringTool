@@ -1,14 +1,13 @@
-import { Box3, BufferGeometry, Matrix4, Vector3 } from 'three';
-import { MeshBVH } from 'three-mesh-bvh';
+import { Box3, Vector3 } from 'three';
 
 export const PROXIMITY_MM = 20;
 export const COLLISION_CELLS = [
-  { id: 'door', name: 'cell-door', expected: ['solid-door', 'window-door', 'door-stand'] },
-  { id: 'inspection', name: 'cell-inspection', expected: ['chassis'] },
-  { id: 'screwdriving', name: 'cell-screwdriving', expected: ['solid-door', 'window-door', 'door-stand'] },
-  { id: 'pickPlace', name: 'cell-pickPlace', expected: ['chassis'] },
-  { id: 'monitoring', name: 'cell-monitoring', expected: ['chassis'] },
-  { id: 'otokar', name: 'cell-otokar', expected: ['bus'] },
+  { id: 'door', cellId: 'door-assembly', name: 'cell-door', expected: ['solid-door', 'window-door', 'door-stand'] },
+  { id: 'inspection', cellId: 'dual-inspection', name: 'cell-inspection', expected: ['chassis'] },
+  { id: 'screwdriving', cellId: 'screwdriving', name: 'cell-screwdriving', expected: ['solid-door', 'window-door', 'door-stand'] },
+  { id: 'pickPlace', cellId: 'pick-place', name: 'cell-pickPlace', expected: ['chassis'] },
+  { id: 'monitoring', cellId: 'monitoring', name: 'cell-monitoring', expected: ['chassis'] },
+  { id: 'otokar', cellId: 'bus-inspection', name: 'cell-otokar', expected: ['bus'] },
 ];
 
 const FURNITURE = { 'cell-conveyor': 'conveyor', 'cell-worktable': 'table', 'cell-ur-rail': 'rail' };
@@ -154,89 +153,27 @@ export function forEachCollisionPair({ robots, obstacles, gantry }, visit) {
   });
 }
 
-export function createCollisionScanner() {
-  const relative = new Matrix4();
-  const worldA = new Matrix4();
-  const worldB = new Matrix4();
-  const scale = new Vector3();
-  const geometries = new WeakMap();
-  const maxGap = PROXIMITY_MM / 1000;
-
-  function prepare(part, world) {
-    const { geometry, matrixWorld } = part.mesh;
-    const units = scale.setFromMatrixScale(matrixWorld).x;
-    // These meshes have uniform scales. Use metre units on both sides of the
-    // BVH query so its local-space distance bounds are comparable.
-    world.copy(matrixWorld).scale(scale.setScalar(1 / units));
-    let variants = geometries.get(geometry);
-    if (!variants) {
-      variants = new Map();
-      geometries.set(geometry, variants);
-    }
-    const key = units.toPrecision(10);
-    if (!variants.has(key)) {
-      // The BVH reorders triangle indices. Keep the collision geometry private
-      // so it never changes a rendered mesh or its material groups.
-      const collider = new BufferGeometry();
-      collider.setAttribute('position', geometry.attributes.position.clone());
-      if (geometry.index) collider.setIndex(geometry.index.clone());
-      collider.scale(units, units, units);
-      collider.boundsTree = new MeshBVH(collider);
-      variants.set(key, collider);
-    }
-    return variants.get(key);
-  }
-
-  function distance(a, b) {
-    const gapSquared = boundsGapSquared(a.bounds, b.bounds);
-    if (gapSquared > maxGap * maxGap) return Infinity;
-    const geometry = prepare(a, worldA);
-    const other = prepare(b, worldB);
-    relative.copy(worldA).invert().multiply(worldB);
-    if (gapSquared === 0 && geometry.boundsTree.intersectsGeometry(other, relative)) return 0;
-    const hit = geometry.boundsTree.closestPointToGeometry(other, relative, {}, null, 1e-7, maxGap);
-    return hit ? hit.distance * 1000 : Infinity;
-  }
-
-  function scan(scene, spec) {
-    const snapshot = collectCollisionCell(scene, spec);
-    if (!snapshot) return [];
-    const { robots, complete } = snapshot;
-    const findings = robots.map(() => new Map());
-
-    function record(index, a, b, mm, otherId) {
-      if (mm > PROXIMITY_MM) return;
-      const key = [a.part, otherId, b.part].join('/');
-      if (mm < (findings[index].get(key)?.mm ?? Infinity)) {
-        findings[index].set(key, { key, part: a.part, target: b.part, otherId, mm });
-      }
-    }
-
-    forEachCollisionPair(snapshot, (a, b, index, other) => {
-      const mm = distance(a, b);
-      record(index, a, b, mm, other === null ? undefined : robots[other].row.id);
-      if (other !== null && other !== index) record(other, b, a, mm, robots[index].row.id);
-    });
-
-    return robots.map(({ row }, index) => ({
-      ...row,
-      complete,
-      findings: [...findings[index].values()].sort((a, b) => a.mm - b.mm),
-    }));
-  }
-
-  return scan;
-}
 
 export function createCollisionMonitor() {
   const listeners = new Set();
-  let snapshot = { rows: [], recent: [] };
+  let snapshot = { cell: null, rows: [], recent: [], unavailable: false };
   let previous = new Set();
+  const notify = () => listeners.forEach((listener) => listener());
   return {
     read: () => snapshot,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    select(cell) {
+      snapshot = { ...snapshot, cell, rows: [], unavailable: false };
+      previous.clear();
+      notify();
+    },
+    markUnavailable() {
+      snapshot = { ...snapshot, rows: [], unavailable: true };
+      previous.clear();
+      notify();
     },
     publish(rows, time = Date.now()) {
       const touching = new Set();
@@ -250,8 +187,8 @@ export function createCollisionMonitor() {
         }
       }
       previous = touching;
-      snapshot = { rows, recent: [...recent, ...snapshot.recent].slice(0, 16) };
-      listeners.forEach((listener) => listener());
+      snapshot = { ...snapshot, rows, recent: [...recent, ...snapshot.recent].slice(0, 16), unavailable: false };
+      notify();
     },
   };
 }

@@ -4,7 +4,7 @@ import { boundsGapSquared, collectCollisionCell, forEachCollisionPair, PROXIMITY
 const RANGE_M = PROXIMITY_MM / 1000;
 const RETAIN_SAMPLES = 60;
 
-export function createPhysicsCapture() {
+export function createCollisionCapture({ exact = false } = {}) {
   const sent = new Map();
   const position = new Vector3();
   const rotation = new Quaternion();
@@ -28,14 +28,20 @@ export function createPhysicsCapture() {
       if (existing) return existing.id;
 
       mesh.matrixWorld.decompose(position, rotation, scale);
-      const id = [mesh.id, geometry.id, ...scale.toArray().map((value) => value.toPrecision(10))].join('/');
+      // The mesh scanner shares BVHs even when several robots mount the same CAD.
+      // Rapier stores transforms on colliders, so it needs one collider per instance.
+      const units = scale.toArray().map((value) => value.toPrecision(10)).join('/');
+      const geometryKey = `${geometry.id}/${units}`;
+      const definitionId = exact ? geometryKey : `${mesh.id}/${geometryKey}`;
+      const id = exact ? mesh.id : definitionId;
       poses.set(mesh, {
         id,
+        geometryId: definitionId,
         position: { x: position.x, y: position.y, z: position.z },
         rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
       });
-      const alreadySent = sent.has(id);
-      sent.set(id, sample);
+      const alreadySent = sent.has(definitionId);
+      sent.set(definitionId, sample);
       if (alreadySent) return id;
 
       const attribute = geometry.getAttribute('position');
@@ -45,11 +51,11 @@ export function createPhysicsCapture() {
         vertices[3 * i + 1] = attribute.getY(i) * scale.y;
         vertices[3 * i + 2] = attribute.getZ(i) * scale.z;
       }
-      const indices = !staticMesh ? null : geometry.index
+      const indices = (exact || staticMesh) && geometry.index
         ? Uint32Array.from(geometry.index.array)
-        : Uint32Array.from({ length: attribute.count }, (_, i) => i);
+        : !exact && staticMesh ? Uint32Array.from({ length: attribute.count }, (_, i) => i) : null;
 
-      definitions.push({ id, vertices, indices });
+      definitions.push({ id: definitionId, vertices, indices });
       transfers.push(vertices.buffer);
       if (indices) transfers.push(indices.buffer);
       return id;
@@ -67,18 +73,20 @@ export function createPhysicsCapture() {
         target: b.part,
         robot,
         otherRobot,
+        self: first === second,
       });
     });
 
     // Old LOD meshes and parts outside the scan can release their worker memory.
     const removed = [];
     for (const [id, lastSample] of sent) {
-      if (sample - lastSample < RETAIN_SAMPLES) continue;
+      if (sample - lastSample < (exact ? RETAIN_SAMPLES * 3 : RETAIN_SAMPLES)) continue;
       sent.delete(id);
       removed.push(id);
     }
+    const rows = exact ? snapshot.robots.map(({ row }) => row) : undefined;
     return {
-      input: { definitions, poses: [...poses.values()], pairs, removed, range: RANGE_M, complete: snapshot.complete },
+      input: { definitions, poses: [...poses.values()], pairs, removed, range: RANGE_M, complete: snapshot.complete, rows },
       transfers,
     };
   };

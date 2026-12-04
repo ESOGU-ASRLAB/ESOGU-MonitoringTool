@@ -2,7 +2,7 @@
 import { BoxGeometry, Group, Mesh } from 'three';
 import { COLLISION_CELLS } from './robotCollisions';
 import { createRapierContactAnalyzer } from './robotPhysicsEngine';
-import { createPhysicsCapture } from './robotPhysicsSnapshot';
+import { createCollisionCapture } from './robotCollisionSnapshot';
 
 const door = COLLISION_CELLS[0];
 let analyzer;
@@ -33,7 +33,7 @@ function sceneFixture() {
 
 test('Rapier reports penetration, world coordinates and a positive gap in mixed CAD units', () => {
   const { scene, obstacle } = sceneFixture();
-  const capture = createPhysicsCapture();
+  const capture = createCollisionCapture();
   obstacle.position.x = 0.09;
   const first = capture(scene, door);
   expect(first.input.definitions).toHaveLength(2);
@@ -71,7 +71,7 @@ test('skips the designed base-to-rail contact and resets collider state on a wor
   arm.name = 'base';
   obstacle.userData.collisionObstacle = 'rail';
   obstacle.position.x = 0.09;
-  const capture = createPhysicsCapture();
+  const capture = createCollisionCapture();
   expect(capture(scene, door).input.pairs).toHaveLength(0);
   arm.name = 'upperarm';
   const first = capture(scene, door).input;

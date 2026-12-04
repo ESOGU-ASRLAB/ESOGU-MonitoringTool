@@ -1,18 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { COLLISION_CELLS, createCollisionScanner, PROXIMITY_MM } from './robotCollisions';
+import { COLLISION_CELLS, PROXIMITY_MM } from './robotCollisions';
+import { createCollisionCapture } from './robotCollisionSnapshot';
+import { ASSET_CELL_BY_ID } from './assetRegistry';
 import { readRobotFeed } from './telemetryStream';
 import { telemetryLabel } from './telemetryQuality';
 import './RobotKinematicMonitor.css';
 
-const CELLS = {
-  door: ['Door assembly', 'Kapı montajı'],
-  inspection: ['Dual inspection', 'Çift robotlu kontrol'],
-  screwdriving: ['Screwdriving', 'Vidalama'],
-  pickPlace: ['Pick & Place', 'Al ve yerleştir'],
-  monitoring: ['Telemetry cell', 'Telemetri hücresi'],
-  otokar: ['Otokar body inspection', 'Otokar gövde kontrolü'],
-};
 const PARTS = {
   base: ['Base', 'Taban'],
   shoulder: ['Shoulder', 'Omuz'],
@@ -46,36 +40,80 @@ const robotName = (id) => {
   return [model === 'ur10e' ? 'UR10e' : 'Kawasaki RS005L', number].filter(Boolean).join(' · ');
 };
 
-export function SceneCollisionSampler({ monitor, physics, enabled }) {
-  const [scan] = useState(createCollisionScanner);
-  const cycle = useRef({ index: 0, elapsed: 0, rows: [] });
-  useFrame(({ scene }, delta) => {
-    const sample = cycle.current;
-    if (!enabled) {
-      sample.index = 0;
-      sample.elapsed = 0;
-      sample.rows.length = 0;
-      return;
+export function SceneCollisionSampler({ monitor, physics, cell, enabled }) {
+  const cycle = useRef(null);
+  const physicsElapsed = useRef(0);
+  useEffect(() => {
+    if (!enabled || !cell) {
+      physics.stop();
+      return undefined;
     }
-    sample.elapsed += delta;
-    if (sample.index === 0) {
-      if (sample.elapsed < 0.2) return;
-      sample.elapsed = 0;
+    monitor.select(cell.id);
+    physics.select(cell.id);
+    let worker;
+    try {
+      worker = new Worker(new URL(/* webpackChunkName: "robot-mesh-collision" */ './robotMeshCollision.worker.js', import.meta.url));
+    } catch {
+      monitor.markUnavailable();
+      return undefined;
+    }
+    const sample = {
+      worker,
+      capture: createCollisionCapture({ exact: true }),
+      elapsed: 0,
+      pending: false,
+    };
+    cycle.current = sample;
+    worker.onmessage = ({ data }) => {
+      if (cycle.current !== sample) return;
+      sample.pending = false;
+      monitor.publish(data);
+    };
+    const fail = () => {
+      if (cycle.current !== sample) return;
+      cycle.current = null;
+      worker.terminate();
+      monitor.markUnavailable();
+    };
+    worker.onerror = fail;
+    worker.onmessageerror = fail;
+    sample.fail = fail;
+    return () => {
+      cycle.current = null;
+      worker.terminate();
+    };
+  }, [cell, enabled, monitor, physics]);
+
+  useFrame(({ scene }, delta) => {
+    if (!enabled || !cell) return;
+    physicsElapsed.current += delta;
+    if (physicsElapsed.current >= 0.2) {
+      physicsElapsed.current = 0;
       physics.sample(scene);
     }
-    // Spread queries across frames so one cell's geometry work doesn't block the entire scan.
-    sample.rows.push(...scan(scene, COLLISION_CELLS[sample.index++]));
-    if (sample.index === COLLISION_CELLS.length) {
-      monitor.publish(sample.rows);
-      sample.rows = [];
-      sample.index = 0;
+    const sample = cycle.current;
+    if (!sample) return;
+
+    sample.elapsed += delta;
+    if (sample.pending || sample.elapsed < 0.2) return;
+    sample.elapsed = 0;
+
+    // One snapshot for the selected workcell, with no backlog of old poses.
+    try {
+      const captured = sample.capture(scene, cell);
+      if (!captured) return;
+      sample.pending = true;
+      sample.worker.postMessage(captured.input, captured.transfers);
+    } catch {
+      sample.fail();
     }
   });
   return null;
 }
 
-function PhysicsAnalysis({ physics, language, format }) {
-  const { stage, cell, result } = useSyncExternalStore(physics.subscribe, physics.read);
+function PhysicsAnalysis({ physics, cell, language, format }) {
+  const { stage, cell: resultCell, result: latest } = useSyncExternalStore(physics.subscribe, physics.read);
+  const result = cell === resultCell ? latest : null;
   const tr = language === 'tr';
   const t = (en, turkish) => tr ? turkish : en;
   const active = stage !== 'idle' && stage !== 'error';
@@ -90,15 +128,15 @@ function PhysicsAnalysis({ physics, language, format }) {
   return (
     <section className="robot-physics-analysis" aria-label={label} data-stage={stage}>
       <div className="robot-physics-controls">
-        <button type="button" aria-pressed={active} onClick={active ? physics.stop : physics.start}>
+        <button type="button" aria-pressed={active} onClick={() => {
+          if (active) physics.stop();
+          else {
+            physics.select(cell);
+            physics.start();
+          }
+        }}>
           {active ? t('Stop physics analysis', 'Fizik analizini durdur') : label}
         </button>
-        {active && (
-          <select aria-label={t('Analysis workcell', 'Analiz istasyonu')} value={cell}
-            onChange={(event) => physics.select(event.target.value)}>
-            {COLLISION_CELLS.map(({ id }) => <option key={id} value={id}>{CELLS[id][tr ? 1 : 0]}</option>)}
-          </select>
-        )}
       </div>
       {status && <p role="status">{status}</p>}
       {result && (
@@ -130,8 +168,11 @@ function PhysicsAnalysis({ physics, language, format }) {
   );
 }
 
-export default function RobotKinematicMonitor({ monitor, physics, language, mode }) {
-  const { rows, recent } = useSyncExternalStore(monitor.subscribe, monitor.read);
+export default function RobotKinematicMonitor({ monitor, physics, cell, onSelectCell, open, onToggle, language, mode }) {
+  const snapshot = useSyncExternalStore(monitor.subscribe, monitor.read);
+  const rows = cell && snapshot.cell === cell.id ? snapshot.rows : [];
+  const recent = cell ? snapshot.recent.filter(({ row }) => row.cell === cell.id) : [];
+  const unavailable = cell && snapshot.cell === cell.id && snapshot.unavailable;
   useEffect(() => () => physics.stop(), [physics]);
   const locale = language === 'tr' ? 'tr-TR' : 'en-GB';
   const tr = language === 'tr';
@@ -173,17 +214,24 @@ export default function RobotKinematicMonitor({ monitor, physics, language, mode
   }
 
   return (
-    <aside className="robot-kinematic-monitor" aria-label={title}>
-      <details className="robot-kinematic-panel" onToggle={(event) => {
-        if (event.target === event.currentTarget && !event.currentTarget.open) physics.stop();
+    <aside className="robot-kinematic-monitor" aria-label={title} data-workcell={cell?.id}>
+      <details className="robot-kinematic-panel" open={open} onToggle={(event) => {
+        if (event.target === event.currentTarget) onToggle(event.currentTarget.open);
       }}>
         <summary>
           <span>{title}</span>
           {touching > 0 && <span className="robot-kinematic-status" data-tone="contact">{touching} {t('in contact', 'temas')}</span>}
         </summary>
         <div className="robot-kinematic-content">
-          <PhysicsAnalysis physics={physics} language={language} format={value.format} />
-          <p>{t('3D scene scan · proximity ≤', '3B sahne taraması · yakınlık ≤')} {PROXIMITY_MM} mm</p>
+          <select className="robot-kinematic-cell" aria-label={t('Analysis workcell', 'Analiz istasyonu')}
+            value={cell?.cellId ?? ''} onChange={(event) => onSelectCell(event.target.value)}>
+            <option value="">{t('Choose a workcell', 'Hücre seç')}</option>
+            {COLLISION_CELLS.map(({ cellId }) => {
+              const assetCell = ASSET_CELL_BY_ID[cellId];
+              return <option key={cellId} value={cellId}>{tr ? assetCell.tr : assetCell.label}</option>;
+            })}
+          </select>
+          {cell && <p>{t('Scene proximity ≤', 'Sahne yakınlığı ≤')} {PROXIMITY_MM} mm</p>}
           {rows.length ? (
             <ul className="robot-kinematic-list">
               {ordered.map((row) => {
@@ -204,7 +252,7 @@ export default function RobotKinematicMonitor({ monitor, physics, language, mode
                       <summary>
                         <span>
                           <strong>{robotName(id)}</strong>
-                          <small>{CELLS[cell][tr ? 1 : 0]}{cell === 'monitoring' && ` · ${sourceLabel}`}</small>
+                          {cell === 'monitoring' && <small>{sourceLabel}</small>}
                         </span>
                         <span className="robot-kinematic-status" data-tone={tone}>{label}</span>
                       </summary>
@@ -229,7 +277,9 @@ export default function RobotKinematicMonitor({ monitor, physics, language, mode
                 );
               })}
             </ul>
-          ) : <p>{t('Waiting for robot models…', 'Robot modelleri bekleniyor…')}</p>}
+          ) : cell && <p>{unavailable
+            ? t('Automatic scene scan is unavailable.', 'Otomatik sahne taraması kullanılamıyor.')
+            : t('Waiting for robot models…', 'Robot modelleri bekleniyor…')}</p>}
           {recent.length > 0 && (
             <details className="robot-kinematic-history">
               <summary>{t('Recent contacts', 'Son temaslar')}</summary>
@@ -238,7 +288,7 @@ export default function RobotKinematicMonitor({ monitor, physics, language, mode
                   <li key={`${key}/${stamp}`}>
                     <details>
                       <summary>
-                        <span><strong>{robotName(row.id)}</strong><small>{CELLS[row.cell][tr ? 1 : 0]} · {pair(row, finding)}</small></span>
+                        <span><strong>{robotName(row.id)}</strong><small>{pair(row, finding)}</small></span>
                         <time dateTime={new Date(stamp).toISOString()}>{time.format(stamp)}</time>
                       </summary>
                       <div className="robot-kinematic-details">{pose(row)}</div>
@@ -248,6 +298,7 @@ export default function RobotKinematicMonitor({ monitor, physics, language, mode
               </ul>
             </details>
           )}
+          {cell && <PhysicsAnalysis physics={physics} cell={cell.id} language={language} format={value.format} />}
         </div>
       </details>
     </aside>

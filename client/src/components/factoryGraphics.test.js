@@ -1,4 +1,4 @@
-import { decorativeDetail, isMobileViewport, LIGHTING_PRESETS, mixedGain, resolveRenderSettings, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
+import { ADAPTIVE_DPR, decorativeDetail, isMobileViewport, LIGHTING_PRESETS, mixedGain, resolveRenderSettings, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
 import { QUALITY_PRESETS } from './spatial/spatialModel';
 import { ARCHITECTURE, MARKING, METAL, PAINT, POLYMER } from './scenePalette';
 import { hallLightmapUrl } from './hallLightmap';
@@ -35,6 +35,7 @@ test('adaptive resolution requires sustained observations and ignores suspended 
   expect(state.slowMs).toBe(0);
   for (let i = 0; i < 140; i++) sampleAdaptive(state, 32);
   expect(state.tier).toBe(1);
+  expect(ADAPTIVE_DPR[state.tier]).toBe(0.95);
   for (let i = 0; i < 450; i++) sampleAdaptive(state, 14);
   expect(state.tier).toBe(0);
   // Sustained GPU stalls can exceed 250 ms without the tab suspending.
@@ -68,6 +69,7 @@ test('mobile viewport detection distinguishes phones and tablets from desktop vi
   expect(isMobileViewport({ width: 390, height: 844, coarsePointer: false })).toBe(true);
   expect(isMobileViewport({ width: 768, height: 1024, coarsePointer: true })).toBe(true);
   expect(isMobileViewport({ width: 960, height: 600, coarsePointer: false })).toBe(false);
+  expect(isMobileViewport({ width: 1273, height: 534, coarsePointer: false })).toBe(false);
   expect(isMobileViewport({ width: 1280, height: 720, coarsePointer: false })).toBe(false);
   expect(isMobileViewport({ width: 1920, height: 1080, coarsePointer: false })).toBe(false);
   expect(isMobileViewport({ width: 2250, height: 958, coarsePointer: false })).toBe(false);
@@ -96,7 +98,7 @@ test('mobile render settings raise retina sharpness within a pixel budget while 
     scaleResolution: true,
     adaptiveFactor: 0.7,
   });
-  expect(desktopScaled.dpr).toBeCloseTo(0.7, 5);
+  expect(desktopScaled.dpr).toBe(QUALITY_PRESETS.balanced.dpr[0]);
 
   const phone = resolveRenderSettings({
     quality: 'balanced',

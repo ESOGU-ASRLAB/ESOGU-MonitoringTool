@@ -9,7 +9,7 @@ export const LIGHTING_PRESETS = Object.freeze({
   presentation: environment(['Presentation lighting', 'Sunum ışığı'], 1.08, 1.04, 1.17, 1.05, 1.1, 1.06, '#e6efff'),
 });
 
-export const ADAPTIVE_DPR = Object.freeze([1, 0.85, 0.7]);
+export const ADAPTIVE_DPR = Object.freeze([1, 0.95, 0.9, 0.85, 0.8, 0.75]);
 
 const MOBILE_PRESET_BUDGETS = Object.freeze({
   performance: Object.freeze({ pixels: 700_000, maxDpr: 1.5, minRetinaDpr: 1, minStandardDpr: 0.75, shadowHz: 12 }),
@@ -26,7 +26,7 @@ export function isMobileViewport(viewport) {
   const height = viewport?.height;
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return false;
   const shortest = Math.min(width, height);
-  return width <= 768 || shortest <= 540 || (Boolean(viewport.coarsePointer) && shortest <= 840);
+  return width <= 768 || (Boolean(viewport.coarsePointer) && shortest <= 840);
 }
 
 export function resolveRenderSettings({
@@ -40,8 +40,10 @@ export function resolveRenderSettings({
   const nativeDpr = Number.isFinite(viewport?.dpr) && viewport.dpr > 0 ? viewport.dpr : 1;
   const mobile = !headsetShading && isMobileViewport(viewport);
   if (!mobile) {
+    const [minDpr, maxDpr] = qualityProfile.dpr;
+    const baseDpr = Math.min(maxDpr, Math.max(minDpr, nativeDpr));
     const dpr = scaleResolution && adaptiveFactor < 1
-      ? Math.max(0.65, Math.min(qualityProfile.dpr[1], nativeDpr) * adaptiveFactor)
+      ? Math.max(minDpr, baseDpr * adaptiveFactor)
       : qualityProfile.dpr;
     return {
       mobile: false,

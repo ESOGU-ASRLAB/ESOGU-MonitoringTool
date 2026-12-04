@@ -1,7 +1,16 @@
-import { BoxGeometry, Group, Mesh } from 'three';
-import { COLLISION_CELLS, createCollisionMonitor, createCollisionScanner } from './robotCollisions';
+import { BoxGeometry, Group, Matrix4, Mesh } from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+import { COLLISION_CELLS, createCollisionMonitor } from './robotCollisions';
+import { createCollisionCapture } from './robotCollisionSnapshot';
+import { createMeshCollisionAnalyzer } from './robotMeshCollisionEngine';
 
 const door = COLLISION_CELLS[0];
+
+function createScanner() {
+  const capture = createCollisionCapture({ exact: true });
+  const analyze = createMeshCollisionAnalyzer();
+  return (scene) => analyze(capture(scene, door).input);
+}
 
 function fixture() {
   const scene = new Group();
@@ -23,7 +32,7 @@ function fixture() {
 
 test('reports mesh intersection and proximity in mm with mixed CAD units', () => {
   const { scene, panel } = fixture();
-  const scan = createCollisionScanner();
+  const scan = createScanner();
   panel.position.x = 0.095;
   expect(scan(scene, door)[0]).toMatchObject({
     complete: false, tcp: [0, 0, 0], findings: [{ part: 'upperarm', target: 'solid-door', mm: 0 }],
@@ -44,15 +53,39 @@ test('only exempts intentional fastening contact with the fitting', () => {
   bit.position.x = 1;
   ur.add(bit);
   panel.position.x = 1.08;
-  const scan = createCollisionScanner();
+  const scan = createScanner();
   expect(scan(scene, door)[0].findings[0]).toMatchObject({ part: 'fastening-bit', target: 'solid-door', mm: 0 });
   panel.userData.collisionObstacle = 'fitting';
   expect(scan(scene, door)[0].findings).toEqual([]);
 });
 
+test('distance pruning agrees with the reference BVH for rotated meshes', () => {
+  const { scene, panel, ur } = fixture();
+  const robotGeometry = ur.getObjectByName('upperarm').geometry.clone().scale(0.001, 0.001, 0.001);
+  const panelGeometry = panel.geometry.clone();
+  const reference = new MeshBVH(robotGeometry);
+  panelGeometry.boundsTree = new MeshBVH(panelGeometry);
+  const relative = new Matrix4();
+  const scan = createScanner();
+  for (const angle of [0.15, 0.45, 0.78]) {
+    panel.rotation.set(angle / 2, angle, 0);
+    for (const x of [0.09, 0.12, 0.14]) {
+      panel.position.set(x, 0.02, 0.03);
+      panel.updateMatrix();
+      relative.copy(panel.matrix);
+      const intersecting = reference.intersectsGeometry(panelGeometry, relative);
+      const hit = reference.closestPointToGeometry(panelGeometry, relative);
+      const findings = scan(scene)[0].findings;
+      if (intersecting) expect(findings[0].mm).toBe(0);
+      else if (hit.distance <= 0.02) expect(findings[0].mm).toBeCloseTo(hit.distance * 1000, 4);
+      else expect(findings).toEqual([]);
+    }
+  }
+});
+
 test('records a new contact only on entry and stores the pose at contact', () => {
   const { scene, panel, ur } = fixture();
-  const scan = createCollisionScanner();
+  const scan = createScanner();
   const monitor = createCollisionMonitor();
   panel.position.x = 0.095;
   monitor.publish(scan(scene, door), 1000);

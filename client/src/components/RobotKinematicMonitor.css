@@ -1,31 +1,32 @@
 .robot-kinematic-monitor {
+  --readout-muted: #cedde9;
+  --readout-line: rgb(205 224 244 / 27%);
+
   position: absolute;
   z-index: 19;
   top: var(--twin-panel-top);
   right: var(--twin-gutter);
   width: max-content;
   max-width: calc(100% - 2 * var(--twin-gutter));
-  max-height: min(65dvh, calc(100% - var(--twin-panel-top) - var(--twin-overlay-bottom)));
+  max-height: min(63dvh, calc(100% - var(--twin-panel-top) - var(--twin-overlay-bottom)));
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--twin-line);
-  border-radius: 12px;
-  background: var(--twin-glass);
-  color: var(--twin-ink);
-  box-shadow: var(--twin-shadow);
+  background: linear-gradient(90deg, transparent, rgb(10 24 38 / 48%) 24px, rgb(10 24 38 / 70%));
+  color: #f6fbff;
   font-size: 13px;
+  text-shadow: 0 1px 3px #071320;
+  scrollbar-width: thin;
 }
 
-.robot-kinematic-monitor:has(.robot-kinematic-panel[open]) {
-  width: 328px;
-}
+.robot-kinematic-monitor:has(.robot-kinematic-panel[open]) { width: 210px; }
+.robot-kinematic-monitor[data-workcell]:has(.robot-kinematic-panel[open]) { width: 288px; }
 
 .robot-kinematic-monitor summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 6px 4px;
   cursor: pointer;
   list-style: none;
 }
@@ -36,7 +37,7 @@
   height: 6px;
   flex: 0 0 6px;
   margin: 0 3px 3px 0;
-  border: solid var(--twin-muted);
+  border: solid var(--readout-muted);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
 }
@@ -44,138 +45,101 @@
   margin-bottom: -3px;
   transform: rotate(225deg);
 }
+.robot-kinematic-panel { padding: 0 9px 6px 16px; }
 .robot-kinematic-panel > summary {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  min-height: 44px;
-  background: var(--twin-surface, #f5f8fc);
+  min-height: 36px;
+  padding-inline: 0;
   font-weight: 700;
 }
-
-.robot-kinematic-content { padding: 0 8px 8px; }
+.robot-kinematic-panel > summary > span:first-child { margin-right: auto; }
 .robot-kinematic-content p {
-  margin: 4px 6px 8px;
-  color: var(--twin-muted);
+  margin: 7px 0;
+  color: var(--readout-muted);
   font-size: 12px;
 }
-.robot-kinematic-list, .robot-kinematic-pairs {
+.robot-kinematic-cell, .robot-physics-controls button {
+  min-height: 34px;
+  padding: 3px 7px;
+  border: 1px solid var(--readout-line);
+  border-radius: 4px;
+  background: rgb(12 30 48 / 48%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.robot-kinematic-cell {
+  width: 100%;
+  color-scheme: dark;
+}
+.robot-kinematic-cell option { background: #132538; }
+.robot-kinematic-monitor :is(button, select, summary):focus-visible {
+  outline: 2px solid #b4dcff;
+  outline-offset: 1px;
+}
+.robot-kinematic-list, .robot-kinematic-pairs, .robot-physics-results {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.robot-kinematic-list > li {
-  border-top: 1px solid var(--twin-line);
-}
+.robot-kinematic-list > li { border-top: 1px solid var(--readout-line); }
 .robot-kinematic-list summary > span:first-child { flex: 1; }
 .robot-kinematic-list summary small {
   display: block;
   margin-top: 2px;
-  color: var(--twin-muted);
+  color: var(--readout-muted);
   font-size: 11px;
 }
-.robot-kinematic-status {
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: var(--twin-tint);
-  color: var(--twin-muted);
-  font-size: 11px;
-  font-weight: 700;
-}
-.robot-kinematic-monitor [data-tone='contact'] { color: #9f252a; }
-.robot-kinematic-status[data-tone='contact'] { background: #fae1e3; }
-.robot-kinematic-monitor [data-tone='near'] { color: #825308; }
-.robot-kinematic-status[data-tone='near'] { background: #ffedc6; }
-.robot-kinematic-monitor [data-tone='clear'] { color: #18704b; }
-.robot-kinematic-status[data-tone='clear'] { background: #e3f4e9; }
+.robot-kinematic-status { color: var(--readout-muted); font-size: 11px; font-weight: 700; }
+.robot-kinematic-monitor [data-tone='contact'] { color: #ffb9bb; }
+.robot-kinematic-monitor [data-tone='near'] { color: #ffe1a2; }
+.robot-kinematic-monitor [data-tone='clear'] { color: #bbefd7; }
 
-.robot-kinematic-details { padding: 0 8px 8px; }
-.robot-kinematic-details p { margin-inline: 0; }
+.robot-kinematic-details { padding: 0 4px 6px; }
 .robot-kinematic-axes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: 3px 6px;
   margin: 0;
 }
 .robot-kinematic-axes div {
   min-width: 0;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: var(--twin-tint);
+  padding: 3px 0;
+  border-bottom: 1px solid var(--readout-line);
 }
-.robot-kinematic-axes dt { color: var(--twin-muted); }
+.robot-kinematic-axes dt, .robot-kinematic-tcp > span:first-child { color: var(--readout-muted); }
 .robot-kinematic-axes dd { margin: 2px 0 0; }
 .robot-kinematic-tcp {
   display: grid;
-  gap: 3px;
-  margin-top: 8px;
+  gap: 2px;
+  margin-top: 7px;
 }
-.robot-kinematic-tcp > span:first-child { color: var(--twin-muted); }
-.robot-kinematic-details, .robot-kinematic-list time { font-variant-numeric: tabular-nums; }
-.robot-kinematic-list time { color: var(--twin-muted); font-size: 11px; white-space: nowrap; }
-.robot-kinematic-pairs { margin-top: 6px; }
-.robot-kinematic-pairs li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0;
-}
-.robot-kinematic-pairs strong { white-space: nowrap; }
-.robot-kinematic-history { margin-top: 6px; border-top: 1px solid var(--twin-line); }
-.robot-kinematic-history > summary { font-weight: 700; }
-
-.robot-physics-analysis {
-  margin: 4px 0 8px;
-  padding: 6px;
-  border: 1px solid var(--twin-line);
-  border-radius: 7px;
-}
-.robot-physics-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.robot-physics-controls button, .robot-physics-controls select {
-  min-height: 32px;
-  max-width: 100%;
-  padding: 4px 8px;
-  border: 1px solid var(--twin-line);
-  border-radius: 5px;
-  background: var(--twin-surface);
-  color: inherit;
-  font: inherit;
-}
-.robot-physics-controls button {
-  background: var(--twin-tint);
-  color: var(--twin-blue);
-  font-weight: 700;
-  cursor: pointer;
-}
-.robot-physics-analysis p { margin: 6px 0 0; }
-.robot-physics-results {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-variant-numeric: tabular-nums;
-}
-.robot-physics-results li {
-  margin-top: 6px;
-  padding-top: 5px;
-  border-top: 1px solid var(--twin-line);
-}
-.robot-physics-pair {
+.robot-kinematic-details, .robot-kinematic-list time, .robot-physics-results { font-variant-numeric: tabular-nums; }
+.robot-kinematic-list time { color: var(--readout-muted); font-size: 11px; white-space: nowrap; }
+.robot-kinematic-pairs { margin-top: 5px; }
+.robot-kinematic-pairs li, .robot-physics-pair {
   display: flex;
   justify-content: space-between;
   gap: 7px;
 }
+.robot-kinematic-pairs li { padding: 3px 0; }
+.robot-kinematic-pairs strong { white-space: nowrap; }
+.robot-kinematic-history, .robot-physics-analysis { margin-top: 6px; border-top: 1px solid var(--readout-line); }
+.robot-kinematic-history > summary { font-weight: 700; }
+
+.robot-physics-analysis { padding-top: 6px; }
+.robot-physics-controls button { font-weight: 700; }
+.robot-physics-results li {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid var(--readout-line);
+}
 .robot-physics-pair strong { max-width: 42%; text-align: right; }
-.robot-physics-results small { color: var(--twin-muted); }
+.robot-physics-results small { color: var(--readout-muted); }
 
 @media (max-width: 640px) {
   .twin-sidebar.is-open ~ .twin-viewport .robot-kinematic-monitor { display: none; }
   .robot-kinematic-monitor:has(.robot-kinematic-panel[open]) {
-    top: calc(var(--twin-panel-top) + 52px);
-    max-height: min(65dvh, calc(100% - var(--twin-panel-top) - 52px - var(--twin-overlay-bottom)));
+    top: calc(var(--twin-panel-top) + 47px);
+    max-height: min(60dvh, calc(100% - var(--twin-panel-top) - 47px - var(--twin-overlay-bottom)));
   }
 }

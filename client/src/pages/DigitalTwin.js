@@ -16,7 +16,7 @@ import RobotCameraFeeds from "../components/RobotCameraFeeds";
 import EnvironmentElements from "../components/EnvironmentElements";
 import { IfarlabCellCopies } from "../components/IfarlabCellCopy";
 import RobotKinematicMonitor, { SceneCollisionSampler } from "../components/RobotKinematicMonitor";
-import { createCollisionMonitor } from "../components/robotCollisions";
+import { COLLISION_CELLS, createCollisionMonitor } from "../components/robotCollisions";
 import { createPhysicsAnalysis } from "../components/robotPhysics";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
@@ -381,6 +381,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [historyPresentation] = useState(createHistoryPresentation);
   const [collisionMonitor] = useState(createCollisionMonitor);
   const [physicsAnalysis] = useState(createPhysicsAnalysis);
+  const [kinematicsOpen, setKinematicsOpen] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequest, setHistoryRequest] = useState(null);
   const [historyMode, setHistoryMode] = useState(null);
@@ -499,6 +500,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const closeInfo = useCallback(() => setInfoTarget(null), []);
   const selectedAsset = ASSET_BY_ID[infoTarget];
   const selectedCell = selectedAsset?.cellId ?? cellSelection;
+  const analysisCell = COLLISION_CELLS.find(({ cellId }) => cellId === selectedCell);
   const inspectFullDetail = selectedCell === "bus-inspection" || engineering.measuring || engineering.section.enabled;
   const otokarLod = VR_OPTIONS.lod ?? (headsetShading ? "vr" :
     inspectFullDetail ? "hi" : qualityProfile.inspectionLod ?? "auto");
@@ -602,9 +604,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     if (sceneComplete) applyVerificationLink.current();
   }, [sceneComplete]);
   const selectCell = (id) => {
-    if (!ASSET_CELL_BY_ID[id]) return;
+    if (id && !ASSET_CELL_BY_ID[id]) return;
     closeInfo();
-    setCellSelection(id);
+    setCellSelection(id || null);
   };
   const focusCell = (id) => {
     const cell = ASSET_CELL_BY_ID[id];
@@ -1274,8 +1276,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     robotAxes={gantryAxes}
                     showBus
                     showRails
-                    lodMode={VR_OPTIONS.lod ?? (!inVR && spatialMode === "engineering" && (engineering.measuring || selectedCell === "bus-inspection")
-                      ? "hi" : !inVR && (guide.session || cameraViews.request) ? "lo" : otokarLod)}
+                    lodMode={otokarLod}
                     animate={animate}
                     animationSpeed={OTOKAR_DEMO_SPEED}
                   />
@@ -1417,11 +1418,13 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   selectedId={infoTarget} guideShot={guide.request?.shot} points={points} unit={unit} onPoint={addPoint} settled={sceneComplete} />
               </Suspense>}
               {!sceneComplete && <SceneReadiness ready={sceneReady} onReady={markSceneReady} onComplete={markSceneComplete} showFactory={showFactory} />}
-              <SceneCollisionSampler monitor={collisionMonitor} physics={physicsAnalysis} enabled={sceneReady && !inVR} />
+              <SceneCollisionSampler monitor={collisionMonitor} physics={physicsAnalysis} cell={analysisCell}
+                enabled={sceneReady && kinematicsOpen && !inVR && !presenting} />
             </XR>
           </Canvas>
           {!inVR && !presenting && (
-            <RobotKinematicMonitor monitor={collisionMonitor} physics={physicsAnalysis}
+            <RobotKinematicMonitor monitor={collisionMonitor} physics={physicsAnalysis} cell={analysisCell}
+              onSelectCell={selectCell} open={kinematicsOpen} onToggle={setKinematicsOpen}
               language={language} mode={historyMode || (manual ? "simulation" : null)} />
           )}
           {historyRequest && <Suspense fallback={null}>

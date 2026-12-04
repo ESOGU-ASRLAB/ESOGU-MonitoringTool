@@ -1,5 +1,5 @@
 import { COLLISION_CELLS } from './robotCollisions';
-import { createPhysicsCapture } from './robotPhysicsSnapshot';
+import { createCollisionCapture } from './robotCollisionSnapshot';
 
 export function createPhysicsAnalysis() {
   const listeners = new Set();
@@ -35,7 +35,7 @@ export function createPhysicsAnalysis() {
     start() {
       if (worker) return;
       epoch += 1;
-      capture = createPhysicsCapture();
+      capture = createCollisionCapture();
       publish('loading');
       try {
         const instance = new Worker(new URL(/* webpackChunkName: "robot-physics" */ './robotPhysics.worker.js', import.meta.url));
@@ -62,7 +62,7 @@ export function createPhysicsAnalysis() {
       if (view.cell === cell || !COLLISION_CELLS.some((spec) => spec.id === cell)) return;
       const stage = view.stage === 'ready' ? 'waiting' : view.stage;
       epoch += 1;
-      capture = createPhysicsCapture();
+      capture = createCollisionCapture();
       publish(stage, null, cell);
     },
     sample(scene) {
