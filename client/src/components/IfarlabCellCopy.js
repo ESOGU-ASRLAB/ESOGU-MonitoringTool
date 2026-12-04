@@ -11,7 +11,6 @@ import DualDoorInspectionTasks, { CHASSIS_INSPECTION_HOME } from './DualDoorInsp
 import { IfarlabCabinet } from './ServerCabinets';
 import CellDressing from './CellDressing';
 import { CELL_SCENARIOS } from './cellScenarios';
-import { IFARLAB_ROBOT_LIVERY } from './scenePalette';
 import { FEED_TOOLS, registerFeedTool } from './RobotCameraFeeds';
 import { IFARLAB_COPY_OFFSET, IFARLAB_DOOR_OFFSET, IFARLAB_INSPECTION_OFFSET } from './cellLayout';
 
@@ -80,7 +79,6 @@ export default function IfarlabCellCopy({
           screwdriverSpinRef={spinRef}
           screwLoadedRef={screwLoadedRef}
           productHeldRef={productHeldRef}
-          livery={IFARLAB_ROBOT_LIVERY}
           telemetryId={`ur10e-${tag}`}
         />
       </group>
@@ -93,7 +91,6 @@ export default function IfarlabCellCopy({
             toolRef={kawToolRef}
             driveRef={kawDriveRef}
             toolMode={inspecting || scenario === 'door' ? 'inspection' : 'gripper'}
-            livery={IFARLAB_ROBOT_LIVERY}
             telemetryId={`kawasaki-${tag}`}
           />
         </group>

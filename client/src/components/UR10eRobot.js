@@ -17,12 +17,55 @@ import { useClearcoat } from './realismContext';
 const MESH_SCALE = [0.001, 0.001, 0.001];
 const MESH_BASE = process.env.PUBLIC_URL + '/meshes/ur10e';
 
-// Material presets// Ana gövde: Fırçalanmış alüminyum/gümüş (Saf beyaz yerine açık gri)
-// UR shells are painted/moulded, so they are dielectric. These were at
-// metalness 0.42-0.78, which lit an enamelled arm as though it were bare
-// alloy: it took the room's colour instead of its own and lost its form the
-// moment it left a highlight.
-const SILVER = { ...PAINT.shell };
+// The built-in UR10e visual DAE files separate LinkGrey, JointGrey, Black and URBlue.
+const LINK_GREY = new THREE.Color('#d1d1d1');
+const JOINT_GREY = new THREE.Color('#474747');
+const SEAL_BLACK = new THREE.Color('#080808');
+const COVER_BLUE = new THREE.Color('#7dadcc');
+const LINK_SURFACE = { color: '#ffffff', metalness: 0.05, roughness: 0.44 };
+
+// Locate the same finish transitions on the simplified STL faces, using their
+// original millimetre coordinates. Coloring faces keeps the seven link meshes
+// and their collision geometry as they are.
+const linkColors = {
+  base: (_x, _y, z) => z > 729.5 ? SEAL_BLACK : JOINT_GREY,
+  shoulder: (_x, y, z) => {
+    if (y > 262) return SEAL_BLACK;
+    return z > 878 ? COVER_BLUE : JOINT_GREY;
+  },
+  upperarm: (x, y) => {
+    if (x >= -11 && x <= 434) return LINK_GREY;
+    if (x > -25 && x < 447) return SEAL_BLACK;
+    return y > 391 || (x >= 447 && y > 375) ? COVER_BLUE : JOINT_GREY;
+  },
+  forearm: (x, y) => {
+    if (x >= 582 && x <= 1014) return LINK_GREY;
+    if ((x > 568 && x < 582) || (x > 1014 && x < 1024) || (x > 1024 && y > 288)) return SEAL_BLACK;
+    return x > 1028 && y < 213 ? COVER_BLUE : JOINT_GREY;
+  },
+  wrist1: (_x, _y, z) => {
+    if (z < 779) return SEAL_BLACK;
+    return z > 862 ? COVER_BLUE : JOINT_GREY;
+  },
+  wrist2: (_x, y) => {
+    if (y > 409) return SEAL_BLACK;
+    return y < 324 ? COVER_BLUE : JOINT_GREY;
+  },
+  wrist3: () => LINK_GREY,
+};
+
+function colorLinkFaces(geometry, colorAt) {
+  const positions = geometry.getAttribute('position');
+  const colors = new Float32Array(positions.count * 3);
+  for (let face = 0; face < positions.count; face += 3) {
+    const x = (positions.getX(face) + positions.getX(face + 1) + positions.getX(face + 2)) / 3;
+    const y = (positions.getY(face) + positions.getY(face + 1) + positions.getY(face + 2)) / 3;
+    const z = (positions.getZ(face) + positions.getZ(face + 1) + positions.getZ(face + 2)) / 3;
+    const color = colorAt(x, y, z);
+    for (let vertex = face; vertex < face + 3; vertex += 1) color.toArray(colors, vertex * 3);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
 
 // Eklemler/Motorlar: Koyu renkli döküm metal
 const DARK_METAL = { ...PAINT.dark };
@@ -42,7 +85,10 @@ const GRIPPER_MAT = { ...METAL.machined };
 const FLANGE_OFFSET = [-1.106132, -0.502789, -0.727752];
 const GRIPPER_FINGER_TRAVEL = 0.02; // metres of additional opening travel
 
-function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = SILVER, castShadow = true }) {
+function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = LINK_SURFACE, castShadow = true }) {
+  const name = url.split('/').pop().replace(/\.stl$/i, '');
+  const colorAt = linkColors[name];
+  const vertexColors = Boolean(colorAt);
   const geometry = useLoader(STLLoader, url);
   const clearcoat = useClearcoat();
   const preparedGeometry = useMemo(() => {
@@ -53,15 +99,16 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
       }
       geometry.userData.__stlPrepared = true;
     }
+    if (colorAt && !geometry.hasAttribute('color')) colorLinkFaces(geometry, colorAt);
     return geometry;
-  }, [geometry]);
+  }, [colorAt, geometry]);
 
   return (
-    <mesh name={url.split('/').pop().replace(/\.stl$/i, '')} geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow={castShadow} receiveShadow>
+    <mesh name={name} geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow={castShadow} receiveShadow>
       {clearcoat && material.metalness < 0.2
         // High/Ultra: robot enamel clear coat catches lamps along each link.
-        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
-        : <meshStandardMaterial color={material.color} metalness={material.metalness} roughness={material.roughness} side={THREE.DoubleSide} />}
+        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} vertexColors={vertexColors} side={THREE.DoubleSide} />
+        : <meshStandardMaterial {...material} vertexColors={vertexColors} side={THREE.DoubleSide} />}
     </mesh>
   );
 }
@@ -191,11 +238,7 @@ export default function UR10eRobot({
   screwdriverSpinRef,
   screwLoadedRef,
   productHeldRef,
-  // Optional enamel override for the shell and joint covers.
-  livery,
 }) {
-  const shell = livery?.shell ?? SILVER;
-  const accent = livery?.accent ?? BLUE_ACCENT;
   const jointRefs = useRef([]);
   const upperFinger = useRef(null);
   const lowerFinger = useRef(null);
@@ -283,7 +326,6 @@ export default function UR10eRobot({
             <STLMesh
               url={`${MESH_BASE}/base.stl`}
               position={[0.105561, -0.1918, -0.6445]}
-              material={shell}
             />
 
             {/* ===== JOINT 1: shoulder_pan_joint (axis Z) ===== */}
@@ -292,7 +334,6 @@ export default function UR10eRobot({
                 <STLMesh
                   url={`${MESH_BASE}/shoulder.stl`}
                   position={[0.105565, -0.1918, -0.74405]}
-                  material={accent}
                 />
                 {showFrames && <CoordinateFrame size={0.12} />}
 
@@ -302,7 +343,6 @@ export default function UR10eRobot({
                     <STLMesh
                       url={`${MESH_BASE}/upperarm.stl`}
                       position={[0.105565, -0.2778, -0.83405]}
-                      material={shell}
                     />
                     {showFrames && <CoordinateFrame size={0.1} />}
 
@@ -312,7 +352,6 @@ export default function UR10eRobot({
                         <STLMesh
                           url={`${MESH_BASE}/forearm.stl`}
                           position={[-0.506534, -0.299691, -0.833449]}
-                          material={accent}
                         />
                         {showFrames && <CoordinateFrame size={0.08} />}
 
@@ -322,7 +361,6 @@ export default function UR10eRobot({
                             <STLMesh
                               url={`${MESH_BASE}/wrist1.stl`}
                               position={[-1.078132, -0.301691, -0.833449]}
-                              material={shell}
                             />
                             {showFrames && <CoordinateFrame size={0.07} />}
 
@@ -332,7 +370,6 @@ export default function UR10eRobot({
                                 <STLMesh
                                   url={`${MESH_BASE}/wrist2.stl`}
                                   position={[-1.078132, -0.355691, -0.77175]}
-                                  material={accent}
                                 />
                                 {showFrames && <CoordinateFrame size={0.06} />}
 
@@ -342,7 +379,6 @@ export default function UR10eRobot({
                                     <STLMesh
                                       url={`${MESH_BASE}/wrist3.stl`}
                                       position={[-1.078132, -0.417389, -0.71775]}
-                                      material={shell}
                                     />
                                     {showFrames && <CoordinateFrame size={0.05} />}
 
@@ -367,7 +403,7 @@ export default function UR10eRobot({
                                           <STLMesh
                                             url={`${MESH_BASE}/sick_camera_mo.stl`}
                                             position={[-1.02433, -0.5466, -0.730752]}
-                                            material={accent}
+                                            material={BLUE_ACCENT}
                                             castShadow={false}
                                           />
                                         </group>}

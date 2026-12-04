@@ -48,7 +48,6 @@ import OtokarCell from "../components/OtokarCell";
 import { OTOKAR_DEMO_SPEED, OTOKAR_ROBOT_HOME } from "../components/otokarAxes";
 import { LIGHTING } from "../components/scenePalette";
 import { IFARLAB_OFFSET } from "../components/cellLayout";
-import { IFARLAB_ROBOT_LIVERY } from "../components/scenePalette";
 import VRWalk from "../components/VRWalk";
 import VRStatsHud from "../components/VRStatsHud";
 import {
@@ -1233,7 +1232,6 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                         toolRef={urTask.toolRef}
                         driveRef={urTask.driveRef}
                         gripRef={urTask.gripRef}
-                        livery={IFARLAB_ROBOT_LIVERY}
                       />
                     </group>
                     <group
@@ -1259,7 +1257,6 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                           jointsRef={kawTask.jointsRef}
                           toolRef={kawTask.toolRef}
                           driveRef={kawTask.driveRef}
-                          livery={IFARLAB_ROBOT_LIVERY}
                         />
                       </group>
                     </group>

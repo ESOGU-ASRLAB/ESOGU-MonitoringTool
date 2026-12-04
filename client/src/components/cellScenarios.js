@@ -18,7 +18,7 @@ export const CELL_SCENARIOS = Object.freeze({
   }),
   inspection: Object.freeze({
     number: 3,
-    title: 'Door Inspection',
+    title: 'Dual Robot',
   }),
   door: Object.freeze({
     number: 4,

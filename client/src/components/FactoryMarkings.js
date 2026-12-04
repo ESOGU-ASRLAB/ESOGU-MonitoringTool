@@ -45,25 +45,14 @@ export default function FactoryMarkings() {
   return (
     <instancedMesh ref={ref} args={[null, null, PARKED_BUSES.length * 4]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
-      {/* Paint on concrete, lit like the concrete it is painted on.
-          This was a MeshBasicMaterial with toneMapped={false}, which opts out
-          of the scene's lighting AND its tone mapping, so the bay lines drew
-          at full intensity whatever the hall was doing -- a glowing yellow
-          stripe on a grey floor, and the single most game-like thing in the
-          frame. A standard material at 1.31:1 against the floor is still
-          plainly legible without emitting light. */}
-      <meshStandardMaterial
-        color={MARKING.bay.color}
-        metalness={MARKING.bay.metalness}
-        roughness={MARKING.bay.roughness}
-      />
+      <meshStandardMaterial {...MARKING.bay} />
     </instancedMesh>
   );
 }
 
 /*
  * Under the realistic look (Realism.js), the pedestrian walkway along the
- * front of the IFARLAB cells: two yellow lines 1.5 m apart, clear of the
+ * front of the IFARLAB cells: two painted lines 1.5 m apart, clear of the
  * cells' hazard tape (CellDressing.js, which ends 1.54 m in front of each
  * cell's origin), from the bus corridor's edge to short of the east racking.
  */
@@ -83,9 +72,7 @@ export function Walkway() {
     <mesh key={dz} position={[(WALKWAY.x0 + WALKWAY.x1) / 2, 0.007, WALKWAY.z + dz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <planeGeometry args={[length, WALKWAY.line]} />
       <meshStandardMaterial
-        color={MARKING.bay.color}
-        metalness={MARKING.bay.metalness}
-        roughness={MARKING.bay.roughness}
+        {...MARKING.bay}
         polygonOffset
         polygonOffsetFactor={-2}
         polygonOffsetUnits={-2}

@@ -2,7 +2,7 @@ import React, { useRef, useMemo, Suspense } from 'react';
 import { useFrame, useLoader } from '@react-three/fiber';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import * as THREE from 'three';
-import { PAINT, ACCENT, METAL, SURFACE_FINISH } from './scenePalette';
+import { PAINT, METAL, SURFACE_FINISH } from './scenePalette';
 import { publishTelemetry } from './robotTelemetry';
 import { useClearcoat } from './realismContext';
 
@@ -22,16 +22,9 @@ import { useClearcoat } from './realismContext';
 
 const MESH_SCALE = [1, 1, 1];
 const MESH_BASE = process.env.PUBLIC_URL + '/meshes/rs005l';
-// Gövde: Yarı mat boyalı metal veya sert plastik
-// Kawasaki machine enamel. This was the worst offender in the scene at
-// metalness 0.72 -- a painted white arm rendered as three-quarters chrome.
-const WHITE_BODY = { ...PAINT.shell };
-
-// Vurgu: Parlak, belirgin kırmızı
-const BLUE_ACCENT = { ...ACCENT.brandBlue };
-
-// Eklemler: Koyu renkli, yansıtıcı anotlanmış metal
-const DARK_JOINT = { ...PAINT.dark };
+// Kawasaki specifies Munsell 10GY 9/1 for the RS005L-A body paint.
+const BODY_ENAMEL = { color: '#e1ecda', metalness: 0.05, roughness: 0.44 };
+const TOOL_FLANGE = PAINT.dark;
 
 // Tutucu uç: Fırçalanmış çelik/alüminyum
 const GRIPPER_MAT = { ...METAL.machined };
@@ -56,7 +49,7 @@ function InspectionCameraTool({ toolRef }) {
   );
 }
 
-function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = WHITE_BODY }) {
+function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = BODY_ENAMEL }) {
   const geometry = useLoader(STLLoader, url);
   const clearcoat = useClearcoat();
   const preparedGeometry = useMemo(() => {
@@ -96,12 +89,8 @@ export default function KawasakiRobot({
   reportTelemetry = true,
   // The id the panel reads this arm under (the cell copies number theirs).
   telemetryId = 'kawasaki',
-  // Optional enamel override for the body and joint covers.
-  livery,
   toolMode = 'gripper',
 }) {
-  const body = livery?.shell ?? WHITE_BODY;
-  const accent = livery?.accent ?? BLUE_ACCENT;
   const jointRefs = useRef([]);
   if (jointsRef) jointsRef.current = jointRefs.current;
   const timeRef = useRef(0);
@@ -154,37 +143,37 @@ export default function KawasakiRobot({
       <Suspense fallback={null}>
         {/* BASE (J0) */}
         <group>
-          <STLMesh url={`${MESH_BASE}/RS005L_J0.STL`} material={body} />
+          <STLMesh url={`${MESH_BASE}/RS005L_J0.STL`} />
 
           {/* JOINT 1: xyz(0, 0, 0.295) axis(0,0,-1) */}
           <group position={[0, 0, 0.295]}>
             <group ref={(el) => (jointRefs.current[0] = el)}>
-              <STLMesh url={`${MESH_BASE}/RS005L_J1.STL`} material={accent} />
+              <STLMesh url={`${MESH_BASE}/RS005L_J1.STL`} />
 
               {/* JOINT 2: xyz(0, 0.105, 0) rpy(0, -π/2, 0) axis(0,0,1) */}
               <group position={[0, 0.105, 0]} rotation={[0, -Math.PI / 2, 0]}>
                 <group ref={(el) => (jointRefs.current[1] = el)}>
-                  <STLMesh url={`${MESH_BASE}/RS005L_J2.STL`} material={body} />
+                  <STLMesh url={`${MESH_BASE}/RS005L_J2.STL`} />
 
                   {/* JOINT 3: xyz(0.380, 0, 0) axis(0,0,-1) */}
                   <group position={[0.380, 0, 0]}>
                     <group ref={(el) => (jointRefs.current[2] = el)}>
-                      <STLMesh url={`${MESH_BASE}/RS005L_J3.STL`} material={accent} />
+                      <STLMesh url={`${MESH_BASE}/RS005L_J3.STL`} />
 
                       {/* JOINT 4: xyz(0.15, -0.08, 0) rpy(0, π/2, 0) axis(0,0,1) */}
                       <group position={[0.15, -0.08, 0]} rotation={[0, Math.PI / 2, 0]}>
                         <group ref={(el) => (jointRefs.current[3] = el)}>
-                          <STLMesh url={`${MESH_BASE}/RS005L_J4.STL`} material={DARK_JOINT} />
+                          <STLMesh url={`${MESH_BASE}/RS005L_J4.STL`} />
 
                           {/* JOINT 5: xyz(0, 0, 0.26) rpy(0, -π/2, 0) axis(0,0,-1) */}
                           <group position={[0, 0, 0.26]} rotation={[0, -Math.PI / 2, 0]}>
                             <group ref={(el) => (jointRefs.current[4] = el)}>
-                              <STLMesh url={`${MESH_BASE}/RS005L_J5.STL`} material={body} />
+                              <STLMesh url={`${MESH_BASE}/RS005L_J5.STL`} />
 
                               {/* JOINT 6: xyz(0.078, 0, 0) rpy(0, π/2, 0) axis(0,0,1) */}
                               <group position={[0.078, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
                                 <group ref={(el) => (jointRefs.current[5] = el)}>
-                                  <STLMesh url={`${MESH_BASE}/RS005L_J6.STL`} material={DARK_JOINT} />
+                                  <STLMesh url={`${MESH_BASE}/RS005L_J6.STL`} material={TOOL_FLANGE} />
 
                                   {/* Gripper -- gripper.STL's own geometry already starts at
                                       local Z=0 (its mounting face) and extends to Z=0.10, so it

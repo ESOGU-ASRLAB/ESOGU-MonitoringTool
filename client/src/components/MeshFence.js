@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { ACCENT } from './scenePalette';
+import { PAINT } from './scenePalette';
 
 /*
  * MACHINE GUARDING, AS IT IS BUILT: square posts, a top and bottom rail, and
@@ -36,8 +36,8 @@ const MESH_W = LENGTH - 2 * POST;
 const MESH_H = HEIGHT - GAP - RAIL;
 const TILE = 0.2; // metres of mesh per texture repeat
 
-// Safety-yellow uprights with dark powder-coated infill and crossbars.
-const upright = new THREE.MeshStandardMaterial({ name: 'guard-upright', ...ACCENT.guardYellow });
+// Graphite uprights with dark powder-coated infill and crossbars.
+const upright = new THREE.MeshStandardMaterial({ name: 'guard-upright', ...PAINT.structure });
 const frame = { color: '#24292b', metalness: 0.03, roughness: 0.56 };
 const crossbar = new THREE.MeshStandardMaterial({ name: 'guard-crossbar', ...frame });
 

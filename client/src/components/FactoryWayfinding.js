@@ -14,9 +14,9 @@ const stations = [
   { scenario: CELL_SCENARIOS.pickPlace, offset: IFARLAB_OFFSET },
   { scenario: CELL_SCENARIOS.screwdriving, offset: IFARLAB_COPY_OFFSET },
   { scenario: CELL_SCENARIOS.inspection, offset: IFARLAB_INSPECTION_OFFSET,
-    floor: { id: 'quality-control', label: 'QUALITY CONTROL', x: IFARLAB_OFFSET[0] + 0.45, width: 3.15 } },
+    floor: { id: 'quality-control', x: IFARLAB_OFFSET[0] + 0.45 } },
   { scenario: CELL_SCENARIOS.door, offset: IFARLAB_DOOR_OFFSET,
-    floor: { id: 'assembly', label: 'ASSEMBLY', x: IFARLAB_DOOR_OFFSET[0] - 3.45, width: 2.1 } },
+    floor: { id: 'assembly', x: IFARLAB_DOOR_OFFSET[0] - 3.45 } },
 ];
 
 function lettering(width, height, draw) {
@@ -32,34 +32,26 @@ function lettering(width, height, draw) {
   return texture;
 }
 
-function paint(width, height, text, arrow = false) {
-  return lettering(width, height, (ctx) => {
-    const center = width / 2;
+function arrowPaint() {
+  const size = 128;
+  return lettering(size, size, (ctx) => {
     ctx.fillStyle = '#e8e5da';
-    if (arrow) {
-      ctx.save();
-      ctx.translate(center, 73);
-      ctx.rotate(Math.PI / 2);
-      ctx.beginPath();
-      ctx.moveTo(0, -49);
-      ctx.lineTo(53, 7);
-      ctx.lineTo(18, 7);
-      ctx.lineTo(18, 50);
-      ctx.lineTo(-18, 50);
-      ctx.lineTo(-18, 7);
-      ctx.lineTo(-53, 7);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-    ctx.font = `900 ${arrow ? 110 : 174}px Arial, sans-serif`;
-    ctx.fillText(text, center, arrow ? 211 : height / 2 + 10, width * 0.94);
+    ctx.beginPath();
+    ctx.moveTo(118, 64);
+    ctx.lineTo(64, 15);
+    ctx.lineTo(64, 46);
+    ctx.lineTo(10, 46);
+    ctx.lineTo(10, 82);
+    ctx.lineTo(64, 82);
+    ctx.lineTo(64, 113);
+    ctx.closePath();
+    ctx.fill();
 
     // Fixed positions keep the small chips in the paint stable across mounts.
     ctx.globalCompositeOperation = 'destination-out';
-    for (let i = 1; i <= Math.round(width * 0.6); i += 1) {
-      ctx.fillRect((i * 97 + i * i * 29) % width, (i * 137 + i * i * 11) % height,
-        2 + i % 7, 1 + i % 3);
+    for (let i = 1; i <= 48; i += 1) {
+      ctx.fillRect((i * 97 + i * i * 29) % size, (i * 137 + i * i * 11) % size,
+        1 + i % 3, 1 + i % 2);
     }
   });
 }
@@ -81,10 +73,10 @@ function fencePlate(text, width, height, fontSize) {
   });
 }
 
-function FloorPaint({ name, map, position, width, depth }) {
+function FloorArrow({ name, map, x }) {
   return (
-    <mesh name={name} position={position} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[width, depth]} />
+    <mesh name={name} position={[x, PAINT_Y, WALKWAY.z + WALKWAY.width / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[0.54, 0.44]} />
       <meshStandardMaterial map={map} alphaTest={0.4} roughness={0.88} />
     </mesh>
   );
@@ -114,10 +106,7 @@ function StationWayfinding({ station }) {
       number: fencePlate(tag, 256, 172, 121),
       title: fencePlate(title, 640, 128, 79),
     };
-    if (floor) {
-      textures.direction = paint(Math.round(floor.width * 320), 272, floor.label, true);
-      textures.floorTag = paint(320, 224, tag);
-    }
+    if (floor) textures.direction = arrowPaint();
     Object.values(textures).forEach((map) => { map.anisotropy = anisotropy; });
     return textures;
   }, [anisotropy, floor, tag, title]);
@@ -125,12 +114,7 @@ function StationWayfinding({ station }) {
 
   return (
     <group name={`factory-wayfinding-${floor?.id ?? tag}`}>
-      {floor && <>
-        <FloorPaint name={`floor-direction-${floor.id}`} map={maps.direction}
-          position={[floor.x, PAINT_Y, WALKWAY.z + 0.45]} width={floor.width} depth={0.75} />
-        <FloorPaint name={`floor-station-${tag}`} map={maps.floorTag}
-          position={[cellX - 1.536, PAINT_Y, cellZ + 1.7]} width={0.47} depth={0.29} />
-      </>}
+      {floor && <FloorArrow name={`floor-direction-${floor.id}`} map={maps.direction} x={floor.x} />}
       <group position={[cellX, 0, cellZ]}>
         <FencePlate name={`fence-station-name-${tag}`} position={NAME_POST} map={maps.title} width={0.79} height={0.158} />
         <FencePlate name={`fence-station-${tag}`} position={NUMBER_POST} map={maps.number} width={0.30} height={0.20} />

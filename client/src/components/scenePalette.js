@@ -38,7 +38,7 @@ export const RENDER_FINISH = Object.freeze({
 });
 
 export const ARCHITECTURE = Object.freeze({
-  floor: Object.freeze({ color: '#96999a', metalness: 0, roughness: 0.85 }),
+  floor: Object.freeze({ color: '#8d9193', metalness: 0, roughness: 0.85 }),
   roof: Object.freeze({ color: '#a3a9aa', metalness: 0.04, roughness: 0.68 }),
   wall: Object.freeze({ color: '#e2e3e3', metalness: 0, roughness: 0.79 }),
   steel: Object.freeze({ color: '#505558', metalness: 0.12, roughness: 0.58 }),
@@ -70,14 +70,7 @@ export const PAINT = Object.freeze({
 export const ACCENT = Object.freeze({
   signalRed: Object.freeze({ color: '#ad4542', metalness: 0.05, roughness: 0.5 }),
   hazardAmber: Object.freeze({ color: '#bf8b2c', metalness: 0.05, roughness: 0.58 }),
-  guardYellow: Object.freeze({ color: '#d8aa26', metalness: 0.03, roughness: 0.56 }),
   brandBlue: Object.freeze({ color: '#003054', metalness: 0.05, roughness: 0.46 }),
-});
-
-// The Assembly cell's enamel, shared by both arms in all four IFARLAB cells.
-export const IFARLAB_ROBOT_LIVERY = Object.freeze({
-  shell: Object.freeze({ color: '#d1c9b5', metalness: 0.05, roughness: 0.44 }),
-  accent: Object.freeze({ color: '#7d775f', metalness: 0.05, roughness: 0.44 }),
 });
 
 export const METAL = Object.freeze({
@@ -112,7 +105,7 @@ export const BUS_LIVERY = Object.freeze({
 });
 
 export const MARKING = Object.freeze({
-  bay: Object.freeze({ color: '#cea94b', metalness: 0, roughness: 0.59 }),
+  bay: Object.freeze({ color: '#5b6369', metalness: 0, roughness: 0.69 }),
 });
 
 export const ROOM = Object.freeze({
