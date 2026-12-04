@@ -368,7 +368,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const { language } = useLanguage();
   const tr = language === "tr";
   const viewportDisplay = useViewportDisplay();
-  const [initialMobile] = useState(() => isMobileViewport(viewportDisplay));
+  const mobileViewport = isMobileViewport(viewportDisplay);
+  const [initialMobile] = useState(mobileViewport);
   const [selectedRobot, setSelectedRobot] = useState("gantry1");
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneComplete, setSceneComplete] = useState(false);
@@ -376,14 +377,22 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const markSceneComplete = useCallback(() => setSceneComplete(true), []);
   const [gripperOpen, setGripperOpen] = useState(0.5);
   const [showFactory, setShowFactory] = useState(true);
-  const [panelOpen, setPanelOpen] = useState(!initialMobile);
+  const [panelOpen, setPanelOpen] = useState(!mobileViewport);
   const [manual, setManual] = useState(false);
   const [preview, setPreview] = useState(null);
   const animate = !panelOpen || !manual;
   const [historyPresentation] = useState(createHistoryPresentation);
   const [collisionMonitor] = useState(createCollisionMonitor);
   const [physicsAnalysis] = useState(createPhysicsAnalysis);
-  const [kinematicsOpen, setKinematicsOpen] = useState(!initialMobile);
+  const [kinematicsOpen, setKinematicsOpen] = useState(!mobileViewport);
+  const [panelViewportMobile, setPanelViewportMobile] = useState(mobileViewport);
+  // Apply the layout defaults when crossing the breakpoint and preserve
+  // manual toggles while resizing within the same layout.
+  if (panelViewportMobile !== mobileViewport) {
+    setPanelViewportMobile(mobileViewport);
+    setPanelOpen(!mobileViewport);
+    setKinematicsOpen(!mobileViewport);
+  }
   const [physicsRequested, setPhysicsRequested] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequest, setHistoryRequest] = useState(null);
@@ -725,7 +734,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     if (!camera || inVR || presenting) return;
     presentationSnapshot.current = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov,
       target: controlsRef.current?.target.clone(), walkingMode, projection, showFactory, panelOpen, historyOpen,
-      spatialMode, engineering, layers, points, infoTarget, cellSelection };
+      spatialMode, engineering, layers, points, infoTarget, cellSelection, mobileViewport };
     setPresenting(true);
     choosePresentationShot("overview");
   };
@@ -743,7 +752,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     setWalkingMode(previous.walkingMode);
     setProjection(previous.projection);
     setShowFactory(previous.showFactory);
-    setPanelOpen(previous.panelOpen);
+    if (previous.mobileViewport === mobileViewport) setPanelOpen(previous.panelOpen);
     setHistoryOpen(previous.historyOpen);
     setSpatialMode(previous.spatialMode);
     setEngineering(previous.engineering);
@@ -757,7 +766,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
       fov: previous.fov,
       target: previous.target,
     });
-  }, [stopGuide, releaseCamera]);
+  }, [stopGuide, releaseCamera, mobileViewport]);
   useEffect(() => {
     if (!inVR) return;
     closePresentation();
