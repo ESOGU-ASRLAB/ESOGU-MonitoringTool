@@ -1,9 +1,10 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import CaptureFlash, { showCaptureFlash } from './CaptureFlash';
 import { PART_SPOT, SCREW_POINTS, TABLE_TOP } from './windowUsecaseLayout';
 import { screwTraining } from './training/screwTraining';
 import {
-  CARRY, DOWN, FEEDER, InspectionBeam, ScrewFeeder, ScrewHead, SINK, UR_AXIS, UR_JOINTS,
+  CARRY, DOWN, FEEDER, ScrewFeeder, ScrewHead, SINK, UR_AXIS, UR_JOINTS,
   driveArm, handleReach, subSteps, keyTimes, lerp, onRail, UR_RAIL, makeScratch, presentScrew, operatorAssists, sample, screwCycle, screwInHole, setOpacity, stepPoint, stepRail,
   sweepDoorFaces,
 } from './fasteningShared';
@@ -116,7 +117,7 @@ function Part({ partRef, screwRefs, spinRefs }) {
 // chassis inspection keep their own task engine.
 export default function WindowUsecaseTasks({ active, operator = true, ur, kawasaki, spinRef, screwLoadedRef, productHeldRef, assistantHandleRef, assistantActiveRef }) {
   const root = useRef(null);
-  const beam = useRef(null);
+  const flash = useRef(null);
   const partRef = useRef(null);
   const toteFull = useRef(null);
   const presented = useRef(null);
@@ -231,7 +232,7 @@ export default function WindowUsecaseTasks({ active, operator = true, ur, kawasa
       }
     }
 
-    sweepDoorFaces({ elapsed: state.elapsed, kawasaki, world, root, beam, scratch });
+    sweepDoorFaces({ elapsed: state.elapsed, kawasaki, world, root, flash, scratch });
   };
 
   useFrame(({ clock }) => {
@@ -247,7 +248,7 @@ export default function WindowUsecaseTasks({ active, operator = true, ur, kawasa
         state.wasActive = false;
       }
       idleTool();
-      if (beam.current) beam.current.visible = false;
+      showCaptureFlash(flash.current, null, 0);
       if (screwTraining.active) handOverToTraining();
       return;
     }
@@ -304,7 +305,7 @@ export default function WindowUsecaseTasks({ active, operator = true, ur, kawasa
         <group ref={assistantHandleRef} position={[0.5, 0, 0]} />
       </group>
       <ScrewFeeder presentedRef={presented} />
-      <InspectionBeam beamRef={beam} />
+      <CaptureFlash flashRef={flash} size={0.24} />
     </group>
   );
 }

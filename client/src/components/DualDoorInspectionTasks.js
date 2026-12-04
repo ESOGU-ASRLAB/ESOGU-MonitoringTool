@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { solveIK } from './robotIK';
 import { subSteps } from './fasteningShared';
+import CaptureFlash, { captureStrength, captureSurface, showCaptureFlash } from './CaptureFlash';
 
 const DEG = 180 / Math.PI;
 const UR_JOINTS = [
@@ -132,41 +133,15 @@ export const CHASSIS_INSPECTION_HOME = Object.fromEntries(Object.entries(START).
 ]));
 const APPROACH = 2.5;
 
-/*
- * What a camera with a ring light shows on the panel it looks at: the square
- * of light where its field of view lands, outlined, and the faint pyramid of
- * that view between lens and panel. The capture strobe flashes all three.
- */
-const FIELD = 0.2; // m, side of the square the camera sees on the door
-const pyramidGeometry = new THREE.ConeGeometry(1, 1, 4, 1, true).rotateY(Math.PI / 4);
-const outlineGeometry = new THREE.RingGeometry((FIELD / 2 - 0.012) * Math.SQRT2, (FIELD / 2) * Math.SQRT2, 4, 1).rotateZ(Math.PI / 4);
-const patchGeometry = new THREE.PlaneGeometry(FIELD, FIELD);
-const glow = (color, opacity) => (
-  <meshBasicMaterial color={color} transparent opacity={opacity} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
-);
-
-function ScanBeam({ beamRef, frameRef, color }) {
-  return (
-    <>
-      <mesh ref={beamRef} geometry={pyramidGeometry} visible={false}>{glow(color, 0.1)}</mesh>
-      <group ref={frameRef} visible={false}>
-        <mesh geometry={patchGeometry}>{glow(color, 0.16)}</mesh>
-        <mesh geometry={outlineGeometry} position={[0, 0, 0.001]}>{glow(color, 0.85)}</mesh>
-      </group>
-    </>
-  );
-}
-
 export default function DualDoorInspectionTasks({ active, ur, kawasaki }) {
   const root = useRef(null);
-  const beams = { ur: useRef(null), kawasaki: useRef(null) };
-  const frames = { ur: useRef(null), kawasaki: useRef(null) };
+  const flashes = { ur: useRef(null), kawasaki: useRef(null) };
   const run = useRef({ last: null, elapsed: 0, wasActive: false, from: null });
   const doorMeshes = useRef(null);
   const hits = useRef(new Map());
   const scratch = useMemo(() => ({
     target: new THREE.Vector3(), aim: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(),
-    direction: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1), upright: new THREE.Vector3(),
+    up: new THREE.Vector3(0, 1, 0), upright: new THREE.Vector3(),
     raycaster: new THREE.Raycaster(),
   }), []);
   const arms = { ur, kawasaki };
@@ -184,14 +159,7 @@ export default function DualDoorInspectionTasks({ active, ur, kawasaki }) {
       if (!found.length) return null;
       doorMeshes.current = found;
     }
-    scratch.raycaster.set(origin, direction);
-    scratch.raycaster.far = 1.5;
-    const [hit] = scratch.raycaster.intersectObjects(doorMeshes.current, false);
-    const result = hit ? {
-      point: hit.point.clone(),
-      normal: hit.face.normal.clone().transformDirection(hit.object.matrixWorld),
-    } : null;
-    if (result && result.normal.dot(direction) > 0) result.normal.negate();
+    const result = captureSurface(scratch.raycaster, doorMeshes.current, origin, direction, 1.5);
     hits.current.set(key, result);
     return result;
   };
@@ -239,33 +207,9 @@ export default function DualDoorInspectionTasks({ active, ur, kawasaki }) {
   };
 
   const showCapture = (side, spot, sight) => {
-    const arm = arms[side];
-    const beam = beams[side].current;
-    const frame = frames[side].current;
-    if (!beam || !frame) return;
-    const stationary = Boolean(spot) && spot.phase !== 'move';
-    const hit = stationary && sight && arm.toolRef.current ? surfaceHit(side, spot.station, sight.origin, sight.direction) : null;
-    beam.visible = Boolean(hit);
-    frame.visible = Boolean(hit);
-    if (!hit) return;
-    // Settling: a steady beam. Capturing: a short flash, the frame with it.
-    const flash = spot.phase === 'capture' ? Math.sin(Math.PI * Math.min(spot.u * 2, 1)) : 0;
-    arm.toolRef.current.getWorldPosition(scratch.from);
-    root.current.worldToLocal(scratch.from);
-    scratch.to.copy(hit.point);
-    root.current.worldToLocal(scratch.to);
-    scratch.direction.subVectors(scratch.to, scratch.from);
-    // The pyramid's apex is its +y end: at the lens, its base on the panel.
-    const distance = scratch.direction.length();
-    beam.position.copy(scratch.from).add(scratch.to).multiplyScalar(0.5);
-    beam.quaternion.setFromUnitVectors(scratch.up, scratch.direction.normalize().negate());
-    beam.scale.set(FIELD / 2 * Math.SQRT2, distance, FIELD / 2 * Math.SQRT2);
-    beam.material.opacity = 0.07 + 0.2 * flash;
-    frame.position.copy(scratch.to).addScaledVector(hit.normal, 0.004);
-    frame.quaternion.setFromUnitVectors(scratch.z, hit.normal);
-    const [patch, outline] = frame.children;
-    patch.material.opacity = 0.14 + 0.5 * flash;
-    outline.material.opacity = 0.7 + 0.3 * flash;
+    const strength = spot?.phase === 'capture' ? captureStrength(spot.u * TIMING.capture - 0.08) : 0;
+    const hit = strength && sight ? surfaceHit(side, spot.station, sight.origin, sight.direction) : null;
+    showCaptureFlash(flashes[side].current, hit, strength);
   };
 
   useFrame(({ clock }) => {
@@ -280,8 +224,8 @@ export default function DualDoorInspectionTasks({ active, ur, kawasaki }) {
         kawasaki.driveRef.current = null;
         state.wasActive = false;
       }
-      Object.values(beams).forEach((beam) => { if (beam.current) beam.current.visible = false; });
-      Object.values(frames).forEach((frame) => { if (frame.current) frame.current.visible = false; });
+      showCaptureFlash(flashes.ur.current, null, 0);
+      showCaptureFlash(flashes.kawasaki.current, null, 0);
       return;
     }
     // Remember where each arm stands, to move from there to its start pose.
@@ -327,8 +271,8 @@ export default function DualDoorInspectionTasks({ active, ur, kawasaki }) {
 
   return (
     <group ref={root}>
-      <ScanBeam beamRef={beams.ur} frameRef={frames.ur} color="#38bdf8" />
-      <ScanBeam beamRef={beams.kawasaki} frameRef={frames.kawasaki} color="#86efac" />
+      <CaptureFlash flashRef={flashes.ur} size={0.22} />
+      <CaptureFlash flashRef={flashes.kawasaki} size={0.22} />
     </group>
   );
 }

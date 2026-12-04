@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { solveIK } from './robotIK';
 import { ifarlab } from './inspectionState';
 import { cellTraining } from './training/cellTraining';
+import CaptureFlash, { captureStrength, captureSurface, showCaptureFlash } from './CaptureFlash';
 
 /*
  * THE IFARLAB WORKCELL AT WORK.
@@ -120,7 +121,7 @@ function sampleKeys(keys, t) {
   let start = 0;
   for (let i = 1; i < keys.length; i += 1) {
     const end = start + keys[i].t;
-    if (t < end) return { from: keys[i - 1], to: keys[i], u: smooth((t - start) / keys[i].t), index: i };
+    if (t < end) return { from: keys[i - 1], to: keys[i], u: smooth((t - start) / keys[i].t), index: i, time: t - start };
     start = end;
   }
   return { from: keys[keys.length - 1], to: keys[keys.length - 1], u: 1, index: keys.length - 1 };
@@ -148,12 +149,7 @@ const KAW_START = [0, 20, -30, 0, 45, 0];
 const DOWN = new THREE.Vector3(0, -1, 0);
 const UR_TOOL_AXIS = new THREE.Vector3(1, 0, 0);
 const KAW_TOOL_AXIS = new THREE.Vector3(0, 0, 1);
-const DETECT_COLOR = '#35d0ff';
-
-const beamMaterial = () => new THREE.MeshBasicMaterial({
-  color: DETECT_COLOR, transparent: true, opacity: 0.22, side: THREE.DoubleSide,
-  depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-});
+const BOX_TOP_NORMAL = new THREE.Vector3(0, 1, 0);
 
 /*
  * `ur` and `kawasaki` carry each arm's refs: joints, tool, drive (and grip for
@@ -166,16 +162,14 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
   const telemetry = standalone ? privateStatus.current : ifarlab;
   const training = standalone ? privateTraining.current : cellTraining;
   const root = useRef(null);
-  const urBeam = useRef(null);
-  const kawBeam = useRef(null);
-  const kawSpot = useRef(null);
+  const urFlash = useRef(null);
+  const kawFlash = useRef(null);
   const boxRefs = useRef([]);
-  const findsGroup = useRef(null);
+  const chassisCapture = useRef({ bay: -1, segment: -1, hit: null });
   const scratch = useMemo(() => ({
     target: new THREE.Vector3(), aim: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(),
-    // aimBeam's own working vectors, kept apart from a/b so callers can pass those in.
-    beamFrom: new THREE.Vector3(), beamTo: new THREE.Vector3(),
-    mid: new THREE.Vector3(), dir: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0),
+    raycaster: new THREE.Raycaster(),
+    boxTop: { point: new THREE.Vector3(), normal: BOX_TOP_NORMAL },
   }), []);
   const run = useRef({
     urT: null, urKeys: null, urSpot: null, urHold: false, spotCount: 0, trainingRun: null,
@@ -183,14 +177,7 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
   });
   const materials = useMemo(() => ({
     box: new THREE.MeshStandardMaterial({ color: '#c49a62', roughness: 0.8 }),
-    boxDetected: new THREE.MeshStandardMaterial({ color: '#c49a62', emissive: '#38d98a', emissiveIntensity: 0.9, roughness: 0.8 }),
     tape: new THREE.MeshStandardMaterial({ color: '#2060cd', roughness: 0.6 }),
-    beamUr: beamMaterial(),
-    beamKaw: beamMaterial(),
-    spot: new THREE.MeshBasicMaterial({
-      color: DETECT_COLOR, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
-      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-    }),
   }), []);
 
   // Workcell (Z-up) -> world.
@@ -213,19 +200,6 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
     mesh.position.copy(root.current.worldToLocal(worldPos.clone()));
   }
 
-  function aimBeam(mesh, fromWorld, toWorldPos, radius) {
-    const { beamFrom: a, beamTo: b, mid, dir } = scratch;
-    a.copy(root.current.worldToLocal(fromWorld.clone()));
-    b.copy(root.current.worldToLocal(toWorldPos.clone()));
-    dir.subVectors(b, a);
-    const length = dir.length();
-    mid.addVectors(a, b).multiplyScalar(0.5);
-    mesh.position.copy(mid);
-    mesh.scale.set(radius, length, radius);
-    mesh.quaternion.setFromUnitVectors(scratch.up, dir.normalize().negate());
-    mesh.visible = true;
-  }
-
   // A new UR cycle: the next table spot (the table is cleared when full), and
   // a box -- the program's own on the belt, or one the wearer handed over.
   function beginUrCycle(state, feed) {
@@ -237,7 +211,7 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
     state.boxes = state.boxes.filter((b) => b.onTable);
     const startY = feed ? feed.y : BOX_START_Y;
     const rideStart = feed ? BOX_ARRIVES - (PICK[1] - startY) / HANDOVER_SPEED : 0;
-    state.boxes.push({ onTable: false, held: false, detected: false, startY, rideStart, training: Boolean(feed) });
+    state.boxes.push({ onTable: false, held: false, startY, rideStart, training: Boolean(feed) });
     // A handed-over box rides before the arm moves: the clock starts negative.
     state.urT = Math.min(0, rideStart);
     state.urHold = false;
@@ -260,20 +234,19 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
         ur.gripRef.current = null;
         state.started = false;
       }
-      if (urBeam.current) urBeam.current.visible = false;
-      if (kawBeam.current) kawBeam.current.visible = false;
-      if (kawSpot.current) kawSpot.current.visible = false;
+      showCaptureFlash(urFlash.current, null, 0);
+      showCaptureFlash(kawFlash.current, null, 0);
+      chassisCapture.current.bay = -1;
       return;
     }
 
     // Emergency stop (the headset's drill): everything holds its pose, the
-    // beams go out, and no clock moves -- the Kawasaki's runs off t0, so t0
+    // capture lights go out, and no clock moves. The Kawasaki runs off t0, so t0
     // moves with the time spent stopped.
     if (training.frozen) {
       if (state.started) state.t0 += dt;
-      if (urBeam.current) urBeam.current.visible = false;
-      if (kawBeam.current) kawBeam.current.visible = false;
-      if (kawSpot.current) kawSpot.current.visible = false;
+      showCaptureFlash(urFlash.current, null, 0);
+      showCaptureFlash(kawFlash.current, null, 0);
       return;
     }
 
@@ -318,7 +291,7 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
     const ct = Math.max(0, state.urT);
     const spot = state.urSpot;
     const keys = state.urKeys;
-    const { from, to, u, index } = sampleKeys(keys, ct);
+    const { from, to, u, index, time } = sampleKeys(keys, ct);
     const railY = lerp(from.rail, to.rail, u);
     if (ur.groupRef.current) ur.groupRef.current.position.z = -railY;
     ur.groupRef.current?.updateMatrixWorld(true);
@@ -339,7 +312,6 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
         telemetry.picks += 1;
         if (box.training) training.placed += 1;
       }
-      box.detected = keys[index].detect || (index > 2 && index <= attachAt);
     }
 
     // Boxes: riding the belt, in the gripper, or sitting on the table.
@@ -359,17 +331,11 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
         const ride = THREE.MathUtils.clamp((state.urT - b.rideStart) / (BOX_ARRIVES - b.rideStart), 0, 1);
         place(mesh, toWorld(scratch.a, PICK[0], lerp(b.startY, PICK[1], ride), BELT_TOP + BOX.h / 2));
       }
-      mesh.children[0].material = b.detected && !b.onTable ? materials.boxDetected : materials.box;
     });
 
-    // Detection beam, camera to box, while it looks.
-    if (urBeam.current) {
-      urBeam.current.visible = false;
-      if (keys[index].detect && ur.toolRef.current) {
-        ur.toolRef.current.getWorldPosition(scratch.b);
-        aimBeam(urBeam.current, scratch.b, toWorld(scratch.a, PICK[0], PICK[1], BELT_TOP + BOX.h), 0.12);
-      }
-    }
+    const boxExposure = box && to.detect && ur.toolRef.current ? captureStrength(time - 1) : 0;
+    if (boxExposure) toWorld(scratch.boxTop.point, PICK[0], PICK[1], BELT_TOP + BOX.h);
+    showCaptureFlash(urFlash.current, scratch.boxTop, boxExposure);
 
     // -------------------------------------------------------- Kawasaki
     const bayIndex = Math.floor(elapsed / KAW_BAY_TIME);
@@ -402,27 +368,22 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
       state.kawBay = bayIndex;
       if (bayIndex > 0) telemetry.scans += 1;
       state.foundThisBay = false;
-      if (bayIndex % KAW_BAYS.length === 0) findsGroup.current?.clear();
     }
 
-    // Inspection beam from the tool, and what it lands on.
-    const scanning = Boolean(k.to.scan) && kawasaki.toolRef.current;
-    if (kawBeam.current) kawBeam.current.visible = false;
-    if (kawSpot.current) kawSpot.current.visible = false;
-    if (scanning) {
-      kawasaki.toolRef.current.getWorldPosition(scratch.b);
-      // Long enough to read as a scan across the bay, not a stub at the tool.
-      const reach = k.to.scan === 'inside' ? 0.65 : 0.55;
-      const end = scratch.a.copy(scratch.b).addScaledVector(aim, reach);
-      aimBeam(kawBeam.current, scratch.b, end, 0.14);
-      place(kawSpot.current, end);
-      kawSpot.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), aim);
-      kawSpot.current.visible = true;
-      // One find in some bays, marked where the beam falls mid-sweep.
-      if (k.to.sweep && !state.foundThisBay && k.u > 0.5 && (bayIndex * 7) % 3 === 1 && findsGroup.current) {
-        state.foundThisBay = true;
-        telemetry.findings += 1;
-      }
+    const tool = kawasaki.toolRef.current;
+    const capture = chassisCapture.current;
+    const exposure = tool && (k.to.sweep || k.to.scan === 'outside') ? captureStrength(k.time - (k.to.sweep ? 1.45 : 0.7)) : 0;
+    if (exposure && (capture.bay !== bayIndex || capture.segment !== k.index)) {
+      const chassis = root.current.parent.getObjectByName('cell-chassis');
+      capture.bay = bayIndex;
+      capture.segment = k.index;
+      capture.hit = chassis ? captureSurface(scratch.raycaster, [chassis], tool.getWorldPosition(scratch.b), aim, 0.95) : null;
+    }
+    showCaptureFlash(kawFlash.current, capture.hit, exposure);
+
+    if (tool && k.to.sweep && !state.foundThisBay && k.u > 0.5 && (bayIndex * 7) % 3 === 1) {
+      state.foundThisBay = true;
+      telemetry.findings += 1;
     }
   }, -1);
 
@@ -438,16 +399,8 @@ export default function IfarlabTasks({ active, ur, kawasaki, standalone = false,
           </mesh>
         </group>
       ))}
-      <mesh ref={urBeam} visible={false} material={materials.beamUr}>
-        <coneGeometry args={[1, 1, 20, 1, true]} />
-      </mesh>
-      <mesh ref={kawBeam} visible={false} material={materials.beamKaw}>
-        <coneGeometry args={[1, 1, 20, 1, true]} />
-      </mesh>
-      <mesh ref={kawSpot} visible={false} material={materials.spot}>
-        <circleGeometry args={[0.06, 24]} />
-      </mesh>
-      <group ref={findsGroup} />
+      <CaptureFlash flashRef={urFlash} size={0.094} />
+      <CaptureFlash flashRef={kawFlash} size={0.21} />
     </group>
   );
 }

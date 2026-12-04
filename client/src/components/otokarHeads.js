@@ -4,8 +4,7 @@
  * The Otokar gantries' camera heads ("camera-mount" nodes), found in the live
  * scene. They are looked up again every half second rather than once: the
  * cell swaps its meshes between detail levels as the camera moves, and a head
- * held from before a swap is no longer in the scene -- which is why the scan
- * beams used to be missing for the first seconds of the program. A head
+ * held from before a swap is no longer in the scene. A head
  * counts only if its whole parent chain is attached and visible.
  *
  * Returned lowest first: the underbody robot's head is below the body.

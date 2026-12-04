@@ -6,17 +6,17 @@
  * the model's scale and the renderer's AgX display transform.
  */
 export const LIGHTING = Object.freeze({
-  environment: 0.48,
+  environment: 0.54,
   environmentYaw: 2.38,
-  ambient: 0.026,
-  hemisphere: 0.125,
+  ambient: 0.04,
+  hemisphere: 0.20,
   key: 1.38,
   desktopKey: 1.37,
   fixtureBanks: 1.13,
   clerestory: 2.35,
   daylight: 0.38,
   desktopDaylight: 0.31,
-  exposure: 0.96,
+  exposure: 1.06,
   lampEmission: 3.05,
   windowEmission: 3.25,
   yardEmission: 1.9,
@@ -28,10 +28,10 @@ export const LIGHTING = Object.freeze({
 
 export const RENDER_FINISH = Object.freeze({
   floor: Object.freeze({ minRoughness: 0.38, maxRoughness: 0.85, microNormal: 0.52, reflectionBoost: 2.15, probeIntensity: 1.2 }),
-  contactAO: Object.freeze({ aoRadius: 0.8, distanceFalloff: 0.46, intensity: 2.55 }),
-  bloom: Object.freeze({ luminanceThreshold: 1.15, luminanceSmoothing: 0.15, intensity: 0.3, radius: 0.56, levels: 5 }),
+  contactAO: Object.freeze({ aoRadius: 0.65, distanceFalloff: 0.46, intensity: 1.9 }),
+  bloom: Object.freeze({ luminanceThreshold: 1.3, luminanceSmoothing: 0.15, intensity: 0.18, radius: 0.48, levels: 5 }),
   contrast: 0.05,
-  vignette: 0.2,
+  vignette: 0.10,
   bakedOcclusion: 0.46,
   bakedIndirect: 0.21,
   shadow: Object.freeze({ desktopSize: 2048, headsetSize: 1024, bias: -0.0003, normalBias: 0.015 }),

@@ -1182,16 +1182,14 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                 <FactoryAnimationClock />
                 {scaleResolution && <AdaptiveResolution onTier={setAdaptiveFactor} />}
                 {presenting && !inVR && <CaptureFrame request={captureRequest} />}
-                {/* Both cells are now in one close composition; the bare-grid
-                    fog range (18-40 m) would haze the Otokar meshes away, so
-                    push fog out while the cell is on. */}
+                {/* Keep distance fog beyond the interior and its inspection cells. */}
                 <RealismContext.Provider value={realistic}>
                 <ClearcoatContext.Provider value={realistic && Boolean(qualityProfile.clearcoat)}>
                 <Scene
                   showGrid={!showFactory}
                   interior={showFactory}
-                  fogNear={42}
-                  fogFar={95}
+                  fogNear={showFactory ? 58 : 42}
+                  fogFar={showFactory ? 115 : 95}
                   headset={headsetShading}
                   softShadows={headsetShading && VR_OPTIONS.shadows === "soft"}
                   castShadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
@@ -1200,7 +1198,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   shadowResolution={qualityProfile.shadows}
                   shadowHz={renderSettings.shadowHz}
                   lighting={lighting}
-                  shafts={qualityProfile.shafts}
+                  shafts={false}
                   compactFixtures={qualityProfile.compactFixtures}
                 >
                   <Suspense fallback={null}>
@@ -1288,7 +1286,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     animate={animate}
                     animationSpeed={OTOKAR_DEMO_SPEED}
                   />
-                  {/* The cell's work made visible: scan beams, finds, progress. */}
+                  {/* Camera exposures follow the inspection run reported on the hall monitor. */}
                   <BodyInspection active={animate} />
                   </Suspense>}
                   {/* Other people on the page, as workers where they stand. */}

@@ -2,6 +2,7 @@ import React from 'react';
 import * as THREE from 'three';
 import { solveIK } from './robotIK';
 import { SCREW_FEEDER } from './windowUsecaseLayout';
+import { captureStrength, captureSurface, showCaptureFlash } from './CaptureFlash';
 
 /*
  * What the two screwdriving programs share (WindowUsecaseTasks.js on the work
@@ -267,7 +268,8 @@ const SWEEP_APPROACH = 2.5;
 const sweeps = new WeakMap();
 
 function sweepAt(elapsed) {
-  const bay = Math.floor(elapsed / 7.4) % INSPECTION.length;
+  const visit = Math.floor(elapsed / 7.4);
+  const bay = visit % INSPECTION.length;
   const t = elapsed % 7.4;
   const [dy, dz] = INSPECTION[bay];
   const [fromY] = INSPECTION[(bay + INSPECTION.length - 1) % INSPECTION.length];
@@ -281,10 +283,10 @@ function sweepAt(elapsed) {
   ];
   const step = sample(keys, t);
   const point = stepPoint(step);
-  return { step, point, dy, rail: point[1] + KAW_DOCK };
+  return { point, dy, rail: point[1] + KAW_DOCK, visit, exposure: captureStrength(t - 4.15) };
 }
 
-export function sweepDoorFaces({ elapsed, kawasaki, world, root, beam, scratch }) {
+export function sweepDoorFaces({ elapsed, kawasaki, world, root, flash, scratch }) {
   const objects = kawasaki.jointsRef.current;
   const agv = kawasaki.groupRef.current;
   if (!objects || objects.length < 6 || objects.some((o) => !o) || !kawasaki.toolRef.current || !agv) return;
@@ -313,36 +315,26 @@ export function sweepDoorFaces({ elapsed, kawasaki, world, root, beam, scratch }
     setRail(lerp(plan.from.rail, plan.rail, u));
     setAngles(plan.from.angles.map((a, i) => lerp(a, plan.start[i], u)));
     kawasaki.driveRef.current = KAW_JOINTS.map((joint, i) => joint.toDeg(objects[i].rotation[joint.axis]));
-    if (beam.current) beam.current.visible = false;
+    showCaptureFlash(flash.current, null, 0);
     return;
   }
-  const { step, point, dy, rail } = sweepAt(elapsed - SWEEP_APPROACH);
+  const { point, dy, rail, visit, exposure } = sweepAt(elapsed - SWEEP_APPROACH);
   setRail(rail);
   world(scratch.target, ...point);
   driveArm(kawasaki, KAW_JOINTS, scratch.target, INTO_DOOR, KAW_AXIS, KAW_UP, WORLD_UP);
-  if (!beam.current) return;
-  beam.current.visible = step.index === 3 && Boolean(kawasaki.toolRef.current);
-  if (!beam.current.visible) return;
-  kawasaki.toolRef.current.getWorldPosition(scratch.from);
-  world(scratch.to, -1.22, dy, point[2]);
-  root.current.worldToLocal(scratch.from);
-  root.current.worldToLocal(scratch.to);
-  scratch.direction.subVectors(scratch.to, scratch.from);
-  beam.current.position.copy(scratch.mid.addVectors(scratch.from, scratch.to).multiplyScalar(0.5));
-  beam.current.scale.set(0.014, scratch.direction.length(), 0.014);
-  beam.current.quaternion.setFromUnitVectors(scratch.up, scratch.direction.normalize());
-}
-
-export function InspectionBeam({ beamRef }) {
-  return (
-    <mesh ref={beamRef} visible={false}>
-      <cylinderGeometry args={[1, 1, 1, 12, 1, true]} />
-      <meshBasicMaterial color="#48d8ed" transparent opacity={0.3} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
-    </mesh>
-  );
+  if (exposure && plan.visit !== visit) {
+    const surfaces = [];
+    root.current.parent.traverse((object) => { if (object.userData.doorSurface) surfaces.push(object); });
+    kawasaki.toolRef.current.getWorldPosition(scratch.from);
+    world(scratch.to, -1.22, dy, point[2]);
+    scratch.direction.subVectors(scratch.to, scratch.from).normalize();
+    plan.visit = visit;
+    plan.hit = captureSurface(scratch.raycaster, surfaces, scratch.from, scratch.direction, 0.95);
+  }
+  showCaptureFlash(flash.current, plan.hit, exposure);
 }
 
 export const makeScratch = () => ({
   target: new THREE.Vector3(), aim: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(),
-  mid: new THREE.Vector3(), direction: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0),
+  direction: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), raycaster: new THREE.Raycaster(),
 });

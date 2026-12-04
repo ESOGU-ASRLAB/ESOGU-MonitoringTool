@@ -1,8 +1,9 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import CaptureFlash, { showCaptureFlash } from './CaptureFlash';
 import * as THREE from 'three';
 import {
-  CARRY, FEEDER, InspectionBeam, ScrewFeeder, ScrewHead, SINK, UR_AXIS, UR_JOINTS,
+  CARRY, FEEDER, ScrewFeeder, ScrewHead, SINK, UR_AXIS, UR_JOINTS,
   driveArm, subSteps, keyTimes, lerp, makeScratch, presentScrew, sample, screwCycle, screwInHole, setOpacity, stepAim, stepRail,
   stepPoint, sweepDoorFaces,
 } from './fasteningShared';
@@ -228,7 +229,7 @@ function Tote({ topRef }) {
 // The Kawasaki checks the opposite face once the fitting is seated.
 export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, screwLoadedRef, productHeldRef, assistantActiveRef, operatorRef }) {
   const root = useRef(null);
-  const beam = useRef(null);
+  const flash = useRef(null);
   const carried = useRef(null);
   const mounted = useRef(null);
   const inHands = useRef(null);
@@ -450,13 +451,13 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
 
     // The Kawasaki works from the other side of the door. Starting its scan
     // only after the fitting is seated makes the hand-off legible and avoids
-    // projecting its inspection beam while the part is still being placed.
+    // capturing inspection frames while the part is still being placed.
     const inspect = cycleTime >= MOUNTED_AT;
     if (inspect) {
       if (!state.kawasakiInspecting) state.kawasakiElapsed = 0;
-      sweepDoorFaces({ elapsed: state.kawasakiElapsed, kawasaki, world, root, beam, scratch });
+      sweepDoorFaces({ elapsed: state.kawasakiElapsed, kawasaki, world, root, flash, scratch });
       state.kawasakiElapsed += h;
-    } else if (beam.current) beam.current.visible = false;
+    } else showCaptureFlash(flash.current, null, 0);
     state.kawasakiInspecting = inspect;
   };
 
@@ -477,7 +478,7 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
       if (operatorRef) operatorRef.current = null;
       state.yaw = null;
       setOpacity(inHands.current, 0);
-      if (beam.current) beam.current.visible = false;
+      showCaptureFlash(flash.current, null, 0);
       state.kawasakiInspecting = false;
       return;
     }
@@ -513,7 +514,7 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
       </group>
       <Tote topRef={toteTop} />
       <ScrewFeeder presentedRef={presented} />
-      <InspectionBeam beamRef={beam} />
+      <CaptureFlash flashRef={flash} size={0.24} />
     </group>
   );
 }

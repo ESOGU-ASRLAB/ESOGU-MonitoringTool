@@ -68,8 +68,8 @@ export const PRESENTATIONS = {
     tr: entry('Otobüs gövde kontrolü', ['Bu alanda otobüs gövdesinin kontrolü gösteriliyor.', 'Diğer görünümde, ayrı raylarda çalışan iki robotu görüyoruz.', 'İlk robot otobüsün altını tarıyor.', 'İkinci robot içeri uzanarak tavanı inceliyor.', 'Sahnede iki kontrol yolunu da takip edebilirsiniz.']),
   },
   underbody: {
-    en: entry('R1 · Underbody', ['R1 inspects the underside of the bus body.', 'Its arm reaches below the floor and points the camera upward.', 'Let’s follow the camera head along the inspection route.', 'The beams and markers illustrate the scanning process.']),
-    tr: entry('R1 · Alt gövde', ['R1, otobüs gövdesinin alt tarafını inceliyor.', 'Kol tabanın altına uzanıyor ve kamera yukarı bakıyor.', 'Şimdi kamera başlığını kontrol yolu boyunca takip edelim.', 'Işınlar ve işaretler, tarama sürecini gösteriyor.']),
+    en: entry('R1 · Underbody', ['R1 inspects the underside of the bus body.', 'Its arm reaches below the floor and points the camera upward.', 'Let’s follow the camera head along the inspection route.', 'A brief white flash on the panel marks a camera exposure.']),
+    tr: entry('R1 · Alt gövde', ['R1, otobüs gövdesinin alt tarafını inceliyor.', 'Kol tabanın altına uzanıyor ve kamera yukarı bakıyor.', 'Şimdi kamera başlığını kontrol yolu boyunca takip edelim.', 'Yüzeydeki kısa beyaz ışık, kameranın çekim anını gösteriyor.']),
   },
   roof: {
     en: entry('R2 · Roof', ['R2 inspects the roof from inside the bus body.', 'The arm reaches through the window opening.', 'Up close, you can see the camera head looking toward the roof.', 'The wider view shows how the robot and bus fit together.']),

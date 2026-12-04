@@ -120,7 +120,7 @@ const ACRYLIC = new THREE.MeshStandardMaterial({
 });
 const PANEL_MIN_AREA = 0.1 * 1e6; // mm^2, in the STL's own units
 
-function ChassisMesh({ position, rotation, name }) {
+function ChassisMesh({ position, rotation, name = 'cell-chassis' }) {
   const source = useLoader(STLLoader, `${FURNITURE_BASE}/chassis.stl`);
   const geometry = useMemo(() => {
     const pos = source.getAttribute('position');

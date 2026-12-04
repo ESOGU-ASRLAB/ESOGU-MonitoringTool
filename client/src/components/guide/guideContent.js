@@ -136,7 +136,7 @@ export const GUIDE_TOPICS = [
   topic('underbody', 'R1 · Alt gövde taraması', 'Otobüs kontrolü', 'underbody',
     ['r1', 'alt gövde', 'alt takım', 'underbody', 'floor pan', 'robot 1', 'taban tarama'],
     'Birinci portal robot, otobüsün tabanının altına uzanarak alt gövde taramasını gösterir. Kol alçak konuma gelir ve kamera yukarı bakacak şekilde yönlendirilir.',
-    'Robot gövde boyunca hareket ederken tarama ışınları, ilerleme ve örnek bulgu işaretleri görevi görünür kılar. Bunlar sunum için üretilen simülasyon geri bildirimleridir; gerçek araçta ölçülmüş hata veya üretim kabul sonucu olarak değerlendirilmez. Bu açı, kamera ile taban arasındaki ilişkiyi yandan görmenizi sağlar.',
+    'Robot gövde boyunca hareket ederken yüzeydeki kısa beyaz ışık kameranın çekim anını gösterir. Salon ekranındaki ilerleme ve bulgu sayısı simülasyona aittir. Bu açı, kamera ile taban arasındaki ilişkiyi yandan görmenizi sağlar.',
     ['Kol tabanın altına kontrollü biçimde uzanır.', 'Kamera yukarı yönelir; ray üzerinde tarama hareketi başlar.', 'Görsel ilerleme ve bulgu işaretleri kontrol sürecini anlatır.'],
     ['Alt gövde erişimi', 'Robotik görsel kontrol', 'Yörünge değerlendirmesi'],
     [source('R1 tarama görevi', 'Inspection motion profiles', '/docs#inspection-cell'), source('Tarama geri bildirimleri', 'components/BodyInspection.js')]),
