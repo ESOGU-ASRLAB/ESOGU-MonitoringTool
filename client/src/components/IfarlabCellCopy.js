@@ -11,6 +11,7 @@ import DualDoorInspectionTasks, { CHASSIS_INSPECTION_HOME } from './DualDoorInsp
 import { IfarlabCabinet } from './ServerCabinets';
 import CellDressing from './CellDressing';
 import { CELL_SCENARIOS } from './cellScenarios';
+import { IFARLAB_ROBOT_LIVERY } from './scenePalette';
 import { FEED_TOOLS, registerFeedTool } from './RobotCameraFeeds';
 import { IFARLAB_COPY_OFFSET, IFARLAB_DOOR_OFFSET, IFARLAB_INSPECTION_OFFSET } from './cellLayout';
 
@@ -47,7 +48,7 @@ export default function IfarlabCellCopy({
   const screwLoadedRef = useRef(false);
   const productHeldRef = useRef(false);
   const inspecting = scenario === 'inspection';
-  const { livery, number } = CELL_SCENARIOS[scenario];
+  const { number } = CELL_SCENARIOS[scenario];
   // The panel lists these arms numbered by their cell, after the original
   // cell's two (ControlPanel.js): readouts and the camera feed.
   const tag = String(number).padStart(2, '0');
@@ -79,7 +80,7 @@ export default function IfarlabCellCopy({
           screwdriverSpinRef={spinRef}
           screwLoadedRef={screwLoadedRef}
           productHeldRef={productHeldRef}
-          livery={livery}
+          livery={IFARLAB_ROBOT_LIVERY}
           telemetryId={`ur10e-${tag}`}
         />
       </group>
@@ -92,7 +93,7 @@ export default function IfarlabCellCopy({
             toolRef={kawToolRef}
             driveRef={kawDriveRef}
             toolMode={inspecting || scenario === 'door' ? 'inspection' : 'gripper'}
-            livery={livery}
+            livery={IFARLAB_ROBOT_LIVERY}
             telemetryId={`kawasaki-${tag}`}
           />
         </group>

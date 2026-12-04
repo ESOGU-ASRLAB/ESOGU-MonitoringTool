@@ -191,7 +191,7 @@ export default function UR10eRobot({
   screwdriverSpinRef,
   screwLoadedRef,
   productHeldRef,
-  // A cell's ROBOT_LIVERY ({ shell, accent }); the original cell's by default.
+  // Optional enamel override for the shell and joint covers.
   livery,
 }) {
   const shell = livery?.shell ?? SILVER;

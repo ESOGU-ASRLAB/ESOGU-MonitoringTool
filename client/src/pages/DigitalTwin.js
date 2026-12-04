@@ -48,6 +48,7 @@ import OtokarCell from "../components/OtokarCell";
 import { OTOKAR_DEMO_SPEED, OTOKAR_ROBOT_HOME } from "../components/otokarAxes";
 import { LIGHTING } from "../components/scenePalette";
 import { IFARLAB_OFFSET } from "../components/cellLayout";
+import { IFARLAB_ROBOT_LIVERY } from "../components/scenePalette";
 import VRWalk from "../components/VRWalk";
 import VRStatsHud from "../components/VRStatsHud";
 import {
@@ -367,6 +368,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   audioMix = DEFAULT_AUDIO_MIX, setAudioMix }) {
   const { language } = useLanguage();
   const tr = language === "tr";
+  const viewportDisplay = useViewportDisplay();
+  const [initialMobile] = useState(() => isMobileViewport(viewportDisplay));
   const [selectedRobot, setSelectedRobot] = useState("gantry1");
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneComplete, setSceneComplete] = useState(false);
@@ -374,14 +377,14 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const markSceneComplete = useCallback(() => setSceneComplete(true), []);
   const [gripperOpen, setGripperOpen] = useState(0.5);
   const [showFactory, setShowFactory] = useState(true);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(!initialMobile);
   const [manual, setManual] = useState(false);
   const [preview, setPreview] = useState(null);
   const animate = !panelOpen || !manual;
   const [historyPresentation] = useState(createHistoryPresentation);
   const [collisionMonitor] = useState(createCollisionMonitor);
   const [physicsAnalysis] = useState(createPhysicsAnalysis);
-  const [kinematicsOpen, setKinematicsOpen] = useState(true);
+  const [kinematicsOpen, setKinematicsOpen] = useState(!initialMobile);
   const [physicsRequested, setPhysicsRequested] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequest, setHistoryRequest] = useState(null);
@@ -455,8 +458,6 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const compactTextures = React.useDeferredValue(headsetShading || quality === "performance" || quality === "vr");
   const lighting = headsetShading ? LIGHTING_PRESETS.standard : LIGHTING_PRESETS[lightingId];
   const exposure = LIGHTING.exposure * lighting.exposure;
-  const viewportDisplay = useViewportDisplay();
-  const [initialMobile] = useState(() => isMobileViewport(viewportDisplay));
   const scaleResolution = adaptive && !headsetShading && sceneComplete;
   const renderSettings = resolveRenderSettings({
     quality,
@@ -1234,6 +1235,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                         toolRef={urTask.toolRef}
                         driveRef={urTask.driveRef}
                         gripRef={urTask.gripRef}
+                        livery={IFARLAB_ROBOT_LIVERY}
                       />
                     </group>
                     <group
@@ -1259,6 +1261,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                           jointsRef={kawTask.jointsRef}
                           toolRef={kawTask.toolRef}
                           driveRef={kawTask.driveRef}
+                          livery={IFARLAB_ROBOT_LIVERY}
                         />
                       </group>
                     </group>

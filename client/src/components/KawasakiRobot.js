@@ -96,7 +96,7 @@ export default function KawasakiRobot({
   reportTelemetry = true,
   // The id the panel reads this arm under (the cell copies number theirs).
   telemetryId = 'kawasaki',
-  // A cell's ROBOT_LIVERY ({ shell, accent }); the original cell's by default.
+  // Optional enamel override for the body and joint covers.
   livery,
   toolMode = 'gripper',
 }) {

@@ -74,14 +74,10 @@ export const ACCENT = Object.freeze({
   brandBlue: Object.freeze({ color: '#003054', metalness: 0.05, roughness: 0.46 }),
 });
 
-// Keep the four cells' existing robot liveries; only the surrounding hall
-// uses the neutral building palette.
-const ENAMEL = { metalness: 0.05, roughness: 0.44 };
-export const ROBOT_LIVERY = Object.freeze({
-  graphite: Object.freeze({ shell: Object.freeze({ color: '#68767c', ...ENAMEL }), accent: ACCENT.brandBlue }),
-  orange: Object.freeze({ shell: Object.freeze({ color: '#01204b', ...ENAMEL }), accent: PAINT.dark }),
-  white: Object.freeze({ shell: Object.freeze({ color: '#cbd2d1', ...ENAMEL }), accent: Object.freeze({ color: '#365f86', ...ENAMEL }) }),
-  yellow: Object.freeze({ shell: Object.freeze({ color: '#d1c9b5', ...ENAMEL }), accent: Object.freeze({ color: '#7d775f', ...ENAMEL }) }),
+// The Assembly cell's enamel, shared by both arms in all four IFARLAB cells.
+export const IFARLAB_ROBOT_LIVERY = Object.freeze({
+  shell: Object.freeze({ color: '#d1c9b5', metalness: 0.05, roughness: 0.44 }),
+  accent: Object.freeze({ color: '#7d775f', metalness: 0.05, roughness: 0.44 }),
 });
 
 export const METAL = Object.freeze({
