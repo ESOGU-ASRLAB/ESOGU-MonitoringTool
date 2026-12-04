@@ -124,6 +124,54 @@
 .robot-kinematic-history { margin-top: 6px; border-top: 1px solid var(--twin-line); }
 .robot-kinematic-history > summary { font-weight: 700; }
 
+.robot-physics-analysis {
+  margin: 4px 0 8px;
+  padding: 6px;
+  border: 1px solid var(--twin-line);
+  border-radius: 7px;
+}
+.robot-physics-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.robot-physics-controls button, .robot-physics-controls select {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--twin-line);
+  border-radius: 5px;
+  background: var(--twin-surface);
+  color: inherit;
+  font: inherit;
+}
+.robot-physics-controls button {
+  background: var(--twin-tint);
+  color: var(--twin-blue);
+  font-weight: 700;
+  cursor: pointer;
+}
+.robot-physics-analysis p { margin: 6px 0 0; }
+.robot-physics-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.robot-physics-results li {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--twin-line);
+}
+.robot-physics-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 7px;
+}
+.robot-physics-pair strong { max-width: 42%; text-align: right; }
+.robot-physics-results small { color: var(--twin-muted); }
+
 @media (max-width: 640px) {
   .twin-sidebar.is-open ~ .twin-viewport .robot-kinematic-monitor { display: none; }
   .robot-kinematic-monitor:has(.robot-kinematic-panel[open]) {

@@ -17,6 +17,7 @@ import EnvironmentElements from "../components/EnvironmentElements";
 import { IfarlabCellCopies } from "../components/IfarlabCellCopy";
 import RobotKinematicMonitor, { SceneCollisionSampler } from "../components/RobotKinematicMonitor";
 import { createCollisionMonitor } from "../components/robotCollisions";
+import { createPhysicsAnalysis } from "../components/robotPhysics";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
 import { DEFAULT_AUDIO_MIX, isMobileViewport, LIGHTING_PRESETS, resolveRenderSettings } from "../components/factoryGraphics";
@@ -379,6 +380,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const animate = !panelOpen || !manual;
   const [historyPresentation] = useState(createHistoryPresentation);
   const [collisionMonitor] = useState(createCollisionMonitor);
+  const [physicsAnalysis] = useState(createPhysicsAnalysis);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequest, setHistoryRequest] = useState(null);
   const [historyMode, setHistoryMode] = useState(null);
@@ -1415,11 +1417,12 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   selectedId={infoTarget} guideShot={guide.request?.shot} points={points} unit={unit} onPoint={addPoint} settled={sceneComplete} />
               </Suspense>}
               {!sceneComplete && <SceneReadiness ready={sceneReady} onReady={markSceneReady} onComplete={markSceneComplete} showFactory={showFactory} />}
-              <SceneCollisionSampler monitor={collisionMonitor} enabled={sceneReady && !inVR} />
+              <SceneCollisionSampler monitor={collisionMonitor} physics={physicsAnalysis} enabled={sceneReady && !inVR} />
             </XR>
           </Canvas>
           {!inVR && !presenting && (
-            <RobotKinematicMonitor monitor={collisionMonitor} language={language} mode={historyMode || (manual ? "simulation" : null)} />
+            <RobotKinematicMonitor monitor={collisionMonitor} physics={physicsAnalysis}
+              language={language} mode={historyMode || (manual ? "simulation" : null)} />
           )}
           {historyRequest && <Suspense fallback={null}>
             <HistoryWorkspace request={historyRequest} visible={historyOpen} inVR={inVR} language={language}

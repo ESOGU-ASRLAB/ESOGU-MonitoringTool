@@ -93,18 +93,71 @@ function environmentPair(a, b) {
   return !(a.link === 0 && b.part === 'rail') && !(a.fasteningContact && b.part === 'fitting');
 }
 
-function boundsGapSquared(a, b) {
+export function boundsGapSquared(a, b) {
   const x = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x);
   const y = Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y);
   const z = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z);
   return x * x + y * y + z * z;
 }
 
+export function collectCollisionCell(scene, spec) {
+  const cell = scene.getObjectByName(spec.name);
+  if (!cell || !visibleInScene(cell)) return null;
+  cell.updateWorldMatrix(true, true);
+  const gantry = spec.id === 'otokar';
+  const point = new Vector3();
+  const roots = [];
+  const obstacles = [];
+  cell.traverseVisible((node) => {
+    if (node.userData.collisionRobot) roots.push(node);
+    if (!node.isMesh || !node.geometry?.attributes.position?.count) return;
+    const obstacle = obstacleName(node, cell);
+    if (obstacle) obstacles.push(partBounds(node, obstacle));
+  });
+  const robots = roots.map((root) => {
+    const { id, axes, tool } = root.userData.collisionRobot;
+    const parts = robotParts(root, gantry);
+    const tip = gantry ? root.getObjectByName('camera-mount') : tool?.current;
+    const ready = gantry
+      ? GANTRY_ARM.every((part) => parts.some((entry) => entry.part === part))
+      : ARM_LINKS.every((part) => parts.some((entry) => entry.part === part)) && Boolean(tip?.parent);
+    return {
+      parts, ready, row: {
+        id, cell: spec.id, gantry, axes: axes.current.slice(), railMm: railPosition(root, cell),
+        tcp: tip?.parent ? point.setFromMatrixPosition(tip.matrixWorld).toArray() : null,
+      },
+    };
+  });
+  const required = gantry ? spec.expected : [...Object.values(FURNITURE), ...spec.expected];
+  const complete = robots.length === 2 && robots.every(({ ready }) => ready) &&
+    required.every((part) => obstacles.some((obstacle) => obstacle.part === part));
+  return { robots, obstacles, gantry, complete };
+}
+
+// Both engines check the same workcell pairs and ignore designed contacts.
+export function forEachCollisionPair({ robots, obstacles, gantry }, visit) {
+  robots.forEach((robot, index) => {
+    for (const [j, a] of robot.parts.entries()) {
+      for (const b of robot.parts.slice(j + 1)) {
+        if (selfPair(a, b, gantry)) visit(a, b, index, index);
+      }
+      for (const b of obstacles) {
+        if (environmentPair(a, b)) visit(a, b, index, null);
+      }
+      for (let k = index + 1; k < robots.length; k += 1) {
+        for (const b of robots[k].parts) {
+          if (gantry && (a.part === 'axis1' || b.part === 'axis1')) continue;
+          visit(a, b, index, k);
+        }
+      }
+    }
+  });
+}
+
 export function createCollisionScanner() {
   const relative = new Matrix4();
   const worldA = new Matrix4();
   const worldB = new Matrix4();
-  const point = new Vector3();
   const scale = new Vector3();
   const geometries = new WeakMap();
   const maxGap = PROXIMITY_MM / 1000;
@@ -146,67 +199,29 @@ export function createCollisionScanner() {
   }
 
   function scan(scene, spec) {
-    const cell = scene.getObjectByName(spec.name);
-    if (!cell || !visibleInScene(cell)) return [];
-    cell.updateWorldMatrix(true, true);
-    const gantry = spec.id === 'otokar';
-    const roots = [];
-    const obstacles = [];
-    cell.traverseVisible((node) => {
-      if (node.userData.collisionRobot) roots.push(node);
-      if (!node.isMesh || !node.geometry?.attributes.position?.count) return;
-      const obstacle = obstacleName(node, cell);
-      if (obstacle) obstacles.push(partBounds(node, obstacle));
-    });
-    const together = roots.map((root) => {
-      const { id, axes, tool } = root.userData.collisionRobot;
-      const parts = robotParts(root, gantry);
-      const tip = gantry ? root.getObjectByName('camera-mount') : tool?.current;
-      const ready = gantry
-        ? GANTRY_ARM.every((part) => parts.some((entry) => entry.part === part))
-        : ARM_LINKS.every((part) => parts.some((entry) => entry.part === part)) && Boolean(tip?.parent);
-      return {
-        parts, ready, findings: new Map(), row: {
-          id, cell: spec.id, gantry, axes: axes.current.slice(), railMm: railPosition(root, cell),
-          tcp: tip?.parent ? point.setFromMatrixPosition(tip.matrixWorld).toArray() : null,
-        },
-      };
-    });
-    const required = gantry ? spec.expected : [...Object.values(FURNITURE), ...spec.expected];
-    const complete = together.length === 2 && together.every(({ ready }) => ready) &&
-      required.every((part) => obstacles.some((obstacle) => obstacle.part === part));
+    const snapshot = collectCollisionCell(scene, spec);
+    if (!snapshot) return [];
+    const { robots, complete } = snapshot;
+    const findings = robots.map(() => new Map());
 
-    function record(robot, a, b, mm, otherId) {
+    function record(index, a, b, mm, otherId) {
       if (mm > PROXIMITY_MM) return;
       const key = [a.part, otherId, b.part].join('/');
-      if (mm < (robot.findings.get(key)?.mm ?? Infinity)) {
-        robot.findings.set(key, { key, part: a.part, target: b.part, otherId, mm });
+      if (mm < (findings[index].get(key)?.mm ?? Infinity)) {
+        findings[index].set(key, { key, part: a.part, target: b.part, otherId, mm });
       }
     }
 
-    together.forEach((robot, i) => {
-      for (const [j, a] of robot.parts.entries()) {
-        for (const b of robot.parts.slice(j + 1)) {
-          if (selfPair(a, b, gantry)) record(robot, a, b, distance(a, b), robot.row.id);
-        }
-        for (const b of obstacles) {
-          if (environmentPair(a, b)) record(robot, a, b, distance(a, b));
-        }
-        for (const other of together.slice(i + 1)) {
-          for (const b of other.parts) {
-            if (gantry && (a.part === 'axis1' || b.part === 'axis1')) continue;
-            const mm = distance(a, b);
-            record(robot, a, b, mm, other.row.id);
-            record(other, b, a, mm, robot.row.id);
-          }
-        }
-      }
+    forEachCollisionPair(snapshot, (a, b, index, other) => {
+      const mm = distance(a, b);
+      record(index, a, b, mm, other === null ? undefined : robots[other].row.id);
+      if (other !== null && other !== index) record(other, b, a, mm, robots[index].row.id);
     });
 
-    return together.map(({ row, findings }) => ({
+    return robots.map(({ row }, index) => ({
       ...row,
       complete,
-      findings: [...findings.values()].sort((a, b) => a.mm - b.mm),
+      findings: [...findings[index].values()].sort((a, b) => a.mm - b.mm),
     }));
   }
 

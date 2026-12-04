@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { COLLISION_CELLS, createCollisionScanner, PROXIMITY_MM } from './robotCollisions';
 import { readRobotFeed } from './telemetryStream';
@@ -46,7 +46,7 @@ const robotName = (id) => {
   return [model === 'ur10e' ? 'UR10e' : 'Kawasaki RS005L', number].filter(Boolean).join(' · ');
 };
 
-export function SceneCollisionSampler({ monitor, enabled }) {
+export function SceneCollisionSampler({ monitor, physics, enabled }) {
   const [scan] = useState(createCollisionScanner);
   const cycle = useRef({ index: 0, elapsed: 0, rows: [] });
   useFrame(({ scene }, delta) => {
@@ -61,6 +61,7 @@ export function SceneCollisionSampler({ monitor, enabled }) {
     if (sample.index === 0) {
       if (sample.elapsed < 0.2) return;
       sample.elapsed = 0;
+      physics.sample(scene);
     }
     // Spread queries across frames so one cell's geometry work doesn't block the entire scan.
     sample.rows.push(...scan(scene, COLLISION_CELLS[sample.index++]));
@@ -73,8 +74,65 @@ export function SceneCollisionSampler({ monitor, enabled }) {
   return null;
 }
 
-export default function RobotKinematicMonitor({ monitor, language, mode }) {
+function PhysicsAnalysis({ physics, language, format }) {
+  const { stage, cell, result } = useSyncExternalStore(physics.subscribe, physics.read);
+  const tr = language === 'tr';
+  const t = (en, turkish) => tr ? turkish : en;
+  const active = stage !== 'idle' && stage !== 'error';
+  const label = t('Physics analysis', 'Fizik analizi');
+  const partName = (part) => PARTS[part][tr ? 1 : 0];
+  const status = {
+    loading: t('Loading Rapier…', 'Rapier yükleniyor…'),
+    waiting: t('Waiting for a scene sample…', 'Sahne örneği bekleniyor…'),
+    error: t('Rapier could not start. Try again.', 'Rapier başlatılamadı. Tekrar deneyin.'),
+  }[stage];
+
+  return (
+    <section className="robot-physics-analysis" aria-label={label} data-stage={stage}>
+      <div className="robot-physics-controls">
+        <button type="button" aria-pressed={active} onClick={active ? physics.stop : physics.start}>
+          {active ? t('Stop physics analysis', 'Fizik analizini durdur') : label}
+        </button>
+        {active && (
+          <select aria-label={t('Analysis workcell', 'Analiz istasyonu')} value={cell}
+            onChange={(event) => physics.select(event.target.value)}>
+            {COLLISION_CELLS.map(({ id }) => <option key={id} value={id}>{CELLS[id][tr ? 1 : 0]}</option>)}
+          </select>
+        )}
+      </div>
+      {status && <p role="status">{status}</p>}
+      {result && (
+        <>
+          <p>{t('Rapier · sampled pose · approximate contact geometry', 'Rapier · örneklenen poz · yaklaşık temas geometrisi')}</p>
+          {!result.complete && <p>{t('Some workcell geometry is unavailable.', 'İstasyon geometrisinin bir bölümü eksik.')}</p>}
+          {result.contacts.length === 0 && result.complete && (
+            <p>{t('No contact or proximity within', 'Temas ve yakınlaşma saptanmadı. Eşik')} {PROXIMITY_MM} mm.</p>
+          )}
+          <ul className="robot-physics-results">
+            {result.contacts.map(({ key, robot, otherRobot, part, target, mm, point }) => (
+              <li key={key}>
+                <div className="robot-physics-pair">
+                  <span>{robotName(robot)} {partName(part)} ↔ {otherRobot && `${robotName(otherRobot)} `}{partName(target)}</span>
+                  <strong data-tone={mm <= 0 ? 'contact' : 'near'}>
+                    {mm < 0 ? t('Overlap', 'İç içe geçme') : mm === 0 ? t('Contact', 'Temas') : t('Gap', 'Açıklık')}
+                    {mm !== 0 && ` ${format(Math.abs(mm))} mm`}
+                  </strong>
+                </div>
+                <small>{point.map((value, i) => `${'XYZ'[i]} ${format(value)}`).join(' · ')} mm</small>
+              </li>
+            ))}
+          </ul>
+          {result.total > result.contacts.length &&
+            <p>{result.contacts.length} / {result.total} {t('pairs shown', 'çift gösteriliyor')}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function RobotKinematicMonitor({ monitor, physics, language, mode }) {
   const { rows, recent } = useSyncExternalStore(monitor.subscribe, monitor.read);
+  useEffect(() => () => physics.stop(), [physics]);
   const locale = language === 'tr' ? 'tr-TR' : 'en-GB';
   const tr = language === 'tr';
   const t = (en, turkish) => tr ? turkish : en;
@@ -116,12 +174,15 @@ export default function RobotKinematicMonitor({ monitor, language, mode }) {
 
   return (
     <aside className="robot-kinematic-monitor" aria-label={title}>
-      <details className="robot-kinematic-panel">
+      <details className="robot-kinematic-panel" onToggle={(event) => {
+        if (event.target === event.currentTarget && !event.currentTarget.open) physics.stop();
+      }}>
         <summary>
           <span>{title}</span>
           {touching > 0 && <span className="robot-kinematic-status" data-tone="contact">{touching} {t('in contact', 'temas')}</span>}
         </summary>
         <div className="robot-kinematic-content">
+          <PhysicsAnalysis physics={physics} language={language} format={value.format} />
           <p>{t('3D scene scan · proximity ≤', '3B sahne taraması · yakınlık ≤')} {PROXIMITY_MM} mm</p>
           {rows.length ? (
             <ul className="robot-kinematic-list">
