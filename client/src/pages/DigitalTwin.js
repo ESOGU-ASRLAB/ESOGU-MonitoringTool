@@ -583,6 +583,10 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     if (ASSET_BY_ID[id]) setCellSelection(ASSET_BY_ID[id].cellId);
     if (window.matchMedia('(max-width: 640px)').matches) setPanelOpen(false);
   };
+  const pickSceneTarget = (id) => {
+    if (!inVR && infoTarget === id) closeInfo();
+    else pickTarget(id);
+  };
   const focusAsset = (id) => {
     const asset = ASSET_BY_ID[id];
     if (!asset) return;
@@ -1270,7 +1274,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   </Suspense>}
                   {sceneReady && <IfarlabCellCopies active={animate} inVR={inVR} tableAssist={tableAssist} doorAssist={doorAssist} />}
                   {/* Each robot's camera view, rendered small for the panel. */}
-                  {sceneReady && panelOpen && !inVR && <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} />}
+                  {sceneReady && panelOpen && !inVR && <RobotCameraFeeds ur={{ toolRef: liveUrTool }} kawasaki={{ toolRef: liveKawTool }} fps={6} />}
                   {sceneReady && <Suspense fallback={null}>
                   <OtokarCell
                     show
@@ -1287,8 +1291,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   {/* Other people on the page, as workers where they stand. */}
                   <Visitors />
                   {/* Click (or point and trigger) a robot for its details. */}
-                  {!engineering.measuring && <RobotHitBoxes targets={robotTargets.filter(pickable)} onSelect={pickTarget} />}
-                  {!inVR && !engineering.measuring && <RobotHitBoxes targets={FACTORY_ASSET_PICK_TARGETS.filter(pickable)} onSelect={pickTarget} />}
+                  {!engineering.measuring && <RobotHitBoxes targets={robotTargets.filter(pickable)} onSelect={pickSceneTarget} />}
+                  {!inVR && !engineering.measuring && <RobotHitBoxes targets={FACTORY_ASSET_PICK_TARGETS.filter(pickable)} onSelect={pickSceneTarget} />}
                   {!inVR && layers.selected && selectedAsset && pickable(selectedAsset) &&
                     <AssetSelectionMarker key={selectedAsset.id} asset={selectedAsset} />}
                   {inVR && infoRobot && (
@@ -1445,10 +1449,10 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
           </Suspense>}
 
           {!inVR && infoRobot && (
-            <RobotInfoCard robotId={infoRobot} context={infoContext} onClose={closeInfo} onFocus={() => focusAsset(infoRobot)} />
+            <RobotInfoCard key={infoRobot} robotId={infoRobot} context={infoContext} onClose={closeInfo} onFocus={() => focusAsset(infoRobot)} />
           )}
           {!inVR && selectedAsset && !infoRobot &&
-            <EquipmentInfoCard equipmentId={infoTarget} onClose={closeInfo} onFocus={() => focusAsset(infoTarget)} />}
+            <EquipmentInfoCard key={infoTarget} equipmentId={infoTarget} onClose={closeInfo} onFocus={() => focusAsset(infoTarget)} />}
           {/* Who is in VR right now, live, for the people on the web. */}
           <VRRoster />
           {askVRName && (

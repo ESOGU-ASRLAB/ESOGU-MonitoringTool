@@ -18,7 +18,7 @@ import { FEED_W, FEED_H, feedCanvases } from './robotCameraRegistry';
  * The panel is outside the WebGL canvas, so it hands canvases in through
  * registerFeedCanvas and the frame loop here paints them.
  */
-const FEED_INTERVAL = 1 / 12;
+const DEFAULT_FEED_FPS = 12;
 
 /*
  * Other arms' cameras, by the key their panel row uses: the IFARLAB cell
@@ -44,7 +44,7 @@ export const FEED_TOOLS = Object.freeze({
   kawasaki: Object.freeze({ axis: KAW_TOOL_AXIS, setBack: -0.05 }),
 });
 
-export default function RobotCameraFeeds({ ur, kawasaki, offscreenOnly = false }) {
+export default function RobotCameraFeeds({ ur, kawasaki, offscreenOnly = false, fps = DEFAULT_FEED_FPS }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const target = useMemo(() => {
@@ -114,7 +114,7 @@ export default function RobotCameraFeeds({ ur, kawasaki, offscreenOnly = false }
     if (!feedCanvases.size) return;
     const s = state.current;
     const now = clock.elapsedTime;
-    if (s.pending || (now >= s.last && now - s.last < FEED_INTERVAL)) return;
+    if (s.pending || (now >= s.last && now - s.last < 1 / fps)) return;
     s.last = now;
 
     const keys = [...feedCanvases.keys()];

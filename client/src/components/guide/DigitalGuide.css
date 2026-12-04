@@ -154,7 +154,7 @@
   gap: 5px;
   width: auto;
   padding-left: 7px;
-  border-left: 1px solid var(--twin-line);
+  border-left: 1px solid var(--readout-line);
 }
 
 .view-controls .guide-launchers > button {
@@ -163,16 +163,25 @@
   border-radius: 8px;
   white-space: nowrap;
   box-shadow: none;
+  text-shadow: inherit;
 }
 
 .view-controls .guide-launchers .guide-auto-button {
-  border-color: var(--twin-blue);
-  background: var(--twin-blue);
-  color: #fff;
+  border-color: var(--readout-line);
+  background: var(--readout-active);
+  color: var(--readout-ink);
 }
 
-.view-controls .guide-launchers .guide-auto-button:hover { background: #174fae; }
-.view-controls .guide-chat-button { background: var(--twin-surface); border-color: var(--twin-line); }
+.view-controls .guide-launchers .guide-auto-button:hover { border-color: var(--readout-accent); }
+.view-controls .guide-chat-button {
+  background: var(--readout-control);
+  border-color: var(--readout-line);
+  color: var(--readout-ink);
+}
+.view-controls .guide-chat-button:is(:hover, [aria-expanded='true']) {
+  background: var(--readout-active);
+  color: var(--readout-accent);
+}
 
 .twin-viewport .guide-tour {
   left: 50%;

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import './ControlPanel.css';
 import { useLanguage } from '../LanguageContext';
 import { ViewportIcon } from './ViewportControls';
@@ -64,9 +64,20 @@ const ROBOT_TABS = [
   { id: 'gantry2', label: 'Gantry R2' },
 ];
 
+const DEFAULT_CAMERA = 'kawasaki-04';
+
 function TelemetryPanel({ tr, language, animate }) {
   const telemetry = useTelemetry(8);
-  const [expanded, setExpanded] = useState(null);
+  const [expanded, setExpanded] = useState(DEFAULT_CAMERA);
+  const initialRow = useRef(null);
+
+  useLayoutEffect(() => {
+    const row = initialRow.current;
+    const scroller = row?.closest('.control-panel-content');
+    if (!scroller) return;
+    const hidden = row.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+    if (hidden > 0) scroller.scrollTop += Math.ceil(hidden);
+  }, []);
 
   return (
     <section className="telemetry" aria-label={tr ? 'Eksen verileri' : 'Axis data'}>
@@ -76,7 +87,8 @@ function TelemetryPanel({ tr, language, animate }) {
         const open = expanded === row.key;
         const bodyId = `telemetry-${row.key}-axes`;
         return (
-          <div className={`telemetry-robot${open ? ' is-open' : ''}`} key={row.key}>
+          <div className={`telemetry-robot${open ? ' is-open' : ''}`} key={row.key}
+            ref={row.key === DEFAULT_CAMERA ? initialRow : undefined}>
             <button type="button" className="telemetry-robot-head" aria-expanded={open} aria-controls={bodyId}
               onClick={() => setExpanded((current) => current === row.key ? null : row.key)}>
               <span className="telemetry-id">

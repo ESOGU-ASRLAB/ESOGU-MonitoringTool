@@ -4,14 +4,6 @@
   height: 100%;
 }
 
-.twin-layout {
-  --readout-ink: #f6fbff;
-  --readout-muted: #cedde9;
-  --readout-line: rgb(205 224 244 / 27%);
-  --readout-control: rgb(12 30 48 / 48%);
-  --readout-accent: #b4dcff;
-}
-
 .twin-layout :is(.twin-sidebar, .robot-kinematic-monitor) {
   background: linear-gradient(var(--readout-direction), transparent, rgb(10 24 38 / 48%) 24px, rgb(10 24 38 / 70%));
   color: var(--readout-ink);
@@ -106,11 +98,11 @@
   max-width: calc(100% - 2 * var(--twin-gutter));
   min-height: 54px;
   padding: 6px;
-  border: 1px solid var(--twin-line);
+  border: 1px solid var(--readout-line);
   border-radius: 13px;
-  background: var(--twin-glass);
-  color: var(--twin-ink);
-  box-shadow: var(--twin-shadow);
+  background: var(--readout-chrome);
+  color: var(--readout-ink);
+  text-shadow: 0 1px 3px #071320;
 }
 
 .view-primary {
@@ -130,7 +122,8 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: var(--twin-ink);
+  color: inherit;
+  text-shadow: inherit;
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
@@ -138,19 +131,19 @@
 }
 
 .view-action svg { flex: none; }
-.view-action:hover:not(:disabled) { background: var(--twin-tint); }
+.view-action:hover:not(:disabled) { background: var(--readout-active); }
 .view-action:is([aria-pressed='true'], [aria-expanded='true'], .is-tracking) {
-  background: var(--twin-tint);
-  color: var(--twin-blue);
+  background: var(--readout-active);
+  color: var(--readout-accent);
 }
 
 .view-action:disabled { opacity: 0.42; cursor: default; }
 .view-primary .view-guided-tour {
-  border-color: var(--twin-blue);
-  background: var(--twin-blue);
-  color: #fff;
+  border-color: var(--readout-line);
+  background: var(--readout-active);
+  color: var(--readout-ink);
 }
-.view-primary .view-guided-tour:hover:not(:disabled) { background: #174fae; }
+.view-primary .view-guided-tour:hover:not(:disabled) { border-color: var(--readout-accent); }
 
 .view-camera-panel {
   position: absolute;
@@ -162,10 +155,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 9px;
-  border: 1px solid var(--twin-line);
+  border: 1px solid var(--readout-line);
   border-radius: 12px;
-  background: var(--twin-glass);
-  box-shadow: var(--twin-shadow);
+  background: var(--readout-chrome);
 }
 
 .view-camera-panel[hidden] { display: none; }
@@ -178,15 +170,15 @@
 }
 
 .view-camera-panel .view-action {
-  border-color: var(--twin-line);
+  border-color: var(--readout-line);
   white-space: normal;
   line-height: 1.2;
 }
 
 .view-camera-actions .view-camera-tour {
   flex: 1;
-  background: var(--twin-tint);
-  color: var(--twin-blue);
+  background: var(--readout-active);
+  color: var(--readout-accent);
 }
 
 .view-camera-areas {
@@ -205,7 +197,7 @@
   gap: 4px;
   margin-top: 9px;
   padding-top: 8px;
-  border-top: 1px solid var(--twin-line);
+  border-top: 1px solid var(--readout-line);
 }
 
 .view-manual-camera button { padding: 0; }
@@ -213,20 +205,14 @@
 
 .view-walk-hint {
   margin: 7px 0 0;
-  color: var(--twin-muted);
+  color: var(--readout-muted);
   text-align: center;
   font-size: 11px;
 }
 
 .twin-layout :is(.twin-panel-toggle, .view-action):focus-visible {
-  outline: 2px solid var(--twin-blue);
+  outline: 2px solid var(--readout-accent);
   outline-offset: -2px;
-}
-
-.twin-viewport .robot-info {
-  right: var(--twin-gutter);
-  bottom: var(--twin-overlay-bottom);
-  max-height: calc(100% - var(--twin-panel-top) - var(--twin-overlay-bottom));
 }
 
 .twin-viewport .vr-roster {
@@ -252,11 +238,6 @@
   .view-camera > .view-action > span { display: none; }
   .view-primary > .view-walk { width: auto; padding-inline: 5px; }
   .view-primary > .view-walk > span { display: inline; }
-  .twin-viewport .robot-info {
-    left: var(--twin-gutter);
-    max-height: calc(100% - var(--twin-panel-top) - 58px - var(--twin-overlay-bottom));
-  }
-  .twin-sidebar.is-open ~ .twin-viewport .robot-info { display: none; }
   .twin-viewport .vr-roster {
     top: auto;
     bottom: var(--twin-overlay-bottom);

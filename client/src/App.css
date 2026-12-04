@@ -28,6 +28,13 @@
   --twin-tint: #e7effd;
   --twin-line: #cfdaea;
   --twin-shadow: 0 12px 30px rgb(13 32 54 / 21%), 0 2px 7px rgb(13 32 54 / 14%);
+  --readout-ink: #f6fbff;
+  --readout-muted: #cedde9;
+  --readout-line: rgb(205 224 244 / 27%);
+  --readout-control: rgb(12 30 48 / 48%);
+  --readout-accent: #b4dcff;
+  --readout-active: rgb(136 192 240 / 21%);
+  --readout-chrome: linear-gradient(180deg, rgb(10 24 38 / 82%), rgb(10 24 38 / 62%));
 
   position: relative;
   background: #253241;

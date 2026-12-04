@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useLanguage } from '../LanguageContext';
@@ -136,6 +136,47 @@ const EQUIPMENT_COPY = {
   assemblyOtherTool: ['door-assembly', 3],
 };
 
+function InfoCard({ title, maker, role, closeLabel, onClose, children }) {
+  const cardRef = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    const onOutsideClick = (event) => {
+      // Capture before Three.js handles a scene pick, so that the same click
+      // can dismiss this card and open a different asset's details.
+      const card = cardRef.current;
+      if (card && !event.composedPath().includes(card)) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('click', onOutsideClick, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onOutsideClick, true);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="robot-info-layer">
+      <aside className="robot-info" ref={cardRef} aria-labelledby={titleId}>
+        <header className="robot-info-head">
+          <div>
+            {maker && <p className="robot-info-maker">{maker}</p>}
+            <h2 id={titleId} className="robot-info-name">{title}</h2>
+            {role && <p className="robot-info-role">{role}</p>}
+          </div>
+          <button type="button" className="robot-info-close" onClick={onClose} aria-label={closeLabel}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </header>
+        <div className="robot-info-content">{children}</div>
+      </aside>
+    </div>
+  );
+}
+
 export function EquipmentInfoCard({ equipmentId, onClose, onFocus }) {
   const { language } = useLanguage();
   const tr = language === 'tr';
@@ -144,19 +185,8 @@ export function EquipmentInfoCard({ equipmentId, onClose, onFocus }) {
   const title = assetName(asset, language);
   const cell = ASSET_CELL_BY_ID[asset.cellId];
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <aside className="robot-info" aria-label={title}>
-      <header className="robot-info-head">
-        <h2 className="robot-info-name">{title}</h2>
-        <button type="button" className="robot-info-close" onClick={onClose}
-          aria-label={language === 'tr' ? 'Bilgiyi kapat' : 'Close details'}>×</button>
-      </header>
+    <InfoCard title={title} onClose={onClose} closeLabel={tr ? 'Bilgiyi kapat' : 'Close details'}>
       <dl className="asset-source">
         <div><dt>{tr ? 'Varlık kimliği' : 'Asset ID'}</dt><dd>{asset.id}</dd></div>
         <div><dt>{tr ? 'Tür' : 'Type'}</dt><dd>{categoryLabel(asset.kind, language)}</dd></div>
@@ -167,7 +197,7 @@ export function EquipmentInfoCard({ equipmentId, onClose, onFocus }) {
       {topic && <p className="robot-info-desc">{PRESENTATIONS[topic][language].lines[line]}</p>}
       {onFocus && <button type="button" className="asset-focus" onClick={onFocus}>{tr ? 'Kamerayı odakla' : 'Focus camera'}</button>}
       {asset.docs && <a className="robot-info-docs" href={asset.docs}>{tr ? 'Teknik dokümantasyon' : 'Technical documentation'}</a>}
-    </aside>
+    </InfoCard>
   );
 }
 
@@ -195,28 +225,9 @@ export function RobotInfoCard({ robotId, context, onClose, onFocus }) {
     return () => clearInterval(id);
   }, [robotId, contextRef]);
 
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <aside className="robot-info" aria-label={`${info.name} details`}>
-      <header className="robot-info-head">
-        <div>
-          <p className="robot-info-maker">{info.maker}</p>
-          <h2 className="robot-info-name">{info.name}</h2>
-          <p className="robot-info-role">{info.role}</p>
-        </div>
-        <button type="button" className="robot-info-close" onClick={onClose} aria-label={tr ? 'Bilgiyi kapat' : 'Close details'}>
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </button>
-      </header>
+    <InfoCard title={info.name} maker={info.maker} role={info.role} onClose={onClose}
+      closeLabel={tr ? 'Bilgiyi kapat' : 'Close details'}>
 
       <div className="robot-info-status">
         <span className="robot-info-mode" data-tone={info.mode.tone}>
@@ -254,7 +265,7 @@ export function RobotInfoCard({ robotId, context, onClose, onFocus }) {
       <a className="robot-info-docs" href={info.docs} target="_blank" rel="noopener noreferrer">
         {tr ? 'Teknik dokümantasyon' : 'Full details in the documentation'}
       </a>
-    </aside>
+    </InfoCard>
   );
 }
 
