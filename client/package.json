@@ -19,7 +19,7 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "postbuild": "node -e \"const fs=require('fs');const b=process.env.BUILD_PATH||'build';for(const p of ['data','docs','vr','vv']){fs.mkdirSync(b+'/'+p,{recursive:true});fs.copyFileSync(b+'/index.html',b+'/'+p+'/index.html')}fs.copyFileSync(b+'/index.html',b+'/404.html');for(const f of ['windowdoor.stl','windowlessdoor.stl'])fs.rmSync(b+'/new_usecase/'+f,{force:true})\"",
+    "postbuild": "node -e \"const fs=require('fs');const b=process.env.BUILD_PATH||'build';for(const p of ['data','docs','kinematics','vr','vv']){fs.mkdirSync(b+'/'+p,{recursive:true});fs.copyFileSync(b+'/index.html',b+'/'+p+'/index.html')}fs.copyFileSync(b+'/index.html',b+'/404.html');for(const f of ['windowdoor.stl','windowlessdoor.stl'])fs.rmSync(b+'/new_usecase/'+f,{force:true})\"",
     "test": "react-scripts test",
     "inspection:build-meshes": "bash ../scripts/otokar/build_otokar_meshes.sh",
     "inspection:check-layout": "node ../scripts/otokar/verify_cell_fit.mjs",

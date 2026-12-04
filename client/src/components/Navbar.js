@@ -7,7 +7,7 @@ const LOGO_BASE = `${process.env.PUBLIC_URL}/assets/logo/`;
 
 // Keep these in step with the compact layouts in Navbar.css.
 const COMPACT_QUERY = '(max-width: 1400px)';
-const WORKSPACE_COMPACT_QUERY = '(max-width: 1180px)';
+const WORKSPACE_COMPACT_QUERY = '(max-width: 1260px)';
 
 /*
  * Pages are chosen by path (App.js), and every link is a full page load, so the
@@ -19,11 +19,13 @@ const NAV_LINKS = [
   { id: 'vr', href: '/vr', en: 'VR Integration', tr: 'VR Entegrasyonu' },
   { id: 'vv', href: '/vv', en: 'V&V Center', tr: 'D&G Merkezi' },
   { id: 'data', href: '/data/', en: 'Data Center', tr: 'Veri Merkezi' },
+  { id: 'kinematics', href: '/kinematics/', en: 'Robot Kinematics', tr: 'Robot Kinematics', lang: 'en' },
 ];
 
 function currentPage() {
   const path = window.location.pathname;
   if (/^\/data\/?$/.test(path)) return 'data';
+  if (/^\/kinematics\/?$/.test(path)) return 'kinematics';
   if (/^\/docs\/?$/.test(path)) return 'docs';
   if (/^\/vr\/?$/.test(path)) return 'vr';
   if (/^\/vv\/?$/.test(path)) return 'vv';
@@ -151,7 +153,7 @@ export default function Navbar({
 
       <nav className="navbar-nav" aria-label={tr ? 'Ana gezinme' : 'Main'}>
         {NAV_LINKS.map((link) => (
-          <a key={link.id} href={link.href} onClick={link.id === 'vv' ? openVerification : undefined} aria-current={page === link.id ? 'page' : undefined}>
+          <a key={link.id} href={link.href} lang={link.lang} onClick={link.id === 'vv' ? openVerification : undefined} aria-current={page === link.id ? 'page' : undefined}>
             {link[language]}
           </a>
         ))}
@@ -208,7 +210,7 @@ export default function Navbar({
           <div id="navbar-menu" className="navbar-menu">
             <nav className="navbar-menu-nav" aria-label={tr ? 'Ana gezinme' : 'Main'}>
               {NAV_LINKS.map((link) => (
-                <a key={link.id} href={link.href} onClick={link.id === 'vv' ? openVerification : undefined} aria-current={page === link.id ? 'page' : undefined}>
+                <a key={link.id} href={link.href} lang={link.lang} onClick={link.id === 'vv' ? openVerification : undefined} aria-current={page === link.id ? 'page' : undefined}>
                   {link[language]}
                 </a>
               ))}

@@ -8,6 +8,7 @@ import { useTelemetryStream } from './components/telemetryStream';
 import Documentation from './pages/Documentation';
 import VRIntegration from './pages/VRIntegration';
 import DataCenter from './pages/DataCenter';
+import RobotKinematics from './pages/RobotKinematics';
 import { LanguageProvider } from './LanguageContext';
 import SceneLoading from './components/SceneLoading';
 
@@ -73,6 +74,7 @@ const isDocs = () => /^\/docs\/?$/.test(window.location.pathname);
 const isVR = () => /^\/vr\/?$/.test(window.location.pathname);
 const isVerification = () => /^\/vv\/?$/.test(window.location.pathname);
 const isDataCenter = () => /^\/data\/?$/.test(window.location.pathname);
+const isRobotKinematics = () => /^\/kinematics\/?$/.test(window.location.pathname);
 
 // The twin and Data Center use the full stream cadence. The guides only show the badge.
 const TELEMETRY_STREAM_MS = 250;
@@ -88,7 +90,7 @@ function readAmbientSoundEnabled() {
 }
 
 export default function App() {
-  const onGuide = isDocs() || isVR() || isVerification();
+  const onGuide = isDocs() || isVR() || isVerification() || isRobotKinematics();
   const workspace = !onGuide && !isDataCenter();
   // One telemetry stream per page, for the navbar's badge on every page and
   // for the twin's arms or the Data Center table.
@@ -116,7 +118,7 @@ export default function App() {
       />
       <AmbientSound play={ambientSoundEnabled && !immersiveAudio} ducked={ambientSoundDucked} mix={audioMix} />
       <main className="app-main">
-        {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : isDataCenter() ? <DataCenter /> : (
+        {isDocs() ? <Documentation /> : isVR() ? <VRIntegration /> : isDataCenter() ? <DataCenter /> : isRobotKinematics() ? <RobotKinematics /> : (
           <Suspense fallback={<SceneLoading />}>
             {isVerification() ? <Verification /> : <DigitalTwin liveStatus={liveStatus} onDataMode={setWorkspaceDataMode}
               onBackgroundAudioDucked={setAmbientSoundDucked} onImmersiveAudio={setImmersiveAudio} audioMix={audioMix} setAudioMix={setAudioMix} />}

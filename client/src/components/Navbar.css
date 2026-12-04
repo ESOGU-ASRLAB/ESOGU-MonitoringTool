@@ -422,6 +422,10 @@ a.partner-link:hover {
   }
 }
 
+@media (min-width: 1401px) and (max-width: 1540px) {
+  .navbar:not(.navbar--workspace) .navbar-nav a { padding-inline: 9px; }
+}
+
 @media (max-width: 1400px) {
   .navbar:not(.navbar--workspace) :is(.navbar-partners, .navbar-nav, .navbar-status-clock) {
     display: none;
@@ -475,7 +479,7 @@ a.partner-link:hover {
   top: var(--twin-top);
   inset-inline: var(--twin-gutter);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
   gap: 14px;
   padding: 0;
   background: transparent;
@@ -514,7 +518,13 @@ a.partner-link:hover {
 .navbar--workspace .navbar-nav a { padding: 9px 11px; border-radius: 8px; font-size: 13px; }
 .navbar--workspace .navbar-status { justify-self: end; padding: 0 10px; }
 
-@media (max-width: 1180px) {
+@media (min-width: 1261px) and (max-width: 1370px) {
+  .navbar--workspace { gap: 10px; }
+  .navbar--workspace .navbar-nav a { padding-inline: 8px; }
+  .navbar--workspace .navbar-status-clock { display: none; }
+}
+
+@media (max-width: 1260px) {
   .navbar--workspace {
     display: flex;
     gap: 10px;
