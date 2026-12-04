@@ -6,14 +6,14 @@
  * the model's scale and the renderer's AgX display transform.
  */
 export const LIGHTING = Object.freeze({
-  environment: 0.54,
+  environment: 0.57,
   environmentYaw: 2.38,
   ambient: 0.04,
   hemisphere: 0.20,
   key: 1.38,
-  desktopKey: 1.37,
-  fixtureBanks: 1.13,
-  clerestory: 2.35,
+  desktopKey: 0.92,
+  fixtureBanks: 0.56,
+  clerestory: 0.62,
   daylight: 0.38,
   desktopDaylight: 0.31,
   exposure: 1.06,
@@ -27,11 +27,11 @@ export const LIGHTING = Object.freeze({
 });
 
 export const RENDER_FINISH = Object.freeze({
-  floor: Object.freeze({ minRoughness: 0.38, maxRoughness: 0.85, microNormal: 0.52, reflectionBoost: 2.15, probeIntensity: 1.2 }),
-  contactAO: Object.freeze({ aoRadius: 0.65, distanceFalloff: 0.46, intensity: 1.9 }),
-  bloom: Object.freeze({ luminanceThreshold: 1.3, luminanceSmoothing: 0.15, intensity: 0.18, radius: 0.48, levels: 5 }),
-  contrast: 0.05,
-  vignette: 0.10,
+  floor: Object.freeze({ minRoughness: 0.39, maxRoughness: 0.89, microNormal: 0.44, reflectionBoost: 1.72, probeIntensity: 0.96 }),
+  contactAO: Object.freeze({ aoRadius: 0.54, distanceFalloff: 0.48, intensity: 1.72 }),
+  bloom: Object.freeze({ luminanceThreshold: 1.75, luminanceSmoothing: 0.22, intensity: 0.11, radius: 0.46, levels: 4 }),
+  contrast: 0.025,
+  vignette: 0.035,
   bakedOcclusion: 0.46,
   bakedIndirect: 0.21,
   shadow: Object.freeze({ desktopSize: 2048, headsetSize: 1024, bias: -0.0003, normalBias: 0.015 }),
@@ -46,7 +46,7 @@ export const ARCHITECTURE = Object.freeze({
 });
 
 export const SURFACE_FINISH = Object.freeze({
-  robotCoat: Object.freeze({ clearcoat: 0.22, clearcoatRoughness: 0.37 }),
+  robotCoat: Object.freeze({ clearcoat: 0.16, clearcoatRoughness: 0.34 }),
   displayGlass: Object.freeze({ roughness: 0.17, clearcoat: 0.5, clearcoatRoughness: 0.17, specularIntensity: 0.45 }),
   displayEmission: 0.98,
   signEmission: 0.58,
@@ -54,7 +54,7 @@ export const SURFACE_FINISH = Object.freeze({
   hardHat: 0.39,
   busGlassReflection: 1.8,
   busPaint: Object.freeze({ clearcoat: 0.65, clearcoatRoughness: 0.22 }),
-  stampedPanel: Object.freeze({ color: '#d8dce0', metalness: 0.2, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3 }),
+  stampedPanel: Object.freeze({ color: '#d8dce0', metalness: 0.32, roughness: 0.48, clearcoat: 0.18, clearcoatRoughness: 0.4 }),
 });
 
 export const PAINT = Object.freeze({
@@ -105,14 +105,14 @@ export const BUS_LIVERY = Object.freeze({
 });
 
 export const MARKING = Object.freeze({
-  bay: Object.freeze({ color: '#5b6369', metalness: 0, roughness: 0.69 }),
+  bay: Object.freeze({ color: '#4c5358', metalness: 0, roughness: 0.69 }),
 });
 
 export const ROOM = Object.freeze({
   background: '#c8c9c6',
   fog: '#c8c9c6',
   ambient: '#f5f4ef',
-  lamp: '#fff3e2',
+  lamp: '#fff8ef',
   daylight: '#e4efff',
   skyBounce: '#f0f2f3',
   groundBounce: '#a3a39e',

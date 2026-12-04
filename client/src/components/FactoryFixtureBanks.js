@@ -29,13 +29,13 @@ export default function FactoryFixtureBanks({ lighting, shafts, compact }) {
           name="factory-fixture-bank"
           position={position}
           rotation={[-Math.PI / 2, 0, 0]}
-          width={6.4}
+          width={5.3}
           height={compact ? 36 : 18}
           color={ROOM.lamp}
           intensity={LIGHTING.fixtureBanks * lighting.fixtures}
         />
       ))}
-      {[-1, 1].map((side) => (
+      {!compact && [-1, 1].map((side) => (
         <rectAreaLight
           key={side}
           name="factory-clerestory-light"
@@ -47,7 +47,7 @@ export default function FactoryFixtureBanks({ lighting, shafts, compact }) {
           intensity={LIGHTING.clerestory * lighting.daylight}
         />
       ))}
-      <HallDaylight lighting={lighting} shafts={shafts} />
+      <HallDaylight lighting={lighting} shafts={shafts} areaLights={false} />
     </>
   );
 }

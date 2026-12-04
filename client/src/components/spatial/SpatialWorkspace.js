@@ -1,4 +1,5 @@
 import React, { useState, useSyncExternalStore } from 'react';
+import { LIGHTING_PRESETS, RENDER_OPTIONS } from '../factoryGraphics';
 import { ASSET_BY_ID, ASSET_CELL_BY_ID, assetName } from '../assetRegistry';
 import { WALKWAY } from '../FactoryMarkings';
 import { telemetryLabel } from '../telemetryQuality';
@@ -166,15 +167,31 @@ function EngineeringPanel({ settings, update, layers, updateLayers, selectedId, 
   </section>;
 }
 
-function Diagnostics({ data, activeAssets, quality, setQuality, adaptive, setAdaptive, adaptiveFactor, close, l }) {
+function Diagnostics({ data, activeAssets, quality, setQuality, adaptive, setAdaptive, adaptiveFactor,
+  renderOptions = {}, setRenderOptions, lighting, setLighting, close, l }) {
   const ms = (value) => value == null ? '—' : `${value.toFixed(1)} ms`;
   return <section className="spatial-panel spatial-diagnostics" aria-label={l('Performance diagnostics', 'Performans tanılaması')}>
     <header><h2>{l('Performance diagnostics', 'Performans tanılaması')}</h2><button aria-label={l('Close diagnostics', 'Tanılamayı kapat')} onClick={close}>×</button></header>
-    <label>{l('Quality preset', 'Kalite profili')}<select value={quality} onChange={(event) => setQuality(event.target.value)}>
+    <label>{l('Quality preset', 'Kalite profili')}<select value={quality} onChange={(event) => { setQuality(event.target.value); setRenderOptions?.({}); }}>
       {Object.entries(QUALITY_PRESETS).map(([id, { label }]) => <option key={id} value={id}>{l(...label)}</option>)}
     </select></label>
     {setAdaptive && <label><input type="checkbox" checked={adaptive} onChange={(event) => setAdaptive(event.target.checked)} />
       {l('Adaptive resolution', 'Uyarlanabilir çözünürlük')}{adaptive && ` · ${Math.round(adaptiveFactor * 100)}%`}</label>}
+    {setRenderOptions && quality !== 'vr' && <details className="spatial-group">
+      <summary>{l('Rendering settings', 'Render ayarları')}</summary>
+      {Object.entries(RENDER_OPTIONS).map(([id, { label, values }]) => (
+        <label key={id}>{l(...label)}<select value={renderOptions[id] ?? ''} onChange={(event) => {
+          const value = event.target.value;
+          setRenderOptions(({ [id]: previous, ...other }) => value ? { ...other, [id]: value } : other);
+        }}>
+          <option value="">{l('Use preset', 'Profil ayarı')}</option>
+          {values.map(([value, en, tr]) => <option key={value} value={value}>{l(en, tr)}</option>)}
+        </select></label>
+      ))}
+      <label>{l('Environment lighting', 'Ortam aydınlatması')}<select value={lighting} onChange={(event) => setLighting(event.target.value)}>
+        {Object.entries(LIGHTING_PRESETS).map(([id, { label }]) => <option key={id} value={id}>{l(...label)}</option>)}
+      </select></label>
+    </details>}
     <dl>
       <dt>FPS</dt><dd>{data?.fps.toFixed(1) ?? '—'}</dd>
       <dt>{l('Mean frame', 'Ortalama kare')}</dt><dd>{ms(data?.mean)}</dd>

@@ -211,8 +211,8 @@ export default function Scene({
           intensity={(fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight * 1.15) * lighting.daylight} />
       )}
       {interior && realism && !fixtureBanks && (
-        <directionalLight color={ROOM.lamp} position={[-10, 11, 14]}
-          intensity={0.42 * lighting.fixtures} />
+        <directionalLight color={ROOM.lamp} position={[5.6, 9.2, 10.5]}
+          intensity={0.48 * lighting.fixtures} />
       )}
       {fixtureBanks ? (
         <Suspense fallback={null}>

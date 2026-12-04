@@ -64,16 +64,13 @@ function wireMaterial(anisotropy) {
   const material = new THREE.MeshStandardMaterial({
     ...frame, map: texture,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
-    alphaTest: 0.058, alphaToCoverage: true,
+    alphaTest: 0.008,
   });
   material.onBeforeCompile = (shader) => {
-    // Mipmapped wire alpha represents area coverage. Preserve it instead of
-    // remapping it to solid panels with the standard alpha-test smoothstep.
+    // Mipfiltered alpha is wire coverage. Blend it continuously so thin wires
+    // stay visible from oblique angles without relying on the compositor's MSAA.
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `
       if (diffuseColor.a < alphaTest) discard;
-      #ifdef ALPHA_TO_COVERAGE
-        diffuseColor.a = sqrt(diffuseColor.a);
-      #endif
     `);
   };
   return material;

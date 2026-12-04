@@ -24,6 +24,26 @@ const SEAL_BLACK = new THREE.Color('#080808');
 const COVER_BLUE = new THREE.Color('#7dadcc');
 const LINK_SURFACE = { color: '#ffffff', metalness: 0.05, roughness: 0.44 };
 
+function applyLinkFinish(shader) {
+  // The original UR10e material IDs were transferred to vertex colors (linear):
+  // LINK_GREY (#d1d1d1, satin aluminum), COVER_BLUE (#7dadcc, satin cover),
+  // JOINT_GREY (#474747, cast powder-coat), SEAL_BLACK (#080808, matte rubber).
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float urMin = min(vColor.r, min(vColor.g, vColor.b));
+      float urMax = max(vColor.r, max(vColor.g, vColor.b));
+      float satinAlloy = smoothstep(0.45, 0.61, urMin);
+      float rubberSeal = 1.0 - smoothstep(0.008, 0.035, urMax);
+      float blueCover = smoothstep(0.08, 0.22, vColor.b - vColor.r) * (1.0 - rubberSeal);
+      roughnessFactor = mix(roughnessFactor, 0.34, satinAlloy);
+      roughnessFactor = mix(roughnessFactor, 0.84, rubberSeal);
+      roughnessFactor = mix(roughnessFactor, 0.31, blueCover);`)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      metalnessFactor = mix(metalnessFactor, 0.78, satinAlloy);
+      metalnessFactor = mix(metalnessFactor, 0.0, rubberSeal);
+      metalnessFactor = mix(metalnessFactor, 0.03, blueCover);`);
+}
+
 // Locate the same finish transitions on the simplified STL faces, using their
 // original millimetre coordinates. Coloring faces keeps the seven link meshes
 // and their collision geometry as they are.
@@ -89,6 +109,7 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
   const name = url.split('/').pop().replace(/\.stl$/i, '');
   const colorAt = linkColors[name];
   const vertexColors = Boolean(colorAt);
+  const onBeforeCompile = vertexColors ? applyLinkFinish : undefined;
   const geometry = useLoader(STLLoader, url);
   const clearcoat = useClearcoat();
   const preparedGeometry = useMemo(() => {
@@ -107,8 +128,10 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
     <mesh name={name} geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow={castShadow} receiveShadow>
       {clearcoat && material.metalness < 0.2
         // High/Ultra: robot enamel clear coat catches lamps along each link.
-        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} vertexColors={vertexColors} side={THREE.DoubleSide} />
-        : <meshStandardMaterial {...material} vertexColors={vertexColors} side={THREE.DoubleSide} />}
+        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} vertexColors={vertexColors} onBeforeCompile={onBeforeCompile}
+            customProgramCacheKey={vertexColors ? () => 'ur10e-link-physical' : undefined} side={THREE.DoubleSide} />
+        : <meshStandardMaterial {...material} vertexColors={vertexColors} onBeforeCompile={onBeforeCompile}
+            customProgramCacheKey={vertexColors ? () => 'ur10e-link-standard' : undefined} side={THREE.DoubleSide} />}
     </mesh>
   );
 }

@@ -18,6 +18,7 @@ import { METAL, PAINT } from './scenePalette';
 import MeshFence from './MeshFence';
 import ContactShadow from './ContactShadow';
 import { useRealism } from './realismContext';
+import { addCadSurfaceUvs, brushedGrain, matteGrain } from './surfaceGrain';
 
 const MM_TO_M = [0.001, 0.001, 0.001];
 const FURNITURE_BASE = process.env.PUBLIC_URL + "/meshes/ur10e";
@@ -59,6 +60,7 @@ function EnvMesh({
   castShadow = false,
   receiveShadow = true,
   contactShadow = false,
+  surfaceGrain,
 }) {
   const geometry = useLoader(STLLoader, url);
   const prepared = useMemo(() => {
@@ -68,8 +70,9 @@ function EnvMesh({
       }
       geometry.userData.__stlPrepared = true;
     }
+    if (surfaceGrain) addCadSurfaceUvs(geometry, 0.009);
     return geometry;
-  }, [geometry]);
+  }, [geometry, surfaceGrain]);
 
   const bounds = useMemo(() => {
     if (!contactShadow) return null;
@@ -93,6 +96,7 @@ function EnvMesh({
         color={material.color}
         metalness={material.metalness}
         roughness={material.roughness}
+        roughnessMap={surfaceGrain}
         side={THREE.DoubleSide}
       />
     </mesh>
@@ -169,7 +173,7 @@ function ChassisMesh({ position, rotation, name = 'cell-chassis' }) {
  * z = 843 mm (the rails either side stand to 926), so those triangles are
  * split into their own group; the frame keeps the galvanised finish.
  */
-const BELT = new THREE.MeshStandardMaterial({ color: '#2f8f4e', roughness: 0.85, metalness: 0 });
+const BELT = new THREE.MeshStandardMaterial({ color: '#30774d', roughness: 0.88, metalness: 0, roughnessMap: matteGrain });
 
 function ConveyorMesh() {
   const source = useLoader(STLLoader, `${FURNITURE_BASE}/conveyorbelt.stl`);
@@ -203,13 +207,17 @@ function ConveyorMesh() {
     out.addGroup(0, frame.length * 3, 0);
     out.addGroup(frame.length * 3, belt.length * 3, 1);
     out.computeVertexNormals();
+    addCadSurfaceUvs(out, 0.012);
     return out;
   }, [source]);
   const materials = useMemo(() => [
-    new THREE.MeshStandardMaterial({ ...CONVEYOR, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ ...CONVEYOR, roughnessMap: brushedGrain, side: THREE.DoubleSide }),
     BELT,
   ], []);
-  return <mesh name="cell-conveyor" geometry={geometry} material={materials} scale={MM_TO_M} receiveShadow />;
+  return <>
+    <mesh name="cell-conveyor" geometry={geometry} material={materials} scale={MM_TO_M} receiveShadow />
+    <ContactShadow position={[0.742, 0.10, 0.0065]} rotation={[0, 0, 0]} size={[0.46, 1.05]} opacity={0.34} />
+  </>;
 }
 
 function Furniture({ showChassis, chassisName }) {
@@ -219,6 +227,7 @@ function Furniture({ showChassis, chassisName }) {
         name="cell-worktable"
         url={`${FURNITURE_BASE}/alumuniumtable.stl`}
         material={ALUMINUM}
+        surfaceGrain={brushedGrain}
         contactShadow
         receiveShadow
       />
@@ -227,6 +236,7 @@ function Furniture({ showChassis, chassisName }) {
         name="cell-ur-rail"
         url={`${FURNITURE_BASE}/base_link.stl`}
         material={ALUMINUM}
+        surfaceGrain={brushedGrain}
         receiveShadow
       />
       {/* Turned end for end about its own vertical centre line

@@ -20,7 +20,7 @@ import { COLLISION_CELLS, createCollisionMonitor } from "../components/robotColl
 import { createPhysicsAnalysis } from "../components/robotPhysics";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
-import { DEFAULT_AUDIO_MIX, isMobileViewport, LIGHTING_PRESETS, resolveRenderSettings } from "../components/factoryGraphics";
+import { applyRenderOptions, DEFAULT_AUDIO_MIX, isMobileViewport, LIGHTING_PRESETS, RENDER_OPTIONS_KEY, resolveRenderSettings, savedRenderOptions } from "../components/factoryGraphics";
 import { AdaptiveResolution, CameraRestore, CaptureFrame, FactoryAnimationClock, FactoryExposure } from "../components/FactoryRenderLifecycle";
 import { ClearcoatContext, RealismContext } from "../components/realismContext";
 import { Workwear } from "../components/CeilingServices";
@@ -443,6 +443,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [points, setPoints] = useState([]);
   const [unit, setUnit] = useState("m");
   const [quality, setQuality] = useState(savedQuality);
+  const [renderOptions, setRenderOptions] = useState(savedRenderOptions);
   const [adaptiveOverride, setAdaptive] = useState(null);
   const adaptive = adaptiveOverride ?? quality === "balanced";
   const [adaptiveFactor, setAdaptiveFactor] = useState(1);
@@ -462,8 +463,10 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   // The headset shading profile: on the Quest browser from the first frame (so
   // entering VR recompiles nothing), elsewhere only while a session runs.
   const headsetShading = IS_QUEST_BROWSER || inVR;
-  const qualityProfile = QUALITY_PRESETS[headsetShading ? "vr" : quality];
-  const compactTextures = React.useDeferredValue(headsetShading || quality === "performance" || quality === "vr");
+  const xrGraphics = headsetShading || quality === "vr";
+  const qualityProfile = xrGraphics ? QUALITY_PRESETS.vr : applyRenderOptions(QUALITY_PRESETS[quality], renderOptions);
+  const castShadows = headsetShading ? VR_OPTIONS.shadows !== "off" : qualityProfile.shadows > 0;
+  const compactTextures = React.useDeferredValue(xrGraphics || (renderOptions.texture ? renderOptions.texture === "compact" : quality === "performance"));
   const lighting = headsetShading ? LIGHTING_PRESETS.standard : LIGHTING_PRESETS[lightingId];
   const exposure = LIGHTING.exposure * lighting.exposure;
   const scaleResolution = adaptive && !headsetShading && sceneComplete;
@@ -474,6 +477,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
     viewport: viewportDisplay,
     scaleResolution,
     adaptiveFactor,
+    resolution: xrGraphics ? undefined : renderOptions.resolution,
+    antialiasing: xrGraphics ? undefined : renderOptions.aa,
+    aoOverride: !xrGraphics && Boolean(renderOptions.ao),
   });
   const canvasDpr = renderSettings.dpr;
   useEffect(() => {
@@ -483,6 +489,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   useEffect(() => {
     try { window.localStorage.setItem(QUALITY_STORAGE_KEY, quality); } catch { /* Storage is optional. */ }
   }, [quality]);
+  useEffect(() => {
+    try { window.localStorage.setItem(RENDER_OPTIONS_KEY, JSON.stringify(renderOptions)); } catch { /* Storage is optional. */ }
+  }, [renderOptions]);
   useEffect(() => {
     if (!inVR) return;
     setProjection(null);
@@ -1165,7 +1174,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
           {sceneReady && !sceneComplete && <SceneLoading background />}
           <Canvas
             className="twin-render-surface"
-            shadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
+            shadows={castShadows}
             gl={{
               // The desktop composer supplies AA; direct desktop Performance mode
               // avoids multisampling the default buffer. Mobile keeps default
@@ -1200,9 +1209,9 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   fogFar={showFactory ? 115 : 95}
                   headset={headsetShading}
                   softShadows={headsetShading && VR_OPTIONS.shadows === "soft"}
-                  castShadows={!headsetShading || VR_OPTIONS.shadows !== "off"}
+                  castShadows={castShadows}
                   realism={realistic}
-                  areaLights={Boolean(qualityProfile.areaLights)}
+                  areaLights={Boolean(qualityProfile.areaLights) && !renderSettings.mobile}
                   shadowResolution={qualityProfile.shadows}
                   shadowHz={renderSettings.shadowHz}
                   lighting={lighting}
@@ -1422,7 +1431,8 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               {inVR && xrStats && <VRStatsHud />}
               {/* Compile progressive assets for the HDR path on their first draw. */}
               {realistic && qualityProfile.post &&
-                <PostEffects aoQuality={renderSettings.aoQuality} hdrMsaa={renderSettings.hdrMsaa} bloomEnabled={qualityProfile.bloom}
+                <PostEffects aoQuality={renderSettings.aoQuality} hdrMsaa={renderSettings.hdrMsaa} bloomEnabled={qualityProfile.bloom && !renderSettings.mobile}
+                  smaa={renderOptions.aa !== "off"} fullResAo={quality === "photorealistic" && renderSettings.aoQuality === "high" && !renderSettings.mobile}
                   exposureValue={exposure} />}
               {!inVR && (spatialMode || projection || layersActive) && <Suspense fallback={null}>
                 <SpatialScene settings={engineering} layers={layers} projection={projection?.view} projectionCell={projection?.cell}
@@ -1451,6 +1461,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               settings={engineering} update={updateEngineering} selectedId={infoTarget} cellId={selectedCell}
               selectAsset={pickTarget} selectCell={selectCell} focusAsset={focusAsset} focusCell={focusCell}
               points={points} setPoints={setPoints} unit={unit} setUnit={setUnit} quality={quality} setQuality={setQuality}
+              renderOptions={renderOptions} setRenderOptions={setRenderOptions} lighting={lightingId} setLighting={setLightingId}
               adaptive={adaptive} setAdaptive={setAdaptive} adaptiveFactor={adaptiveFactor}
               close={() => openSpatial("")} resetView={resetWalk} />
           </Suspense>}

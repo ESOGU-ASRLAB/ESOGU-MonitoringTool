@@ -4,6 +4,8 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import * as THREE from 'three';
 import { ACCENT, METAL, POLYMER, SURFACE_FINISH } from './scenePalette';
 import { useClearcoat } from './realismContext';
+import ContactShadow from './ContactShadow';
+import { addCadSurfaceUvs, brushedGrain, matteGrain } from './surfaceGrain';
 
 /*
  * OTA mobile base (AGV) that carries the Kawasaki RS005L arm.
@@ -31,7 +33,7 @@ const WHEEL = { ...POLYMER.rubber };
 const CASTER = { ...METAL.machined };
 
 const CASTER_GEO = new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12);
-const CASTER_MAT = new THREE.MeshStandardMaterial({ color: CASTER.color, metalness: CASTER.metalness, roughness: CASTER.roughness });
+const CASTER_MAT = new THREE.MeshStandardMaterial({ color: CASTER.color, metalness: CASTER.metalness, roughness: CASTER.roughness, roughnessMap: brushedGrain });
 const CASTER_POSITIONS = [
   [0.37, -0.22, -0.048],
   [0.37, 0.22, -0.048],
@@ -47,6 +49,7 @@ function StlMesh({ url, position, rotation, material, castShadow = true, receive
       if (!geometry.attributes?.normal) geometry.computeVertexNormals();
       geometry.userData.__stlPrepared = true;
     }
+    addCadSurfaceUvs(geometry, 0.008);
     return geometry;
   }, [geometry]);
 
@@ -60,8 +63,8 @@ function StlMesh({ url, position, rotation, material, castShadow = true, receive
       receiveShadow={receiveShadow}
     >
       {clearcoat && material === BODY
-        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
-        : <meshStandardMaterial {...material} side={THREE.DoubleSide} />}
+        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} roughnessMap={matteGrain} side={THREE.DoubleSide} />
+        : <meshStandardMaterial {...material} roughnessMap={matteGrain} side={THREE.DoubleSide} />}
     </mesh>
   );
 }
@@ -91,6 +94,7 @@ export default function AGVBase() {
         <StlMesh url={`${BASE}/AnaTeker.stl`} position={[0, 0.3, -0.06]} rotation={[0, 0, Math.PI / 2]} material={WHEEL} castShadow={false} />
       </Suspense>
       <Casters />
+      <ContactShadow position={[-0.1, 0, -0.158]} rotation={[0, 0, 0]} size={[1.12, 0.84]} opacity={0.42} />
     </group>
   );
 }

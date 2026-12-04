@@ -55,8 +55,8 @@ export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisot
   const finishShader = useMemo(() => (shader) => {
     applyHallFloorFinish(shader);
     applyBakedOcclusion(shader);
-    if (desktop) applyHallProbe(shader, openness, RENDER_FINISH.floor.probeIntensity);
-  }, [desktop, openness]);
+    if (localReflection) applyHallProbe(shader, openness, RENDER_FINISH.floor.probeIntensity);
+  }, [localReflection, openness]);
   const geometry = useMemo(() => {
     const mesh = new THREE.PlaneGeometry(HALL_FLOOR.width, HALL_FLOOR.length);
     floorLightmapUV(mesh);
@@ -82,7 +82,7 @@ export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisot
         roughnessMap={surface} normalMap={normal}
         normalScale={[RENDER_FINISH.floor.microNormal, RENDER_FINISH.floor.microNormal]} aoMap={finish}
         lightMap={lightmap} lightMapIntensity={RENDER_FINISH.bakedIndirect} onBeforeCompile={finishShader}
-        customProgramCacheKey={() => desktop ? 'concrete-desktop' : 'concrete-environment'} />
+        customProgramCacheKey={() => localReflection ? 'concrete-probe' : 'concrete-environment'} />
     </mesh>
   );
 }
@@ -114,8 +114,8 @@ function useCutoutsWithoutCoverage(multisampling) {
   }, [scene, multisampling]);
 }
 
-export const PostEffects = memo(function PostEffects({ aoQuality = 'medium', hdrMsaa = true,
-  bloomEnabled = true, exposureValue = LIGHTING.exposure }) {
+export const PostEffects = memo(function PostEffects({ aoQuality = 'medium', hdrMsaa = true, smaa = true, fullResAo = false,
+  bloomEnabled = false, exposureValue = LIGHTING.exposure }) {
   const composerRef = useRef(null);
   const store = useStore();
   const gl = useThree((state) => state.gl);
@@ -178,13 +178,13 @@ export const PostEffects = memo(function PostEffects({ aoQuality = 'medium', hdr
   useEffect(() => () => bloom?.dispose(), [bloom]);
   return (
     <EffectComposer ref={composerRef} multisampling={0} frameBufferType={THREE.HalfFloatType}>
-      {aoQuality && <N8AO {...RENDER_FINISH.contactAO} quality={aoQuality} halfRes={aoQuality !== 'high'} />}
+      {aoQuality && <N8AO {...RENDER_FINISH.contactAO} quality={aoQuality} halfRes={!fullResAo} />}
       {bloom && <primitive object={bloom} />}
       <primitive object={exposure} />
       <ToneMapping mode={ToneMappingMode.AGX} />
       <BrightnessContrast contrast={RENDER_FINISH.contrast} />
       <Vignette offset={0.22} darkness={RENDER_FINISH.vignette} />
-      {!multisampling && <SMAA />}
+      {smaa && !multisampling && <SMAA />}
     </EffectComposer>
   );
 });

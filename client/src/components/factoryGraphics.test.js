@@ -1,4 +1,4 @@
-import { ADAPTIVE_DPR, decorativeDetail, isMobileViewport, LIGHTING_PRESETS, mixedGain, resolveRenderSettings, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
+import { applyRenderOptions, ADAPTIVE_DPR, decorativeDetail, isMobileViewport, LIGHTING_PRESETS, mixedGain, resolveRenderSettings, sanitizeAudioMix, createAdaptiveState, sampleAdaptive } from './factoryGraphics';
 import { QUALITY_PRESETS } from './spatial/spatialModel';
 import { ARCHITECTURE, MARKING, METAL, PAINT, POLYMER } from './scenePalette';
 import { hallLightmapUrl } from './hallLightmap';
@@ -13,11 +13,21 @@ test('compact quality tiers retain geometry and cap effects, shadow and sampling
   expect(QUALITY_PRESETS.performance).toMatchObject({ post: false, reflections: 0, anisotropy: 4 });
   expect(QUALITY_PRESETS.vr).toMatchObject({ post: false, reflections: 0, shafts: false, shadows: 1024 });
   expect(QUALITY_PRESETS.balanced).toMatchObject({ clearcoat: false, shadows: 1536, shadowHz: 24 });
-  expect(Object.values(QUALITY_PRESETS).every(({ areaLights }) => areaLights === false)).toBe(true);
+  expect([QUALITY_PRESETS.performance, QUALITY_PRESETS.balanced, QUALITY_PRESETS.vr].every(({ areaLights }) => !areaLights)).toBe(true);
   expect(QUALITY_PRESETS.high.reflections).toBeGreaterThan(QUALITY_PRESETS.balanced.reflections);
+  expect(QUALITY_PRESETS.photorealistic).toMatchObject({ areaLights: true, bloom: true, reflections: 512 });
+  expect(QUALITY_PRESETS.photorealistic.reflections).toBeGreaterThan(QUALITY_PRESETS.ultra.reflections);
   expect(QUALITY_PRESETS.ultra.shadows).toBe(4096);
   expect(PAINT.cabinet.metalness).toBeLessThanOrEqual(0.05);
   expect(POLYMER.cabinetGlass.metalness).toBe(0);
+});
+
+test('render overrides update individual settings and retain unrelated preset values', () => {
+  const profile = applyRenderOptions(QUALITY_PRESETS.high, { shadows: '0', reflections: '128', ao: 'off', post: 'off', lod: 'vr' });
+  expect(profile).toMatchObject({ shadows: 0, reflections: 128, ao: false, post: false, inspectionLod: 'vr', anisotropy: 12 });
+  expect(QUALITY_PRESETS.high.shadows).toBe(2048);
+  expect(resolveRenderSettings({ quality: 'high', qualityProfile: profile, viewport: { width: 1920, height: 1080, dpr: 1 }, resolution: '0.75', antialiasing: 'smaa' }))
+    .toMatchObject({ dpr: 0.75, hdrMsaa: false });
 });
 
 test('distance hysteresis preserves the current state between entry and exit distances', () => {

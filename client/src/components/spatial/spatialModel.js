@@ -57,19 +57,26 @@ export function orthographicPose(view, aspect, box) {
 }
 
 export const QUALITY_PRESETS = Object.freeze({
-  performance: { label: ['Performance', 'Performans'], dpr: [0.65, 0.7], shadows: 1024, shadowHz: 20, inspectionLod: 'vr',
+  performance: { label: ['Low (Performance)', 'Düşük (Performans)'], dpr: [0.65, 0.7], shadows: 1024, shadowHz: 20, inspectionLod: 'vr',
     ao: false, post: false, areaLights: false, clearcoat: false, reflections: 0, shafts: false, compactFixtures: true, anisotropy: 4 },
-  balanced: { label: ['Balanced', 'Dengeli'], dpr: [0.75, 1], shadows: 1536, shadowHz: 24, inspectionLod: 'desktop',
+  balanced: { label: ['Medium (Balanced)', 'Orta (Dengeli)'], dpr: [0.75, 1], shadows: 1536, shadowHz: 24, inspectionLod: 'desktop',
     ao: 'low', post: true, bloom: false, areaLights: false, clearcoat: false, reflections: 0, shafts: true, compactFixtures: true, anisotropy: 8 },
-  high: { label: ['High (GPU intensive)', 'Yüksek (yoğun GPU kullanımı)'], dpr: [1, 1.75], shadows: 2048, ao: 'high', post: true, areaLights: false, clearcoat: true, reflections: 256, shafts: true, compactFixtures: true, anisotropy: 12 },
-  ultra: { label: ['Ultra (GPU intensive)', 'Ultra (yoğun GPU kullanımı)'], dpr: [1, 2], shadows: 4096, ao: 'high', post: true, areaLights: false, clearcoat: true, reflections: 256, shafts: true, compactFixtures: false, anisotropy: 16 },
+  high: { label: ['High', 'Yüksek'], dpr: [1, 1.35], shadows: 2048, shadowHz: 30, ao: 'medium', post: true, bloom: true,
+    areaLights: false, clearcoat: true, reflections: 256, shafts: true, compactFixtures: true, anisotropy: 12 },
+  ultra: { label: ['Ultra', 'Ultra'], dpr: [1, 1.5], shadows: 4096, shadowHz: 24, ao: 'high', post: true, bloom: true,
+    areaLights: true, clearcoat: true, reflections: 256, shafts: true, compactFixtures: true, anisotropy: 16 },
+  photorealistic: { label: ['Photorealistic', 'Fotogerçekçi'], dpr: [1, 2], shadows: 4096, shadowHz: 30, ao: 'high', post: true, bloom: true,
+    areaLights: true, clearcoat: true, reflections: 512, shafts: true, compactFixtures: false, anisotropy: 16 },
   vr: { label: ['VR optimized', 'VR için optimize'], dpr: [0.75, 1], shadows: 1024, ao: false, post: false, areaLights: false, clearcoat: false, reflections: 0, shafts: false, anisotropy: 4 },
 });
 export const QUALITY_STORAGE_KEY = 'matisse-render-quality';
 
+const QUALITY_ALIASES = Object.freeze({ low: 'performance', medium: 'balanced' });
+
 export function savedQuality(storage) {
   try {
-    const saved = (storage ?? window.localStorage).getItem(QUALITY_STORAGE_KEY);
+    const raw = (storage ?? window.localStorage).getItem(QUALITY_STORAGE_KEY);
+    const saved = QUALITY_ALIASES[raw] ?? raw;
     if (Object.hasOwn(QUALITY_PRESETS, saved)) return saved;
   } catch { /* Private storage can be unavailable. */ }
   return 'balanced';

@@ -220,7 +220,8 @@ function WarehouseModel({ compactTextures }) {
       const surface = [ARCHITECTURE.roof, ARCHITECTURE.wall, ARCHITECTURE.steel, ARCHITECTURE.details][slot];
       mat.color.set(surface.color);
       mat.metalness = surface.metalness;
-      mat.roughness = mat.roughnessMap ? 1 : surface.roughness;
+      mat.roughness = mat.roughnessMap ? 0.92 : surface.roughness;
+      if (mat.normalMap) mat.normalScale.setScalar([0.42, 0.72, 1, 0.45][slot]);
       // The embedded images carry roughness in all three channels.
       mat.metalnessMap = null;
       if (slot < DETAILS_MATERIAL_INDEX) {

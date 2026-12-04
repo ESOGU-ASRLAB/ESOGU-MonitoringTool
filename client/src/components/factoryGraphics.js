@@ -11,6 +11,38 @@ export const LIGHTING_PRESETS = Object.freeze({
 
 export const ADAPTIVE_DPR = Object.freeze([1, 0.95, 0.9, 0.85, 0.8, 0.75]);
 
+export const RENDER_OPTIONS = {
+  texture: { label: ['Texture resolution', 'Doku çözünürlüğü'], values: [['compact', 'Compact', 'Kompakt'], ['full', 'Full', 'Tam']] },
+  shadows: { label: ['Shadow map', 'Gölge haritası'], values: [['0', 'Off', 'Kapalı'], ['1024', '1024 px', '1024 px'], ['2048', '2048 px', '2048 px'], ['4096', '4096 px', '4096 px']] },
+  ao: { label: ['Ambient occlusion', 'Ortam gölgelemesi'], values: [['off', 'Off', 'Kapalı'], ['low', 'Low', 'Düşük'], ['medium', 'Medium', 'Orta'], ['high', 'High', 'Yüksek']] },
+  reflections: { label: ['Local reflections', 'Yerel yansımalar'], values: [['0', 'HDRI only', 'Yalnızca HDRI'], ['128', '128 px', '128 px'], ['256', '256 px', '256 px'], ['512', '512 px', '512 px']] },
+  aa: { label: ['HDR anti-aliasing', 'HDR kenar yumuşatma'], values: [['msaa', 'MSAA with SMAA fallback', 'MSAA, yedek olarak SMAA'], ['smaa', 'SMAA', 'SMAA'], ['off', 'Off', 'Kapalı']] },
+  resolution: { label: ['Render scale', 'Çizim ölçeği'], values: [['0.75', '75%', '%75'], ['1', '100%', '%100'], ['1.25', '125%', '%125'], ['1.5', '150%', '%150']] },
+  post: { label: ['HDR post-processing', 'HDR son işleme'], values: [['on', 'On', 'Açık'], ['off', 'Off', 'Kapalı']] },
+  lod: { label: ['Inspection model detail', 'Kontrol modeli ayrıntısı'], values: [['desktop', 'Distance-based compact', 'Mesafeye göre kompakt'], ['auto', 'Distance-based full', 'Mesafeye göre tam'], ['hi', 'Full detail', 'Tam ayrıntı'], ['vr', 'Compact', 'Kompakt']] },
+};
+
+export const RENDER_OPTIONS_KEY = 'matisse-render-overrides';
+
+export function savedRenderOptions() {
+  try {
+    const settings = JSON.parse(window.localStorage.getItem(RENDER_OPTIONS_KEY)) ?? {};
+    return Object.fromEntries(Object.entries(RENDER_OPTIONS).flatMap(([key, { values }]) =>
+      values.some(([value]) => settings[key] === value) ? [[key, settings[key]]] : []));
+  } catch { return {}; }
+}
+
+export function applyRenderOptions(profile, settings) {
+  return {
+    ...profile,
+    shadows: settings.shadows == null ? profile.shadows : Number(settings.shadows),
+    ao: settings.ao == null ? profile.ao : settings.ao !== 'off' && settings.ao,
+    reflections: settings.reflections == null ? profile.reflections : Number(settings.reflections),
+    post: settings.post == null ? profile.post : settings.post === 'on',
+    inspectionLod: settings.lod ?? profile.inspectionLod,
+  };
+}
+
 const MOBILE_PRESET_BUDGETS = Object.freeze({
   performance: Object.freeze({ pixels: 700_000, maxDpr: 1.5, minRetinaDpr: 1, minStandardDpr: 0.75, shadowHz: 12 }),
   balanced: Object.freeze({ pixels: 1_250_000, maxDpr: 2, minRetinaDpr: 1, minStandardDpr: 0.85, shadowHz: 12 }),
@@ -36,6 +68,9 @@ export function resolveRenderSettings({
   viewport,
   scaleResolution = false,
   adaptiveFactor = 1,
+  resolution,
+  antialiasing,
+  aoOverride = false,
 }) {
   const nativeDpr = Number.isFinite(viewport?.dpr) && viewport.dpr > 0 ? viewport.dpr : 1;
   const mobile = !headsetShading && isMobileViewport(viewport);
@@ -47,30 +82,29 @@ export function resolveRenderSettings({
       : qualityProfile.dpr;
     return {
       mobile: false,
-      dpr,
+      dpr: resolution ? quantizeDpr(nativeDpr * Number(resolution) * (scaleResolution ? adaptiveFactor : 1)) : dpr,
       aoQuality: qualityProfile.ao,
-      hdrMsaa: quality !== 'balanced',
+      hdrMsaa: antialiasing ? antialiasing === 'msaa' : quality !== 'balanced',
       shadowHz: qualityProfile.shadowHz,
     };
   }
 
-  const budget = MOBILE_PRESET_BUDGETS[quality] ?? MOBILE_PRESET_BUDGETS.balanced;
+  const budget = MOBILE_PRESET_BUDGETS[quality === 'photorealistic' ? 'ultra' : quality] ?? MOBILE_PRESET_BUDGETS.balanced;
   const cssPixels = Math.max(1, viewport.width * viewport.height);
   const pixelCappedDpr = Math.sqrt(budget.pixels / cssPixels);
-  const baseDpr = Math.min(nativeDpr, budget.maxDpr, Math.max(1, pixelCappedDpr));
+  const baseDpr = Math.min(nativeDpr * (resolution ? Number(resolution) : 1), budget.maxDpr, Math.max(1, pixelCappedDpr));
   const floorDpr = nativeDpr > 1 ? Math.min(nativeDpr, budget.minRetinaDpr) : budget.minStandardDpr;
   const scaled = scaleResolution && adaptiveFactor < 1 ? Math.max(floorDpr, baseDpr * adaptiveFactor) : baseDpr;
-  const dpr = quantizeDpr(Math.max(floorDpr, Math.min(nativeDpr, scaled)));
+  const dpr = quantizeDpr(resolution ? Math.max(0.55, scaled) : Math.max(floorDpr, Math.min(nativeDpr, scaled)));
 
   // On mobile Balanced mode, trade half-res N8AO + multi-pass SMAA for higher
-  // pixel-budgeted DPR, hardware HDR MSAA (preserving alpha-to-coverage wire
-  // fences) and a lighter shadow cadence.
+  // pixel-budgeted DPR, hardware HDR MSAA, and a lighter shadow cadence.
   const balancedMobile = quality === 'balanced';
   return {
     mobile: true,
     dpr,
-    aoQuality: balancedMobile ? false : qualityProfile.ao,
-    hdrMsaa: true,
+    aoQuality: balancedMobile && !aoOverride ? false : qualityProfile.ao,
+    hdrMsaa: !antialiasing || antialiasing === 'msaa',
     shadowHz: qualityProfile.shadowHz == null ? budget.shadowHz : Math.min(qualityProfile.shadowHz, budget.shadowHz),
   };
 }

@@ -4,6 +4,7 @@ import { MARKING } from './scenePalette';
 import { BAY_A, BAY_B } from './busRoute';
 import { IFARLAB_DOOR_OFFSET, IFARLAB_OFFSET } from './cellLayout';
 import { useRealism } from './realismContext';
+import { matteGrain } from './surfaceGrain';
 
 // Same centres and liveries feed both the parked buses and their floor bays.
 export const PARKED_BUSES = Object.freeze([
@@ -45,7 +46,7 @@ export default function FactoryMarkings() {
   return (
     <instancedMesh ref={ref} args={[null, null, PARKED_BUSES.length * 4]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial {...MARKING.bay} />
+      <meshStandardMaterial {...MARKING.bay} roughnessMap={matteGrain} />
     </instancedMesh>
   );
 }
@@ -73,6 +74,7 @@ export function Walkway() {
       <planeGeometry args={[length, WALKWAY.line]} />
       <meshStandardMaterial
         {...MARKING.bay}
+        roughnessMap={matteGrain}
         polygonOffset
         polygonOffsetFactor={-2}
         polygonOffsetUnits={-2}

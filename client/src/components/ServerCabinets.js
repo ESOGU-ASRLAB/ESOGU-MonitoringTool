@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils';
 import { PAINT, POLYMER } from './scenePalette';
 import { decorativeDetail } from './factoryGraphics';
+import ContactShadow from './ContactShadow';
+import { brushedGrain, matteGrain } from './surfaceGrain';
 
 /*
  * Server cabinets: a steel frame with a glass door, rack servers inside and
@@ -17,16 +19,17 @@ import { decorativeDetail } from './factoryGraphics';
  */
 const BEZEL = '#3a424a';
 const LED_COLORS = ['#35e07a', '#35e07a', '#35e07a', '#3aa0ff', '#ffb020'];
-const CABINET_MAT = new THREE.MeshStandardMaterial({ ...PAINT.cabinet });
+const CABINET_MAT = new THREE.MeshStandardMaterial({ ...PAINT.cabinet, roughnessMap: matteGrain });
 const PLINTH_MAT = new THREE.MeshStandardMaterial({ color: '#111417', roughness: 0.7 });
 const RACK_UNIT_MAT = new THREE.MeshStandardMaterial({ ...PAINT.rackUnit, emissive: '#102536', emissiveIntensity: 0.24 });
 const BEZEL_MAT = new THREE.MeshStandardMaterial({ color: BEZEL, roughness: 0.4, metalness: 0.08 });
 const LED_MAT = new THREE.MeshBasicMaterial({ toneMapped: false });
 const STRIP_MAT = new THREE.MeshBasicMaterial({ color: '#8fd0ff', toneMapped: false });
-const GLASS_MAT = new THREE.MeshStandardMaterial({ ...POLYMER.cabinetGlass, transparent: true, opacity: 0.14, depthWrite: false });
-const HANDLE_MAT = new THREE.MeshStandardMaterial({ color: '#9aa1a8', roughness: 0.3, metalness: 0.9 });
-const CABLE_BLACK_MAT = new THREE.MeshStandardMaterial({ color: '#15181b', roughness: 0.7 });
-const CABLE_BLUE_MAT = new THREE.MeshStandardMaterial({ color: '#2060cd', roughness: 0.7 });
+const GLASS_MAT = new THREE.MeshPhysicalMaterial({ ...POLYMER.cabinetGlass, roughness: 0.20, ior: 1.48,
+  specularIntensity: 0.6, transparent: true, opacity: 0.17, depthWrite: false });
+const HANDLE_MAT = new THREE.MeshStandardMaterial({ color: '#9aa1a8', roughness: 0.3, metalness: 0.9, roughnessMap: brushedGrain });
+const CABLE_BLACK_MAT = new THREE.MeshStandardMaterial({ color: '#15181b', roughness: 0.72, roughnessMap: matteGrain });
+const CABLE_BLUE_MAT = new THREE.MeshStandardMaterial({ color: '#2060cd', roughness: 0.68, roughnessMap: matteGrain });
 
 function buildCabinetFrame(width, height, depth) {
   const parts = [
@@ -153,6 +156,7 @@ function Cabinet({ width, height, depth, units, seed = 1 }) {
       <mesh position={[width / 2 - 0.05, height / 2, depth / 2 + 0.02]} material={HANDLE_MAT}>
         <boxGeometry args={[0.015, Math.min(0.3, height * 0.2), 0.02]} />
       </mesh>
+      <ContactShadow position={[0, 0.01, 0]} size={[width + 0.22, depth + 0.22]} opacity={0.44} />
     </group>
   );
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils';
 import { useRealism } from './realismContext';
 import { MARKING, PAINT } from './scenePalette';
+import { brushedGrain, matteGrain } from './surfaceGrain';
 
 /*
  * Guard perimeter markings, bolted fence feet, and a wired guard sensor.
@@ -81,11 +82,11 @@ let shared = null;
 function materials() {
   if (shared) return shared;
   shared = {
-    tapeMaterial: new THREE.MeshStandardMaterial({ map: stripes(), roughness: 0.65, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    footing: new THREE.MeshStandardMaterial(PAINT.structure),
-    bolt: new THREE.MeshStandardMaterial({ color: '#333b40', metalness: 0.7, roughness: 0.38 }),
-    sensorFace: new THREE.MeshStandardMaterial({ color: '#22292c', metalness: 0.2, roughness: 0.45 }),
-    conduit: new THREE.MeshStandardMaterial({ color: '#42494d', metalness: 0.55, roughness: 0.52 }),
+    tapeMaterial: new THREE.MeshStandardMaterial({ map: stripes(), roughness: 0.68, metalness: 0, roughnessMap: matteGrain, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    footing: new THREE.MeshStandardMaterial({ ...PAINT.structure, roughnessMap: matteGrain }),
+    bolt: new THREE.MeshStandardMaterial({ color: '#333b40', metalness: 0.78, roughness: 0.36, roughnessMap: brushedGrain }),
+    sensorFace: new THREE.MeshStandardMaterial({ color: '#22292c', metalness: 0.12, roughness: 0.44, roughnessMap: matteGrain }),
+    conduit: new THREE.MeshStandardMaterial({ color: '#42494d', metalness: 0.62, roughness: 0.48, roughnessMap: brushedGrain }),
     sensorGreen: new THREE.MeshStandardMaterial({ color: '#39bd68', emissive: '#188c42', emissiveIntensity: 1.2 }),
     sensorAmber: new THREE.MeshStandardMaterial({ color: '#c58c2d', emissive: '#9b5f09', emissiveIntensity: 0.6 }),
   };

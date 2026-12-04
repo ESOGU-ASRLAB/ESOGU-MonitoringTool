@@ -50,9 +50,16 @@ export function settleMaterials(scene) {
       material.alphaToCoverage = SOFT_ALPHA_MATERIALS.has(material.name);
       if (['Topmat', 'Bottommat', 'Hatmat'].includes(material.name)) {
         material.metalnessMap = null;
-        material.roughnessMap = null;
         material.metalness = 0;
-        material.roughness = material.name === 'Hatmat' ? SURFACE_FINISH.hardHat : SURFACE_FINISH.fabric;
+        const helmet = material.name === 'Hatmat';
+        material.roughness = helmet ? SURFACE_FINISH.hardHat : SURFACE_FINISH.fabric;
+        if (helmet) material.roughnessMap = null;
+        material.normalScale.setScalar(helmet ? 0.28 : 0.62);
+      } else if (material.name.startsWith('Bodymat')) {
+        material.metalness = 0;
+        material.metalnessMap = null;
+        material.normalScale.setScalar(0.55);
+        material.roughness = 0.93;
       }
       material.needsUpdate = true;
     }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PAINT, METAL, SURFACE_FINISH } from './scenePalette';
 import { publishTelemetry } from './robotTelemetry';
 import { useClearcoat } from './realismContext';
+import { addCadSurfaceUvs, brushedGrain, matteGrain } from './surfaceGrain';
 
 /*
  * Kawasaki RS005L Robot (6-DOF) from ESOGU-HILTest-DualRobot-2.
@@ -34,15 +35,15 @@ function InspectionCameraTool({ toolRef }) {
     <group>
       <mesh position={[0, 0, 0.065]} castShadow>
         <boxGeometry args={[0.09, 0.075, 0.13]} />
-        <meshStandardMaterial color="#354753" metalness={0.28} roughness={0.44} />
+        <meshStandardMaterial color="#354753" metalness={0.28} roughness={0.44} roughnessMap={matteGrain} />
       </mesh>
       <mesh position={[0, 0, 0.14]} rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.029, 0.029, 0.035, 20]} />
-        <meshStandardMaterial color="#aebbc3" metalness={0.62} roughness={0.3} />
+        <meshStandardMaterial color="#aebbc3" metalness={0.78} roughness={0.28} roughnessMap={brushedGrain} />
       </mesh>
       <mesh position={[0, 0, 0.16]}>
         <circleGeometry args={[0.022, 24]} />
-        <meshStandardMaterial color="#102b3d" metalness={0.35} roughness={0.16} emissive="#116b8c" emissiveIntensity={0.25} />
+        <meshPhysicalMaterial color="#0b1f2e" metalness={0} roughness={0.08} ior={1.52} specularIntensity={0.85} emissive="#116b8c" emissiveIntensity={0.22} />
       </mesh>
       <group ref={toolRef} position={[0, 0, 0.18]} />
     </group>
@@ -52,6 +53,7 @@ function InspectionCameraTool({ toolRef }) {
 function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH_SCALE, material = BODY_ENAMEL }) {
   const geometry = useLoader(STLLoader, url);
   const clearcoat = useClearcoat();
+  const grain = material.metalness >= 0.5 ? brushedGrain : matteGrain;
   const preparedGeometry = useMemo(() => {
     // STLLoader usually provides normals. Only compute if they're missing.
     if (!geometry.userData.__stlPrepared) {
@@ -60,14 +62,15 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
       }
       geometry.userData.__stlPrepared = true;
     }
+    addCadSurfaceUvs(geometry, 4.5);
     return geometry;
   }, [geometry]);
 
   return (
     <mesh name={url.split('/').pop().replace(/\.stl$/i, '')} geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow receiveShadow>
       {clearcoat && material.metalness < 0.2
-        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
-        : <meshStandardMaterial color={material.color} metalness={material.metalness} roughness={material.roughness} side={THREE.DoubleSide} />}
+        ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} roughnessMap={grain} side={THREE.DoubleSide} />
+        : <meshStandardMaterial color={material.color} metalness={material.metalness} roughness={material.roughness} roughnessMap={grain} side={THREE.DoubleSide} />}
     </mesh>
   );
 }

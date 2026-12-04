@@ -3,6 +3,7 @@ import { useLoader } from '@react-three/fiber';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
 import * as THREE from 'three';
 import { METAL, PAINT } from './scenePalette';
+import { addCadSurfaceUvs, brushedGrain, matteGrain } from './surfaceGrain';
 
 /*
  * The UR10e's own travelling mount (7th-axis linear carriage). The arm's
@@ -47,6 +48,7 @@ export default function UR10eMount() {
       if (!geometry.attributes?.normal) geometry.computeVertexNormals();
       geometry.userData.__stlPrepared = true;
     }
+    addCadSurfaceUvs(geometry, 0.01);
     return geometry;
   }, [geometry]);
 
@@ -58,6 +60,7 @@ export default function UR10eMount() {
             color={CARRIAGE_MATERIAL.color}
             metalness={CARRIAGE_MATERIAL.metalness}
             roughness={CARRIAGE_MATERIAL.roughness}
+            roughnessMap={brushedGrain}
             side={THREE.DoubleSide}
           />
         </mesh>
@@ -67,6 +70,7 @@ export default function UR10eMount() {
             color={PLATE_MATERIAL.color}
             metalness={PLATE_MATERIAL.metalness}
             roughness={PLATE_MATERIAL.roughness}
+            roughnessMap={matteGrain}
           />
         </mesh>
       </Suspense>

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useRealism } from './realismContext';
 import { WORKER_URL } from './Worker';
 import { IFARLAB_COPY_OFFSET, IFARLAB_INSPECTION_OFFSET } from './cellLayout';
+import { brushedGrain, matteGrain } from './surfaceGrain';
 
 /*
  * Plant services and workwear, under the realistic look only (Realism.js).
@@ -38,10 +39,10 @@ function roofAt(x) {
   return ROOF[ROOF.length - 1][1] - 0.45;
 }
 
-const galvanised = new THREE.MeshStandardMaterial({ color: '#a3aaae', metalness: 0.75, roughness: 0.42 });
-const rod = new THREE.MeshStandardMaterial({ color: '#7d8488', metalness: 0.8, roughness: 0.4 });
-const cable = new THREE.MeshStandardMaterial({ color: '#1d2125', metalness: 0, roughness: 0.6 });
-const junction = new THREE.MeshStandardMaterial({ color: '#c9ccc9', metalness: 0.05, roughness: 0.5 });
+const galvanised = new THREE.MeshStandardMaterial({ color: '#a3aaae', metalness: 0.78, roughness: 0.42, roughnessMap: brushedGrain });
+const rod = new THREE.MeshStandardMaterial({ color: '#7d8488', metalness: 0.82, roughness: 0.38, roughnessMap: brushedGrain });
+const cable = new THREE.MeshStandardMaterial({ color: '#1d2125', metalness: 0, roughness: 0.64, roughnessMap: matteGrain });
+const junction = new THREE.MeshStandardMaterial({ color: '#c9ccc9', metalness: 0.04, roughness: 0.52, roughnessMap: matteGrain });
 
 const UNIT_ROD_GEO = new THREE.CylinderGeometry(0.006, 0.006, 1, 6);
 const TRAPEZE_GEO = new THREE.BoxGeometry(0.04, 0.04, TRAY.width + 0.12);
