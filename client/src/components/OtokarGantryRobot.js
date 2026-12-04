@@ -409,7 +409,7 @@ export default function OtokarGantryRobot({
     // CAD is Z-up, three.js is Y-up -- the same conversion the ROS-sourced
     // UR10e and Kawasaki components apply at their own roots.
     <group rotation={[-Math.PI / 2, 0, 0]}>
-      <group name={`${robotId}-cad-frame`}>
+      <group name={`${robotId}-cad-frame`} userData={{ collisionRobot: { id: robotId, axes: liveRef } }}>
         <Suspense fallback={null}>
           {/* ===== AXIS 1 stator: floor rail, feet and support structure.
                    Static -- everything else rides it. ===== */}

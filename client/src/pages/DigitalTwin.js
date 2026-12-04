@@ -15,6 +15,8 @@ import ServerCabinets, { IfarlabCabinet } from "../components/ServerCabinets";
 import RobotCameraFeeds from "../components/RobotCameraFeeds";
 import EnvironmentElements from "../components/EnvironmentElements";
 import { IfarlabCellCopies } from "../components/IfarlabCellCopy";
+import RobotKinematicMonitor, { SceneCollisionSampler } from "../components/RobotKinematicMonitor";
+import { createCollisionMonitor } from "../components/robotCollisions";
 import CellDressing from "../components/CellDressing";
 import { HallFloor, PostEffects } from "../components/Realism";
 import { DEFAULT_AUDIO_MIX, isMobileViewport, LIGHTING_PRESETS, resolveRenderSettings } from "../components/factoryGraphics";
@@ -376,6 +378,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [preview, setPreview] = useState(null);
   const animate = !panelOpen || !manual;
   const [historyPresentation] = useState(createHistoryPresentation);
+  const [collisionMonitor] = useState(createCollisionMonitor);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequest, setHistoryRequest] = useState(null);
   const [historyMode, setHistoryMode] = useState(null);
@@ -1209,6 +1212,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     <group
                       name="demo-ur10e"
                       ref={ur10eGroupRef}
+                      userData={{ collisionRail: true }}
                       position={[-0.147, 0.58635, -1.115]}
                     >
                       <UR10eMount />
@@ -1226,6 +1230,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                     <group
                       name="demo-kawasaki"
                       ref={agvGroupRef}
+                      userData={{ collisionRail: true }}
                       position={[-2.301949, 0.17, -.530401]}
                       rotation={[0, Math.PI / 2, 0]}
                     >
@@ -1410,8 +1415,12 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   selectedId={infoTarget} guideShot={guide.request?.shot} points={points} unit={unit} onPoint={addPoint} settled={sceneComplete} />
               </Suspense>}
               {!sceneComplete && <SceneReadiness ready={sceneReady} onReady={markSceneReady} onComplete={markSceneComplete} showFactory={showFactory} />}
+              <SceneCollisionSampler monitor={collisionMonitor} enabled={sceneReady && !inVR} />
             </XR>
           </Canvas>
+          {!inVR && !presenting && (
+            <RobotKinematicMonitor monitor={collisionMonitor} language={language} mode={historyMode || (manual ? "simulation" : null)} />
+          )}
           {historyRequest && <Suspense fallback={null}>
             <HistoryWorkspace request={historyRequest} visible={historyOpen} inVR={inVR} language={language}
               presentation={historyPresentation} onMode={setHistoryMode} onClose={() => setHistoryOpen(false)}

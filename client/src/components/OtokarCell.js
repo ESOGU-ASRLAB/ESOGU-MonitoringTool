@@ -176,7 +176,7 @@ export default function OtokarCell({
   if (!show) return null;
 
   return (
-    <group position={CELL_ORIGIN} rotation={[0, CELL_ROTATION_Y, 0]}>
+    <group name="cell-otokar" position={CELL_ORIGIN} rotation={[0, CELL_ROTATION_Y, 0]}>
       <LodController
         enabled={automatic}
         compact={compact}

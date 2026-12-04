@@ -52,6 +52,7 @@ const RAIL = { ...METAL.worn };
 
 function EnvMesh({
   url,
+  name,
   material,
   position = [0, 0, 0],
   rotation = [0, 0, 0],
@@ -80,6 +81,7 @@ function EnvMesh({
     {bounds && <ContactShadow position={[(bounds.min.x + bounds.max.x) * 0.0005, (bounds.min.y + bounds.max.y) * 0.0005, 0.0065]}
       rotation={[0, 0, 0]} size={[(bounds.max.x - bounds.min.x) * 0.00125, (bounds.max.y - bounds.min.y) * 0.00125]} />}
     <mesh
+      name={name}
       geometry={prepared}
       scale={MM_TO_M}
       position={position}
@@ -158,7 +160,7 @@ function ChassisMesh({ position, rotation, name }) {
   ], []);
 
   return (
-    <mesh name={name} userData={{ doorSurface: true }} geometry={geometry} material={materials} scale={MM_TO_M} position={position} rotation={rotation} receiveShadow />
+    <mesh name={name} userData={{ doorSurface: true, collisionObstacle: 'chassis' }} geometry={geometry} material={materials} scale={MM_TO_M} position={position} rotation={rotation} receiveShadow />
   );
 }
 
@@ -214,6 +216,7 @@ function Furniture({ showChassis, chassisName }) {
   return (
     <Suspense fallback={null}>
       <EnvMesh
+        name="cell-worktable"
         url={`${FURNITURE_BASE}/alumuniumtable.stl`}
         material={ALUMINUM}
         contactShadow
@@ -221,6 +224,7 @@ function Furniture({ showChassis, chassisName }) {
       />
       <ConveyorMesh />
       <EnvMesh
+        name="cell-ur-rail"
         url={`${FURNITURE_BASE}/base_link.stl`}
         material={ALUMINUM}
         receiveShadow

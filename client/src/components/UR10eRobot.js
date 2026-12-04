@@ -57,7 +57,7 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
   }, [geometry]);
 
   return (
-    <mesh geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow={castShadow} receiveShadow>
+    <mesh name={url.split('/').pop().replace(/\.stl$/i, '')} geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow={castShadow} receiveShadow>
       {clearcoat && material.metalness < 0.2
         // High/Ultra: robot enamel clear coat catches lamps along each link.
         ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
@@ -109,7 +109,7 @@ function ScrewdriverTool({ spinRef, screwLoadedRef, productHeldRef, toolRef }) {
         <cylinderGeometry args={[0.013, 0.024, 0.035, 16]} />
         <meshStandardMaterial color="#a9b6c0" metalness={0.8} roughness={0.23} />
       </mesh>
-      <group ref={bit} position={[0.205, 0, 0]}>
+      <group name="fastening-bit" ref={bit} position={[0.205, 0, 0]}>
         <mesh rotation={[0, 0, -Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.006, 0.006, 0.075, 12]} />
           <meshStandardMaterial color="#bac5ce" metalness={0.85} roughness={0.2} />
@@ -123,11 +123,11 @@ function ScrewdriverTool({ spinRef, screwLoadedRef, productHeldRef, toolRef }) {
           <meshStandardMaterial color="#d7e1e7" metalness={0.9} roughness={0.18} />
         </mesh>
       </group>
-      <mesh ref={carriedScrew} position={[0.25, 0, 0]} rotation={[0, 0, -Math.PI / 2]} visible={false}>
+      <mesh name="fastening-bit" ref={carriedScrew} position={[0.25, 0, 0]} rotation={[0, 0, -Math.PI / 2]} visible={false}>
         <cylinderGeometry args={[0.01, 0.006, 0.022, 12]} />
         <meshStandardMaterial color="#b6c0c8" metalness={0.8} roughness={0.25} />
       </mesh>
-      <group ref={productClamp} position={[0.25, 0, 0]} visible={false}>
+      <group name="fastening-clamp" ref={productClamp} position={[0.25, 0, 0]} visible={false}>
         <mesh position={[0, 0, 0.13]} castShadow>
           <boxGeometry args={[0.06, 0.16, 0.025]} />
           <meshStandardMaterial color="#495762" metalness={0.72} roughness={0.28} />
@@ -271,7 +271,7 @@ export default function UR10eRobot({
    */
 
   return (
-    <group rotation={[-Math.PI / 2, 0, 0]}>
+    <group rotation={[-Math.PI / 2, 0, 0]} userData={{ collisionRobot: { id: telemetryId, axes: liveRef, tool: toolRef } }}>
       {/* Rotate entire robot from ROS Z-up to Three.js Y-up */}
       <Suspense fallback={null}>
         {/* ===== BASE_LINK ===== */}

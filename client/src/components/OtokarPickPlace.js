@@ -50,11 +50,11 @@ export default function OtokarPickPlace({ preview, urToolRef, kawToolRef,
     return () => { stopLive(); stopReplay(); };
   }, [preview, historyPresentation]);
   return <group name="cell-monitoring" position={OTOKAR_PICK_OFFSET}>
-    <group ref={urCarriage} name="live-ur10e" position={[-.147, .58635, -railPosition]}>
+    <group ref={urCarriage} name="live-ur10e" userData={{ collisionRail: true }} position={[-.147, .58635, -railPosition]}>
       <UR10eMount />
       <UR10eRobot driveRef={urDrive} toolRef={urToolRef} jointsRef={urJoints} telemetryId="ur10e" reportTelemetry={false} />
     </group>
-    <group ref={kawCarriage} name="live-kawasaki" position={[-2.301949, .17, -agvRailPosition]} rotation={[0, Math.PI / 2, 0]}>
+    <group ref={kawCarriage} name="live-kawasaki" userData={{ collisionRail: true }} position={[-2.301949, .17, -agvRailPosition]} rotation={[0, Math.PI / 2, 0]}>
       <group name="live-kawasaki-agv"><AGVBase /></group>
       <group position={[.001, .263, .26]} rotation={[0, Math.PI, 0]}>
         <KawasakiRobot driveRef={kawDrive} toolRef={kawToolRef} jointsRef={kawJoints} telemetryId="kawasaki" reportTelemetry={false} />

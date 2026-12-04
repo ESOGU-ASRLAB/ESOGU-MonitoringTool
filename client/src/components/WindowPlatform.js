@@ -23,14 +23,14 @@ function smoothPanel(source) {
   return doorGeometries.get(source);
 }
 
-function Part({ file, color, metalness = 0.55, roughness = 0.42, door = false }) {
+function Part({ file, obstacle, color, metalness = 0.55, roughness = 0.42, door = false }) {
   const source = useLoader(STLLoader, `${ROOT}/${file}`);
   const clearcoat = useClearcoat();
   const geometry = useMemo(() => door ? smoothPanel(source) : source, [door, source]);
   return (
     // A door leaf is tagged so the inspection cameras (DualDoorInspectionTasks)
     // can find its real surface.
-    <mesh geometry={geometry} castShadow={door} receiveShadow userData={door ? { doorSurface: true } : undefined}>
+    <mesh geometry={geometry} castShadow={door} receiveShadow userData={{ doorSurface: door, collisionObstacle: obstacle }}>
       {door && clearcoat
         ? <meshPhysicalMaterial {...SURFACE_FINISH.stampedPanel} side={THREE.DoubleSide} />
         : <meshStandardMaterial color={door ? SURFACE_FINISH.stampedPanel.color : color}
@@ -46,9 +46,9 @@ export default function WindowPlatform({ name }) {
   return (
     <group name={name} rotation={[-Math.PI / 2, 0, 0]}>
       <Suspense fallback={null}>
-        <Part file="platform.stl" color="#aeb8bf" />
-        <Part file="windowlessdoor.optimized.stl" color="#d9e0e4" metalness={0.32} door />
-        <Part file="windowdoor.optimized.stl" color="#b9d1da" metalness={0.28} roughness={0.28} door />
+        <Part file="platform.stl" obstacle="door-stand" color="#aeb8bf" />
+        <Part file="windowlessdoor.optimized.stl" obstacle="solid-door" color="#d9e0e4" metalness={0.32} door />
+        <Part file="windowdoor.optimized.stl" obstacle="window-door" color="#b9d1da" metalness={0.28} roughness={0.28} door />
       </Suspense>
     </group>
   );

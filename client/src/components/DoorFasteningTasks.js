@@ -492,10 +492,10 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
     <group ref={root}>
       {/* The fitting on the belt and on its way to the door, the one on the
           door with its screws, and the one in the operator's hands. */}
-      <group ref={carried} visible={false}>
+      <group ref={carried} userData={{ collisionObstacle: 'fitting' }} visible={false}>
         <FittingBody />
       </group>
-      <group ref={mounted} position={[MOUNT[0], MOUNT[2], -MOUNT[1]]} visible={false}>
+      <group ref={mounted} userData={{ collisionObstacle: 'fitting' }} position={[MOUNT[0], MOUNT[2], -MOUNT[1]]} visible={false}>
         <FittingBody />
         {SCREWS.map((at, i) => (
           <ScrewHead

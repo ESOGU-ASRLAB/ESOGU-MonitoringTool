@@ -174,6 +174,7 @@ export default function OtokarMesh({
   // shares the underlying BufferGeometry.
   const object = useMemo(() => {
     const clone = scene.clone(true);
+    clone.userData.inspectionPart = part;
     const meshes = [];
     clone.traverse((child) => {
       if (child.isMesh) meshes.push(child);
@@ -199,7 +200,7 @@ export default function OtokarMesh({
       child.receiveShadow = true;
     }
     return clone;
-  }, [scene, mat, cadColors, onGeometry]);
+  }, [scene, mat, cadColors, onGeometry, part]);
 
   useLayoutEffect(() => {
     const data = factoryScene.userData;

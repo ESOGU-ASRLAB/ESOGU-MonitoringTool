@@ -71,7 +71,7 @@ function STLMesh({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = MESH
   }, [geometry]);
 
   return (
-    <mesh geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow receiveShadow>
+    <mesh name={url.split('/').pop().replace(/\.stl$/i, '')} geometry={preparedGeometry} position={position} rotation={rotation} scale={scale} castShadow receiveShadow>
       {clearcoat && material.metalness < 0.2
         ? <meshPhysicalMaterial {...material} {...SURFACE_FINISH.robotCoat} side={THREE.DoubleSide} />
         : <meshStandardMaterial color={material.color} metalness={material.metalness} roughness={material.roughness} side={THREE.DoubleSide} />}
@@ -149,7 +149,7 @@ export default function KawasakiRobot({
   });
 
   return (
-    <group rotation={[-Math.PI / 2, 0, 0]}>
+    <group rotation={[-Math.PI / 2, 0, 0]} userData={{ collisionRobot: { id: telemetryId, axes: liveRef, tool: toolRef } }}>
       {/* ROS Z-up → Three.js Y-up */}
       <Suspense fallback={null}>
         {/* BASE (J0) */}
@@ -192,7 +192,7 @@ export default function KawasakiRobot({
                                       +0.05 push here was leaving a visible gap to J6. */}
                                   {toolMode === 'inspection' ? (
                                     <group name={`guide-${telemetryId}-inspection-tool`}><InspectionCameraTool toolRef={toolRef} /></group>
-                                  ) : <group position={[0, 0, 0]}>
+                                  ) : <group name={`guide-${telemetryId}-gripper`} position={[0, 0, 0]}>
                                     <STLMesh url={`${MESH_BASE}/gripper.STL`} material={GRIPPER_MAT} />
                                     {/* The gripper runs 0..0.104 along this frame's z. */}
                                     <group ref={toolRef} position={[0, 0, 0.11]} />
