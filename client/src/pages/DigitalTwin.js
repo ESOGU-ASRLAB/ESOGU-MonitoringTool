@@ -374,7 +374,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const markSceneComplete = useCallback(() => setSceneComplete(true), []);
   const [gripperOpen, setGripperOpen] = useState(0.5);
   const [showFactory, setShowFactory] = useState(true);
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
   const [manual, setManual] = useState(false);
   const [preview, setPreview] = useState(null);
   const animate = !panelOpen || !manual;
@@ -382,6 +382,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [collisionMonitor] = useState(createCollisionMonitor);
   const [physicsAnalysis] = useState(createPhysicsAnalysis);
   const [kinematicsOpen, setKinematicsOpen] = useState(true);
+  const [physicsRequested, setPhysicsRequested] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyRequest, setHistoryRequest] = useState(null);
   const [historyMode, setHistoryMode] = useState(null);
@@ -426,7 +427,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
   const [engineering, setEngineering] = useState(DEFAULT_ENGINEERING);
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
   const [spatialStore] = useState(createSpatialStore);
-  const [cellSelection, setCellSelection] = useState(null);
+  const [cellSelection, setCellSelection] = useState("door-assembly");
   const [projection, setProjection] = useState(null);
   const [points, setPoints] = useState([]);
   const [unit, setUnit] = useState("m");
@@ -1419,12 +1420,14 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
               </Suspense>}
               {!sceneComplete && <SceneReadiness ready={sceneReady} onReady={markSceneReady} onComplete={markSceneComplete} showFactory={showFactory} />}
               <SceneCollisionSampler monitor={collisionMonitor} physics={physicsAnalysis} cell={analysisCell}
-                enabled={sceneReady && kinematicsOpen && !inVR && !presenting} />
+                enabled={sceneReady && kinematicsOpen && !inVR && !presenting}
+                physicsEnabled={sceneComplete && physicsRequested} />
             </XR>
           </Canvas>
           {!inVR && !presenting && (
             <RobotKinematicMonitor monitor={collisionMonitor} physics={physicsAnalysis} cell={analysisCell}
               onSelectCell={selectCell} open={kinematicsOpen} onToggle={setKinematicsOpen}
+              physicsRequested={physicsRequested} onPhysicsRequest={setPhysicsRequested}
               language={language} mode={historyMode || (manual ? "simulation" : null)} />
           )}
           {historyRequest && <Suspense fallback={null}>

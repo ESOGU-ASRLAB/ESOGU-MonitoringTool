@@ -66,7 +66,7 @@ const ROBOT_TABS = [
 
 function TelemetryPanel({ tr, language, animate }) {
   const telemetry = useTelemetry(8);
-  const [expanded, setExpanded] = useState('robot1');
+  const [expanded, setExpanded] = useState(null);
 
   return (
     <section className="telemetry" aria-label={tr ? 'Eksen verileri' : 'Axis data'}>
@@ -101,7 +101,7 @@ function TelemetryPanel({ tr, language, animate }) {
                         <span className="telemetry-axis" key={axis}>
                           <span className="telemetry-axis-label">
                             <svg className="telemetry-axis-key" viewBox="0 0 12 4" aria-hidden="true">
-                              <line x1="0" y1="2" x2="12" y2="2" className="telemetry-spark-line" style={traceStyle(i)} />
+                              <line x1="0" y1="2" x2="12" y2="2" className="telemetry-spark-line" style={traceStyle(i, true)} />
                             </svg>
                             {axis}
                           </span>
@@ -115,7 +115,7 @@ function TelemetryPanel({ tr, language, animate }) {
                     })}
                   </div>
                   <div className="telemetry-plot-row">
-                    <Sparkline traces={feed ? readFeedTraces(row.key) : entry?.traces}
+                    <Sparkline onDark traces={feed ? readFeedTraces(row.key) : entry?.traces}
                       horizontalLabel={feed ? (language === 'tr' ? 'Örnekler' : 'Samples') : undefined} />
                     <CameraFeed feedKey={row.key} />
                   </div>

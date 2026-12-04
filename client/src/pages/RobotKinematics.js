@@ -52,8 +52,9 @@ export default function RobotKinematics() {
 
         <Anchor id="rapier">Rapier physics analysis</Anchor>
         <p>
-          Choose <strong>Physics analysis</strong> to load Rapier WebAssembly. It uses approximate
-          collision shapes to report the clearance or overlap between parts and the contact location in
+          Rapier WebAssembly starts automatically for <strong>Door assembly</strong> when the factory loads.
+          Use <strong>Stop physics analysis</strong> to pause it, or choose another workcell to review its results.
+          Rapier uses approximate collision shapes to report the clearance or overlap between parts and the contact location in
           scene coordinates. These are estimates from the model at sampled poses. The panel is intended
           for reviewing the digital twin.
         </p>
@@ -61,7 +62,7 @@ export default function RobotKinematics() {
         <Anchor id="runtime">Browser performance</Anchor>
         <p>
           A background worker scans only the selected workcell. Clearing the selection or closing the
-          panel stops the scan. Rapier runs in its own worker when requested. The calculations run on
+          panel stops the scan. Rapier runs in its own worker while physics analysis is enabled. The calculations run on
           the visitor’s device and require no additional server.
         </p>
       </article>

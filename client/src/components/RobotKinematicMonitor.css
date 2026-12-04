@@ -1,6 +1,5 @@
 .robot-kinematic-monitor {
-  --readout-muted: #cedde9;
-  --readout-line: rgb(205 224 244 / 27%);
+  --readout-direction: 90deg;
 
   position: absolute;
   z-index: 19;
@@ -11,10 +10,7 @@
   max-height: min(63dvh, calc(100% - var(--twin-panel-top) - var(--twin-overlay-bottom)));
   overflow: auto;
   overscroll-behavior: contain;
-  background: linear-gradient(90deg, transparent, rgb(10 24 38 / 48%) 24px, rgb(10 24 38 / 70%));
-  color: #f6fbff;
   font-size: 13px;
-  text-shadow: 0 1px 3px #071320;
   scrollbar-width: thin;
 }
 
@@ -62,7 +58,7 @@
   padding: 3px 7px;
   border: 1px solid var(--readout-line);
   border-radius: 4px;
-  background: rgb(12 30 48 / 48%);
+  background: var(--readout-control);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -137,9 +133,9 @@
 .robot-physics-results small { color: var(--readout-muted); }
 
 @media (max-width: 640px) {
-  .twin-sidebar.is-open ~ .twin-viewport .robot-kinematic-monitor { display: none; }
-  .robot-kinematic-monitor:has(.robot-kinematic-panel[open]) {
-    top: calc(var(--twin-panel-top) + 47px);
-    max-height: min(60dvh, calc(100% - var(--twin-panel-top) - 47px - var(--twin-overlay-bottom)));
-  }
+  .robot-kinematic-panel { padding-inline: 8px 6px; }
+  .robot-kinematic-monitor summary { flex-wrap: wrap; }
+  .robot-kinematic-monitor { font-size: 12px; }
+  .robot-kinematic-pairs li, .robot-physics-pair { display: grid; gap: 2px; }
+  .robot-physics-pair strong { max-width: none; text-align: left; }
 }

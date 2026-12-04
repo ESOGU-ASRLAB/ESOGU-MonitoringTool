@@ -13,15 +13,17 @@ const SPARK_PAD = 5;
  * family, rather than by six unrelated hues.
  */
 const TRACE_COLORS = ['#2060cd', '#0f2a57', '#3d6fd6', '#111827', '#1a3f80', '#4b5563'];
+const TRACE_COLORS_ON_DARK = ['#8ec5ff', '#ddedff', '#82ddeb', '#f9fbff', '#a7b5ff', '#b0c6d9'];
 const TRACE_DASHES = [undefined, undefined, '4 2', '4 2', '1.5 2', '1.5 2'];
 const TICKS = [0, 0.25, 0.5, 0.75, 1];
 const TICK_LENGTH = 3;
 
-export function traceStyle(index) {
-  return { stroke: TRACE_COLORS[index % TRACE_COLORS.length], strokeDasharray: TRACE_DASHES[index] };
+export function traceStyle(index, onDark = false) {
+  const colors = onDark ? TRACE_COLORS_ON_DARK : TRACE_COLORS;
+  return { stroke: colors[index % colors.length], strokeDasharray: TRACE_DASHES[index] };
 }
 
-export default function Sparkline({ traces, horizontalLabel = 't (s)', emptyLabel = 'Awaiting samples' }) {
+export default function Sparkline({ traces, horizontalLabel = 't (s)', emptyLabel = 'Awaiting samples', onDark = false }) {
   const usable = SPARK_HEIGHT - SPARK_PAD * 2;
   const lines = (traces || []).map((trace) => {
     const points = normaliseTrace(trace);
@@ -64,7 +66,7 @@ export default function Sparkline({ traces, horizontalLabel = 't (s)', emptyLabe
             key={i}
             className="telemetry-spark-line"
             points={d}
-            style={traceStyle(i)}
+            style={traceStyle(i, onDark)}
           />
         ) : null))}
       </svg>

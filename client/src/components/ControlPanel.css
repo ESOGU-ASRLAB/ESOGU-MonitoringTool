@@ -1,10 +1,11 @@
 .control-panel {
-  --ink: var(--twin-ink);
-  --ink-muted: var(--twin-muted);
-  --ink-faint: #536881;
-  --rule: var(--twin-line);
-  --soft: var(--twin-surface);
-  --accent: var(--twin-blue);
+  --ink: var(--readout-ink);
+  --ink-muted: var(--readout-muted);
+  --ink-faint: var(--readout-muted);
+  --rule: var(--readout-line);
+  --soft: var(--readout-control);
+  --accent: var(--readout-accent);
+  --active: rgb(136 192 240 / 21%);
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
   display: flex;
@@ -13,6 +14,7 @@
   width: 100%;
   min-height: 0;
   color: var(--ink);
+  color-scheme: dark;
   font-size: 12px;
 }
 
@@ -32,7 +34,7 @@
   padding: 3px;
   border: 1px solid var(--rule);
   border-radius: 8px;
-  background: #edf2f9;
+  background: var(--soft);
 }
 
 .control-panel-modes button {
@@ -47,9 +49,8 @@
 }
 
 .control-panel-modes button[aria-pressed='true'] {
-  background: #fff;
+  background: var(--active);
   color: var(--accent);
-  box-shadow: 0 1px 3px rgb(24 44 67 / 12%);
 }
 
 .control-panel :is(.control-panel-modes, .telemetry) button:focus-visible {
@@ -60,16 +61,17 @@
 .asset-explorer { display: grid; gap: 8px; }
 .asset-explorer :is(input, select, button), .asset-focus {
   min-height: 32px;
-  border: 1px solid #d5dfec;
+  border: 1px solid var(--rule);
   border-radius: 6px;
   padding: 5px 8px;
-  background: #fff;
-  color: #23384f;
+  background: var(--soft);
+  color: var(--ink);
   font: inherit;
 }
 .asset-explorer :is(button, select), .asset-focus { cursor: pointer; }
 .asset-explorer :is(input, select) { width: 100%; }
-.asset-explorer :is(button, select, input):focus-visible { outline: 2px solid #2662ad; outline-offset: -2px; }
+.asset-explorer :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.asset-explorer select option { background: #132538; }
 .asset-group h3 {
   margin: 4px 0;
   font-size: 11px;
@@ -84,7 +86,7 @@
   margin-bottom: 3px;
   text-align: left;
 }
-.asset-row[aria-pressed='true'], .asset-row:hover { background: #e9f1fb; border-color: #9cbddb; }
+.asset-row[aria-pressed='true'], .asset-row:hover { background: var(--active); border-color: var(--accent); }
 .asset-row small { color: var(--ink-muted); }
 .asset-selection { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .asset-selection strong { margin-right: auto; }
@@ -93,9 +95,9 @@
 .asset-source dt { opacity: .82; }
 .asset-source dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .asset-focus { margin: 7px 9px 7px 0; }
-.telemetry-source-label { color: #45627e; font-weight: 700; }
-.telemetry-source-label[data-status='stale'] { color: #875016; }
-.telemetry-source-label[data-status='live'] { color: #156944; }
+.telemetry-source-label { color: var(--ink-muted); font-weight: 700; }
+.telemetry-source-label[data-status='stale'] { color: #ffe1a2; }
+.telemetry-source-label[data-status='live'] { color: #bbefd7; }
 
 /* ------------------------------------------------------------- sections */
 
@@ -178,8 +180,8 @@
 }
 
 .robot-tabs button.active {
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--active);
+  color: var(--accent);
 }
 
 .robot-tabs button:focus-visible {
@@ -349,7 +351,7 @@
   padding: 6px 0;
   border: 1px solid var(--rule);
   border-radius: 5px;
-  background: #ffffff;
+  background: var(--soft);
   color: var(--ink);
   font-family: inherit;
   font-size: 11px;
@@ -369,15 +371,11 @@
 
 /* ------------------------------------------------------ live telemetry */
 
-.telemetry { display: grid; gap: 5px; }
+.telemetry { display: grid; }
 
 .telemetry-robot {
-  border: 1px solid #dce5f0;
-  border-radius: 7px;
-  background: #fff;
+  border-top: 1px solid var(--rule);
 }
-
-.telemetry-robot.is-open { border-color: #b7ccef; }
 
 .telemetry-robot-head {
   display: grid;
@@ -385,17 +383,17 @@
   align-items: center;
   gap: 5px;
   width: 100%;
-  min-height: 36px;
+  min-height: 34px;
   padding: 4px 7px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   text-align: left;
+  text-shadow: inherit;
   cursor: pointer;
 }
 
-.telemetry-robot-head:hover { background: #edf3fc; }
-.telemetry-robot-head[aria-expanded='true'] { background: #edf3fc; border-radius: 7px 7px 0 0; }
+.telemetry-robot-head:hover, .telemetry-robot-head[aria-expanded='true'] { background: var(--active); }
 .telemetry-chevron { display: flex; color: var(--ink-muted); }
 .telemetry-chevron svg { width: 14px; height: 14px; }
 .telemetry-robot-head[aria-expanded='true'] .telemetry-chevron { transform: rotate(180deg); }
@@ -503,6 +501,20 @@
   }
 }
 
+@container (max-width: 195px) {
+  .control-panel-modes, .robot-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-panel-content { padding-inline: 6px; }
+  .control-panel-modes { margin-inline: 6px; }
+  .telemetry-robot-head { grid-template-columns: minmax(0, 1fr) 12px; padding-inline: 4px; }
+  .telemetry-meta { display: none; }
+  .telemetry-plot-row { flex-wrap: wrap; }
+  .telemetry-chart { flex-basis: 100%; }
+}
+
+@container (max-width: 162px) {
+  .telemetry-axes { grid-template-columns: 1fr; }
+}
+
 /* Plot: white field, hairline frame and grid, blue traces. */
 .telemetry-chart {
   flex: 1 1 auto;
@@ -599,6 +611,10 @@
   stroke: #374151;
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
+}
+
+.control-panel :is(.telemetry-spark-axes, .telemetry-spark-tick, .telemetry-spark-base) {
+  stroke: var(--ink-muted);
 }
 
 .telemetry-spark-line {

@@ -40,16 +40,21 @@ const robotName = (id) => {
   return [model === 'ur10e' ? 'UR10e' : 'Kawasaki RS005L', number].filter(Boolean).join(' · ');
 };
 
-export function SceneCollisionSampler({ monitor, physics, cell, enabled }) {
+export function SceneCollisionSampler({ monitor, physics, cell, enabled, physicsEnabled }) {
   const cycle = useRef(null);
   const physicsElapsed = useRef(0);
   useEffect(() => {
-    if (!enabled || !cell) {
+    if (enabled && cell && physicsEnabled) {
+      physics.select(cell.id);
+      physics.start();
+    } else {
       physics.stop();
-      return undefined;
     }
+  }, [cell, enabled, physics, physicsEnabled]);
+
+  useEffect(() => {
+    if (!enabled || !cell) return undefined;
     monitor.select(cell.id);
-    physics.select(cell.id);
     let worker;
     try {
       worker = new Worker(new URL(/* webpackChunkName: "robot-mesh-collision" */ './robotMeshCollision.worker.js', import.meta.url));
@@ -82,12 +87,12 @@ export function SceneCollisionSampler({ monitor, physics, cell, enabled }) {
       cycle.current = null;
       worker.terminate();
     };
-  }, [cell, enabled, monitor, physics]);
+  }, [cell, enabled, monitor]);
 
   useFrame(({ scene }, delta) => {
     if (!enabled || !cell) return;
     physicsElapsed.current += delta;
-    if (physicsElapsed.current >= 0.2) {
+    if (physicsEnabled && physicsElapsed.current >= 0.2) {
       physicsElapsed.current = 0;
       physics.sample(scene);
     }
@@ -111,15 +116,16 @@ export function SceneCollisionSampler({ monitor, physics, cell, enabled }) {
   return null;
 }
 
-function PhysicsAnalysis({ physics, cell, language, format }) {
+function PhysicsAnalysis({ physics, cell, requested, onRequest, language, format }) {
   const { stage, cell: resultCell, result: latest } = useSyncExternalStore(physics.subscribe, physics.read);
   const result = cell === resultCell ? latest : null;
   const tr = language === 'tr';
   const t = (en, turkish) => tr ? turkish : en;
-  const active = stage !== 'idle' && stage !== 'error';
+  const active = requested && stage !== 'error';
   const label = t('Physics analysis', 'Fizik analizi');
   const partName = (part) => PARTS[part][tr ? 1 : 0];
   const status = {
+    idle: requested ? t('Waiting for the factory to load…', 'Fabrikanın yüklenmesi bekleniyor…') : null,
     loading: t('Loading Rapier…', 'Rapier yükleniyor…'),
     waiting: t('Waiting for a scene sample…', 'Sahne örneği bekleniyor…'),
     error: t('Rapier could not start. Try again.', 'Rapier başlatılamadı. Tekrar deneyin.'),
@@ -129,11 +135,8 @@ function PhysicsAnalysis({ physics, cell, language, format }) {
     <section className="robot-physics-analysis" aria-label={label} data-stage={stage}>
       <div className="robot-physics-controls">
         <button type="button" aria-pressed={active} onClick={() => {
-          if (active) physics.stop();
-          else {
-            physics.select(cell);
-            physics.start();
-          }
+          if (stage === 'error' && requested) physics.start();
+          else onRequest(!requested);
         }}>
           {active ? t('Stop physics analysis', 'Fizik analizini durdur') : label}
         </button>
@@ -168,7 +171,8 @@ function PhysicsAnalysis({ physics, cell, language, format }) {
   );
 }
 
-export default function RobotKinematicMonitor({ monitor, physics, cell, onSelectCell, open, onToggle, language, mode }) {
+export default function RobotKinematicMonitor({ monitor, physics, cell, onSelectCell, open, onToggle,
+  physicsRequested, onPhysicsRequest, language, mode }) {
   const snapshot = useSyncExternalStore(monitor.subscribe, monitor.read);
   const rows = cell && snapshot.cell === cell.id ? snapshot.rows : [];
   const recent = cell ? snapshot.recent.filter(({ row }) => row.cell === cell.id) : [];
@@ -298,7 +302,8 @@ export default function RobotKinematicMonitor({ monitor, physics, cell, onSelect
               </ul>
             </details>
           )}
-          {cell && <PhysicsAnalysis physics={physics} cell={cell.id} language={language} format={value.format} />}
+          {cell && <PhysicsAnalysis physics={physics} cell={cell.id} requested={physicsRequested} onRequest={onPhysicsRequest}
+            language={language} format={value.format} />}
         </div>
       </details>
     </aside>
