@@ -19,14 +19,14 @@ import { brushedGrain, matteGrain } from './surfaceGrain';
  */
 const BEZEL = '#3a424a';
 const LED_COLORS = ['#35e07a', '#35e07a', '#35e07a', '#3aa0ff', '#ffb020'];
-const CABINET_MAT = new THREE.MeshStandardMaterial({ ...PAINT.cabinet, roughnessMap: matteGrain });
-const PLINTH_MAT = new THREE.MeshStandardMaterial({ color: '#111417', roughness: 0.7 });
-const RACK_UNIT_MAT = new THREE.MeshStandardMaterial({ ...PAINT.rackUnit, emissive: '#102536', emissiveIntensity: 0.24 });
-const BEZEL_MAT = new THREE.MeshStandardMaterial({ color: BEZEL, roughness: 0.4, metalness: 0.08 });
+const CABINET_MAT = new THREE.MeshStandardMaterial({ ...PAINT.cabinet, roughness: 0.48, roughnessMap: matteGrain });
+const PLINTH_MAT = new THREE.MeshStandardMaterial({ color: '#111417', roughness: 0.68 });
+const RACK_UNIT_MAT = new THREE.MeshStandardMaterial({ ...PAINT.rackUnit, roughness: 0.42, roughnessMap: matteGrain, emissive: '#102536', emissiveIntensity: 0.28 });
+const BEZEL_MAT = new THREE.MeshStandardMaterial({ color: BEZEL, roughness: 0.34, metalness: 0.35, roughnessMap: brushedGrain });
 const LED_MAT = new THREE.MeshBasicMaterial({ toneMapped: false });
-const STRIP_MAT = new THREE.MeshBasicMaterial({ color: '#8fd0ff', toneMapped: false });
-const GLASS_MAT = new THREE.MeshPhysicalMaterial({ ...POLYMER.cabinetGlass, roughness: 0.20, ior: 1.48,
-  specularIntensity: 0.6, transparent: true, opacity: 0.17, depthWrite: false });
+const STRIP_MAT = new THREE.MeshBasicMaterial({ color: '#9ee0ff', toneMapped: false });
+const GLASS_MAT = new THREE.MeshPhysicalMaterial({ ...POLYMER.cabinetGlass, color: '#243a49', roughness: 0.08, ior: 1.52,
+  specularIntensity: 0.95, transparent: true, opacity: 0.24, depthWrite: false });
 const HANDLE_MAT = new THREE.MeshStandardMaterial({ color: '#9aa1a8', roughness: 0.3, metalness: 0.9, roughnessMap: brushedGrain });
 const CABLE_BLACK_MAT = new THREE.MeshStandardMaterial({ color: '#15181b', roughness: 0.72, roughnessMap: matteGrain });
 const CABLE_BLUE_MAT = new THREE.MeshStandardMaterial({ color: '#2060cd', roughness: 0.68, roughnessMap: matteGrain });

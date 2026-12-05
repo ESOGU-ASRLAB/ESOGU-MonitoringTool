@@ -8,6 +8,7 @@ import { ARCHITECTURE, LIGHTING, RENDER_FINISH } from './scenePalette';
 import { applyHallFloorFinish, createConcreteNormalMap, createHallFloorFinish, HALL_FLOOR } from './hallFloorFinish';
 import { applyBakedOcclusion, floorLightmapUV, hallLightmapUrl } from './hallLightmap';
 import { applyHallProbe, useHallReflectionProbe } from './hallReflectionProbe';
+import { applyHallPlanarReflection, useHallPlanarReflection } from './hallPlanarReflection';
 import { useRealism } from './realismContext';
 
 const BASE = process.env.PUBLIC_URL + '/assets/realism';
@@ -40,7 +41,7 @@ export function HallEnvironment({ intensity = LIGHTING.environment }) {
   return null;
 }
 
-export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisotropyLimit = Infinity, compactTextures = false }) {
+export function HallFloor({ reflectionSize = 256, reflectionReady = true, planarReflection = false, planarResolution = 512, planarEvery = 2, anisotropyLimit = Infinity, compactTextures = false }) {
   const surfaceSuffix = compactTextures ? '-512' : '';
   const [albedo, surface, lightmap] = useLoader(THREE.TextureLoader, [
     `${BASE}/hall-concrete-albedo.webp`, `${BASE}/hall-concrete-surface${surfaceSuffix}.webp`, hallLightmapUrl(compactTextures),
@@ -48,15 +49,27 @@ export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisot
   const anisotropy = useThree(({ gl }) => Math.min(anisotropyLimit, gl.capabilities.getMaxAnisotropy()));
   const finish = useMemo(createHallFloorFinish, []);
   const normal = useMemo(() => createConcreteNormalMap(surface), [surface]);
+  const meshRef = useRef(null);
   const material = useRef(null);
   const desktop = useRealism();
   const localReflection = desktop && reflectionSize > 0;
+  const planarActive = desktop && planarReflection && reflectionReady && planarResolution > 0;
   const openness = useHallReflectionProbe(material, localReflection && reflectionReady, reflectionSize);
+  const planarUniforms = useHallPlanarReflection(meshRef, {
+    enabled: planarActive,
+    resolution: planarResolution,
+    every: planarEvery,
+    strength: 0.84,
+  });
   const finishShader = useMemo(() => (shader) => {
     applyHallFloorFinish(shader);
     applyBakedOcclusion(shader);
     if (localReflection) applyHallProbe(shader, openness, RENDER_FINISH.floor.probeIntensity);
-  }, [localReflection, openness]);
+    if (planarReflection && desktop) applyHallPlanarReflection(shader, planarUniforms);
+  }, [desktop, localReflection, openness, planarReflection, planarUniforms]);
+  useLayoutEffect(() => {
+    if (material.current) material.current.needsUpdate = true;
+  }, [finishShader]);
   const geometry = useMemo(() => {
     const mesh = new THREE.PlaneGeometry(HALL_FLOOR.width, HALL_FLOOR.length);
     floorLightmapUV(mesh);
@@ -77,12 +90,12 @@ export function HallFloor({ reflectionSize = 256, reflectionReady = true, anisot
   }, [albedo, surface, normal, lightmap, anisotropy]);
 
   return (
-    <mesh name="hall-floor" geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} receiveShadow>
+    <mesh ref={meshRef} name="hall-floor" geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} receiveShadow>
       <meshStandardMaterial ref={material} name="hall-concrete" {...ARCHITECTURE.floor} map={albedo}
         roughnessMap={surface} normalMap={normal}
         normalScale={[RENDER_FINISH.floor.microNormal, RENDER_FINISH.floor.microNormal]} aoMap={finish}
         lightMap={lightmap} lightMapIntensity={RENDER_FINISH.bakedIndirect} onBeforeCompile={finishShader}
-        customProgramCacheKey={() => localReflection ? 'concrete-probe' : 'concrete-environment'} />
+        customProgramCacheKey={() => planarReflection && desktop ? 'concrete-planar' : localReflection ? 'concrete-probe' : 'concrete-environment'} />
     </mesh>
   );
 }
@@ -164,14 +177,18 @@ export const PostEffects = memo(function PostEffects({ aoQuality = 'medium', hdr
     );
     return effect;
   }, [bloomEnabled]);
-  // The composer bypasses renderer tone mapping. Apply exposure once in its
-  // linear HDR buffer before the AgX display transform.
+  // The composer bypasses renderer tone mapping. Apply exposure and a subtle
+  // linear filmic shadow-density curve before the AgX display transform.
   const exposure = useMemo(() => new Effect('HallExposure', `
     uniform float hallExposure;
     void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
       vec3 color = inputColor.rgb;
       if (!(dot(color, color) >= 0.0 && dot(color, color) < 1e9)) color = vec3(0.0);
-      outputColor = vec4(color * hallExposure, inputColor.a);
+      color *= hallExposure;
+      // Gentle linear toe anchors dark steel/rubber without crushing midtones.
+      float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+      float toe = mix(0.86, 1.0, smoothstep(0.0, 0.16, luma));
+      outputColor = vec4(color * toe, inputColor.a);
     }`, { blendFunction: BlendFunction.NORMAL, uniforms: new Map([['hallExposure', new THREE.Uniform(LIGHTING.exposure)]]) }), []);
   useLayoutEffect(() => { exposure.uniforms.get('hallExposure').value = exposureValue; }, [exposure, exposureValue]);
   useEffect(() => () => exposure.dispose(), [exposure]);

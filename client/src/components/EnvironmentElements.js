@@ -164,7 +164,7 @@ function ChassisMesh({ position, rotation, name = 'cell-chassis' }) {
   ], []);
 
   return (
-    <mesh name={name} userData={{ doorSurface: true, collisionObstacle: 'chassis' }} geometry={geometry} material={materials} scale={MM_TO_M} position={position} rotation={rotation} receiveShadow />
+    <mesh name={name} userData={{ doorSurface: true, collisionObstacle: 'chassis' }} geometry={geometry} material={materials} scale={MM_TO_M} position={position} rotation={rotation} castShadow receiveShadow />
   );
 }
 
@@ -215,7 +215,7 @@ function ConveyorMesh() {
     BELT,
   ], []);
   return <>
-    <mesh name="cell-conveyor" geometry={geometry} material={materials} scale={MM_TO_M} receiveShadow />
+    <mesh name="cell-conveyor" geometry={geometry} material={materials} scale={MM_TO_M} castShadow receiveShadow />
     <ContactShadow position={[0.742, 0.10, 0.0065]} rotation={[0, 0, 0]} size={[0.46, 1.05]} opacity={0.34} />
   </>;
 }
@@ -229,6 +229,7 @@ function Furniture({ showChassis, chassisName }) {
         material={ALUMINUM}
         surfaceGrain={brushedGrain}
         contactShadow
+        castShadow
         receiveShadow
       />
       <ConveyorMesh />
@@ -237,6 +238,7 @@ function Furniture({ showChassis, chassisName }) {
         url={`${FURNITURE_BASE}/base_link.stl`}
         material={ALUMINUM}
         surfaceGrain={brushedGrain}
+        castShadow
         receiveShadow
       />
       {/* Turned end for end about its own vertical centre line

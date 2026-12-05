@@ -5,6 +5,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils';
 import * as THREE from 'three';
 import { useClearcoat } from './realismContext';
 import { SURFACE_FINISH } from './scenePalette';
+import { addCadSurfaceUvs, brushedGrain, matteGrain } from './surfaceGrain';
 
 const ROOT = process.env.PUBLIC_URL + '/new_usecase';
 const doorGeometries = new WeakMap();
@@ -26,16 +27,22 @@ function smoothPanel(source) {
 function Part({ file, obstacle, color, metalness = 0.55, roughness = 0.42, door = false }) {
   const source = useLoader(STLLoader, `${ROOT}/${file}`);
   const clearcoat = useClearcoat();
-  const geometry = useMemo(() => door ? smoothPanel(source) : source, [door, source]);
+  const geometry = useMemo(() => {
+    const geo = door ? smoothPanel(source) : source;
+    addCadSurfaceUvs(geo, 3.2);
+    return geo;
+  }, [door, source]);
+  const grain = door ? matteGrain : brushedGrain;
   return (
     // A door leaf is tagged so the inspection cameras (DualDoorInspectionTasks)
     // can find its real surface.
-    <mesh geometry={geometry} castShadow={door} receiveShadow userData={{ doorSurface: door, collisionObstacle: obstacle }}>
+    <mesh geometry={geometry} castShadow receiveShadow userData={{ doorSurface: door, collisionObstacle: obstacle }}>
       {door && clearcoat
-        ? <meshPhysicalMaterial {...SURFACE_FINISH.stampedPanel} side={THREE.DoubleSide} />
+        ? <meshPhysicalMaterial {...SURFACE_FINISH.stampedPanel} roughnessMap={grain} side={THREE.DoubleSide} />
         : <meshStandardMaterial color={door ? SURFACE_FINISH.stampedPanel.color : color}
             metalness={door ? SURFACE_FINISH.stampedPanel.metalness : metalness}
-            roughness={door ? SURFACE_FINISH.stampedPanel.roughness : roughness} side={THREE.DoubleSide} />}
+            roughness={door ? SURFACE_FINISH.stampedPanel.roughness : roughness}
+            roughnessMap={grain} side={THREE.DoubleSide} />}
     </mesh>
   );
 }

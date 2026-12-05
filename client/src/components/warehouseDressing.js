@@ -172,7 +172,23 @@ export function dressWarehouse(scene, base, lightmap) {
   rackMaterial.lightMapIntensity = RENDER_FINISH.bakedIndirect;
   rackMaterial.onBeforeCompile = (shader) => applyRackFinish(shader, cartonAtlas);
   rackMaterial.customProgramCacheKey = () => 'warehouse-rack-finish';
-  const woodMaterial = material(0.92, 0);
+  const woodMaterial = material(0.90, 0);
+  woodMaterial.lightMap = lightmap;
+  woodMaterial.lightMapIntensity = RENDER_FINISH.bakedIndirect;
+  woodMaterial.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWoodWorld;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWoodWorld = (modelMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWoodWorld;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float grain = sin(vWoodWorld.x * 46.0 + sin(vWoodWorld.z * 11.0 + vWoodWorld.y * 19.0) * 2.4);
+        float plank = 1.0 - smoothstep(0.0, 0.015, abs(fract(vWoodWorld.z * 7.5) - 0.5));
+        diffuseColor.rgb *= (0.91 + 0.09 * grain) * (1.0 - 0.24 * plank);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(0.84 - 0.08 * grain + 0.08 * plank, 0.70, 0.96);');
+    applyBakedOcclusion(shader);
+  };
+  woodMaterial.customProgramCacheKey = () => 'warehouse-timber-finish';
   scene.traverse((mesh) => {
     if (!mesh.isMesh || mesh.material !== base) return;
     const count = mesh.geometry.getAttribute('position').count;
@@ -206,7 +222,7 @@ export function dressWarehouse(scene, base, lightmap) {
   });
   return {
     footprints,
-    setLightmap(map) { rackMaterial.lightMap = map; },
+    setLightmap(map) { rackMaterial.lightMap = map; woodMaterial.lightMap = map; },
     apply(realistic) {
       dressed.forEach((item) => {
         item.mesh.material = realistic ? item.realistic : item.classic;

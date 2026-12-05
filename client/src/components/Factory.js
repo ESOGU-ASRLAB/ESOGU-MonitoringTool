@@ -118,8 +118,8 @@ function profileSheetMetal(shader, roof) {
       diffuseColor.rgb *= ${roof ? '1.0' : '(1.0 - 0.14 * sheetArea)'};
       diffuseColor.rgb *= 1.0 - ribVisibility * (0.09 * rib + 0.20 * pow(rib, 7.0));`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor, 0.47, 0.83), sheetArea);
-      roughnessFactor -= 0.12 * ribVisibility * (1.0 - rib);`)
+      roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor, 0.38, 0.80), sheetArea);
+      roughnessFactor -= 0.18 * ribVisibility * (1.0 - rib);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       float ribSlope = -0.77 * sin(ribPhase) * pow(rib, 6.0) * ribVisibility;
       normal = normalize(normal - ribSlope * (mat3(viewMatrix) * ${acrossRibs}));`);

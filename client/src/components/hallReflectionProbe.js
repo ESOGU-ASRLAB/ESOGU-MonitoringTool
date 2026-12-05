@@ -20,6 +20,9 @@ function captureHall(gl, scene, hall, yard, size) {
   };
   hall.traverse(include);
   yard.traverse(include);
+  for (const name of ['factory-identification-sign', 'factory-display-hall', 'factory-display-cells']) {
+    scene.getObjectByName(name)?.traverse(include);
+  }
   scene.traverse((object) => { if (object.isLight && !object.isSpotLight) include(object); });
   capture.layers.set(CAPTURE_LAYER);
   capture.position.fromArray(ORIGIN);
@@ -113,10 +116,23 @@ export function applyHallProbe(shader, openness, intensity) {
           (1.0 - smoothstep(3.25, 4.45, hit.y));
         float open = mix(hallDoorOpenness.x, hallDoorOpenness.y, step(0.0, hit.x));
         envMapColor.rgb *= 1.0 - 0.76 * door * (1.0 - open);
-        // Preserve broad highlights from the openings after PMREM blurs
-        // the smaller LED geometry. Apply only in the specular lobe.
+        // Preserve broad highlights from the openings and overhead LED rows after
+        // PMREM blurs the smaller luminaire geometry. Apply only in the specular lobe.
         float grazing = pow(1.0 - clamp(abs(reflectVec.y), 0.0, 1.0), 2.0);
-        envMapColor.rgb += vec3(0.64, 0.79, 1.0) * door * open * grazing * 1.8;
+        envMapColor.rgb += vec3(0.66, 0.81, 1.0) * door * open * grazing * 2.1;
+        if (reflectVec.y > 0.04) {
+          float ceilT = (8.65 - vFloorWorld.y) / reflectVec.y;
+          vec2 ceilHit = vFloorWorld.xz + reflectVec.xz * ceilT;
+          if (abs(ceilHit.x) < 13.8 && abs(ceilHit.y) < 22.8) {
+            float blurW = mix(0.24, 1.35, roughness * roughness);
+            float rowX = abs(fract((ceilHit.x + 1.5) / 3.0) - 0.5) * 3.0;
+            float lampX = 1.0 - smoothstep(0.12, 0.12 + blurW, rowX);
+            float bayZ = abs(fract((ceilHit.y + 1.8) / 3.6) - 0.5) * 3.6;
+            float lampZ = 1.0 - smoothstep(0.55, 0.55 + blurW * 0.9, bayZ);
+            float specFalloff = smoothstep(0.76, 0.22, roughness) * (0.30 + 0.70 * grazing);
+            envMapColor.rgb += vec3(1.22, 1.18, 1.10) * lampX * lampZ * specFalloff * 1.32;
+          }
+        }
       } else {
         envMapColor = textureCubeUV(envMap, envMapRotation * reflectVec, roughness);
       }`,

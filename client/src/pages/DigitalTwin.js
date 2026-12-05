@@ -1205,7 +1205,7 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                 <Scene
                   showGrid={!showFactory}
                   interior={showFactory}
-                  fogNear={showFactory ? 58 : 42}
+                  fogNear={showFactory ? 30 : 42}
                   fogFar={showFactory ? 115 : 95}
                   headset={headsetShading}
                   softShadows={headsetShading && VR_OPTIONS.shadows === "soft"}
@@ -1317,8 +1317,15 @@ export default function DigitalTwin({ liveStatus, onDataMode, onBackgroundAudioD
                   <Factory show={showFactory} compactTextures={compactTextures} />
                   {showFactory && (
                     <Suspense fallback={null}>
-                      <HallFloor reflectionSize={qualityProfile.reflections} reflectionReady={sceneComplete} anisotropyLimit={qualityProfile.anisotropy}
-                        compactTextures={compactTextures} />
+                      <HallFloor
+                        reflectionSize={renderSettings.mobile && renderOptions.reflections == null && quality === "balanced" ? 0 : qualityProfile.reflections}
+                        reflectionReady={sceneComplete}
+                        planarReflection={!renderSettings.mobile && qualityProfile.reflections >= 256}
+                        planarResolution={qualityProfile.reflections >= 512 ? 640 : 512}
+                        planarEvery={quality === "photorealistic" ? 1 : 2}
+                        anisotropyLimit={qualityProfile.anisotropy}
+                        compactTextures={compactTextures}
+                      />
                     </Suspense>
                   )}
                   {showFactory && sceneReady && (

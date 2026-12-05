@@ -114,14 +114,16 @@ export function applyHallFloorFinish(shader) {
       vec2 slabFinish = texture2D(aoMap, vAoMapUv).gb;
       vec2 joints = abs(fract(vMapUv - 0.5) - 0.5);
       float joint = min(joints.x, joints.y);
-      float jointVisibility = 1.0 - smoothstep(0.0015, 0.004 + fwidth(joint), joint);
+      float jointVisibility = 1.0 - smoothstep(0.0015, 0.0042 + fwidth(joint), joint);
       float scuffCell = fract(sin(dot(floor(vMapUv * vec2(18.0, 2.5)), vec2(127.1, 311.7))) * 43758.5453);
-      float fineScratch = smoothstep(0.92, 0.99, scuffCell) * (1.0 - smoothstep(0.0, 0.08, abs(fract(vMapUv.x * 18.0 + vMapUv.y * 0.65) - 0.5))) * (1.0 - smoothstep(0.18, 0.6, fwidth(vMapUv.x * 18.0)));
-      diffuseColor.rgb = mix(diffuse, diffuseColor.rgb, 0.58) * mix(0.86, 1.08, slabFinish.x);
-      diffuseColor.rgb *= 1.0 - 0.14 * jointVisibility - 0.035 * fineScratch;`)
+      float fineScratch = smoothstep(0.91, 0.99, scuffCell) * (1.0 - smoothstep(0.0, 0.08, abs(fract(vMapUv.x * 18.0 + vMapUv.y * 0.65) - 0.5))) * (1.0 - smoothstep(0.18, 0.6, fwidth(vMapUv.x * 18.0)));
+      diffuseColor.rgb = mix(diffuse, diffuseColor.rgb, 0.64) * mix(0.84, 1.09, slabFinish.x);
+      diffuseColor.rgb *= 1.0 - 0.22 * jointVisibility - 0.04 * fineScratch;`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      // The tiled green channel includes the matte concrete joints.
-      roughnessFactor = clamp(mix(roughnessFactor * 0.88, roughness, 0.30)
-        + (slabFinish.y - 0.80) * 0.78 + 0.13 * jointVisibility + 0.08 * fineScratch, ${minRoughness}, ${maxRoughness});`)
+      // Power-floated epoxy-sealed concrete: burnished traffic lanes & trowel
+      // sheen drop to ~0.24 while expansion joints and matte scuffs stay ~0.78.
+      float sealedBase = mix(0.24, 0.66, clamp((roughnessFactor - 0.42) / 0.48, 0.0, 1.0));
+      roughnessFactor = clamp(sealedBase
+        + (slabFinish.y - 0.72) * 0.62 + 0.26 * jointVisibility + 0.14 * fineScratch, ${minRoughness}, ${maxRoughness});`)
     .replace('#include <lights_fragment_maps>', reflectionChunk);
 }

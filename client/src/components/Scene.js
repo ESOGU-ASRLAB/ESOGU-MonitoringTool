@@ -182,37 +182,38 @@ export default function Scene({
       )}
 
       <ambientLight color={ROOM.ambient} intensity={interior ? LIGHTING.ambient * lighting.fill : 0.55} />
-      {/* The shared overhead key casts the main shadow pass. */}
+      {/* The shared overhead key casts the main soft directional shadow pass. */}
       <directionalLight
         ref={shadowKey}
         name="factory-shadow-key"
         color={ROOM.lamp}
-        position={interior ? [0, 19, -5] : [8, 14, 6]}
+        position={interior ? [-9.5, 16.5, 6.5] : [8, 14, 6]}
         intensity={interior ? (fixtureBanks ? LIGHTING.desktopKey : LIGHTING.key) * lighting.key : 1.2}
         castShadow={castShadows}
         shadow-autoUpdate={shadowHz == null}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
+        shadow-radius={3.2}
         shadow-normalBias={shadow.normalBias}
         shadow-bias={shadow.bias}
-        shadow-camera-near={interior ? 6 : 0.5}
-        shadow-camera-far={interior ? 27 : 60}
-        shadow-camera-left={interior ? -16.5 : -20}
-        shadow-camera-right={interior ? 16.5 : 20}
-        shadow-camera-top={interior ? 23.95 : 20}
-        shadow-camera-bottom={interior ? -23.95 : -20}
+        shadow-camera-near={interior ? 4 : 0.5}
+        shadow-camera-far={interior ? 44 : 60}
+        shadow-camera-left={interior ? -19 : -20}
+        shadow-camera-right={interior ? 19 : 20}
+        shadow-camera-top={interior ? 25 : 20}
+        shadow-camera-bottom={interior ? -25 : -20}
       />
       {/* Sky bounce above, floor bounce below. The lower colour is the floor's
           own tone, so light coming back up off the concrete carries it. */}
       <hemisphereLight color={ROOM.skyBounce} groundColor={ROOM.groundBounce}
-        intensity={interior ? LIGHTING.hemisphere * (fixtureBanks ? 1 : 1.45) * lighting.fill : 0.4} />
+        intensity={interior ? LIGHTING.hemisphere * (fixtureBanks ? 1 : 1.35) * lighting.fill : 0.4} />
       {interior && (
-        <directionalLight color={lighting.daylightColor ?? ROOM.daylight} position={[16, 13, -6]}
-          intensity={(fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight * 1.15) * lighting.daylight} />
+        <directionalLight color={lighting.daylightColor ?? ROOM.daylight} position={[16, 12, -8]}
+          intensity={(fixtureBanks ? LIGHTING.desktopDaylight : LIGHTING.daylight) * lighting.daylight} />
       )}
       {interior && realism && !fixtureBanks && (
-        <directionalLight color={ROOM.lamp} position={[5.6, 9.2, 10.5]}
-          intensity={0.48 * lighting.fixtures} />
+        <directionalLight color={ROOM.lamp} position={[-5, 9, 12]}
+          intensity={0.11 * lighting.fixtures} />
       )}
       {fixtureBanks ? (
         <Suspense fallback={null}>
