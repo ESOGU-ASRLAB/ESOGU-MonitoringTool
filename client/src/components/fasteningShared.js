@@ -34,6 +34,9 @@ const KAW_JOINTS = KAW_SIGNS.map((sign, i) => ({
   max: [2.9, 2.4, 2.7, 3.1, 2.5, 3.1][i], toDeg: (r) => sign * r * DEG,
 }));
 export const UR_AXIS = new THREE.Vector3(1, 0, 0);
+// Tool axis kept upright so the flange and SICK camera stay above the
+// screwdriver shaft (clear of the linear rail) and the clamp stays aligned.
+export const UR_UP = new THREE.Vector3(0, -1, 0);
 const KAW_AXIS = new THREE.Vector3(0, 0, 1);
 export const DOWN = new THREE.Vector3(0, -1, 0);
 export const INTO_PANEL = new THREE.Vector3(-1, 0, 0);
@@ -97,6 +100,9 @@ export const keyTimes = (keys) => keys.reduce((times, key, i) => [...times, (tim
 export const stepPoint = (step) => step.from.point.map((value, i) => lerp(value, step.to.point[i], step.u));
 // How far the tool has turned from pointing down towards pointing into the door.
 export const stepAim = (out, step) => out.copy(DOWN).lerp(INTO_PANEL, lerp(step.from.into ?? 0, step.to.into ?? 0, step.u)).normalize();
+// Orthogonal to `aim` in the XY plane: (-1, 0, 0) when pointing down, (0, 1, 0)
+// when pointing into the door, locking tool roll so the wrist never drifts.
+export const stepUp = (out, aim) => out.set(aim.y, -aim.x, 0).normalize();
 
 export function setOpacity(object, opacity) {
   if (!object) return;
@@ -335,6 +341,7 @@ export function sweepDoorFaces({ elapsed, kawasaki, world, root, flash, scratch 
 }
 
 export const makeScratch = () => ({
-  target: new THREE.Vector3(), aim: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(),
+  target: new THREE.Vector3(), aim: new THREE.Vector3(), toolUp: new THREE.Vector3(),
+  from: new THREE.Vector3(), to: new THREE.Vector3(),
   direction: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), raycaster: new THREE.Raycaster(),
 });

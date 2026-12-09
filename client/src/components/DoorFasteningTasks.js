@@ -3,9 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import CaptureFlash, { showCaptureFlash } from './CaptureFlash';
 import * as THREE from 'three';
 import {
-  CARRY, FEEDER, ScrewFeeder, ScrewHead, SINK, UR_AXIS, UR_JOINTS,
+  CARRY, FEEDER, ScrewFeeder, ScrewHead, SINK, UR_AXIS, UR_JOINTS, UR_UP,
   driveArm, subSteps, keyTimes, lerp, makeScratch, presentScrew, sample, screwCycle, screwInHole, setOpacity, stepAim, stepRail,
-  stepPoint, sweepDoorFaces,
+  stepPoint, stepUp, sweepDoorFaces,
 } from './fasteningShared';
 
 /*
@@ -33,25 +33,30 @@ const FADE_OUT = 1.2;
 const PICK = [0.742, 0.25];
 // The fitting lies flat on the belt, with the raised grip pad on top.
 const PICK_TOP = BELT_TOP + FITTING.t + GRIP_PAD.t;
-const AWAY = 0.2;
+const AWAY = 0.14;
+const SCREW_APPROACH = 0.05;
 const TIP = (head) => head + 0.006;
 /*
  * The door is only 0.71 m from the UR10e's rail, too close for the arm to
  * point the tool straight into it from opposite the work: it would have to
- * fold back on itself, and measured it fell 0.2-0.3 m short. So while the
- * tool works on the door the rail stands DOCK along from the point and the arm
- * reaches across to it, the tool still square to the door. Measured over a
- * whole cycle: 0.3 m reaches every point; 0.6 m, or the other side, misses.
+ * fold back on itself, driving the wrist into the rail and swinging the elbow
+ * into the door skin. Standing on the south (-y) side at DOCK = -0.55 m and
+ * holding tool roll upright (UR_UP) keeps the upperarm > 130 mm clear of the
+ * door, keeps the SICK camera and wrist > 20 mm above the rail even on the
+ * lower screws (h = 0.60 m), and eliminates multi-cycle J5 drift.
  *
  * Going between the feeder or conveyor (on the arm's +x side) and the door
  * (on its -x side) the tool swings round in front of the carriage, by `round`
- * (0.1 m across and 0.6 m ahead of the base column): a straight line would
- * pass within 0.2 m of the column, where the arm cannot follow it and, after
- * lagging, snaps to another pose.
+ * (0.1 m across and 0.55 m ahead of the base column, at 1.25 m height), so
+ * neither the arm nor the carried fitting passes close to the base or rail.
  */
-const DOCK = 0.3;
+const DOCK = -0.55;
 const BASE_X = -0.147;
-const round = (rail, height) => [BASE_X + 0.1, rail - 0.6, height];
+const round = (rail, height) => [BASE_X + 0.1, rail + 0.55, height];
+// Known-good wrist-outward seed in joint rotation coordinates (J5 is negated
+// in UR_JOINTS), preventing startup from [0..0] from landing in a wrist-folded
+// branch where wrist2/wrist3 clip the forearm at the round waypoint.
+const UR_SEED = [0, -95, 100, -95, 90, 0].map((deg) => (deg * Math.PI) / 180);
 
 /*
  * Between two fittings, from the feeder (where the last screw left the arm)
@@ -68,12 +73,12 @@ const TRANSFER = [
   { duration: 0.8, rail: PICK[1], point: [PICK[0], PICK[1], PICK_TOP], into: 0 },
   { duration: 0.4, rail: PICK[1], point: [PICK[0], PICK[1], PICK_TOP], into: 0 },
   { duration: 0.8, rail: PICK[1], point: [PICK[0], PICK[1], 1.3], into: 0 },
-  { duration: 1.6, rail: MOUNT_RAIL, point: round(MOUNT_RAIL, 1.15), into: 0.3 },
+  { duration: 1.6, rail: MOUNT_RAIL, point: round(MOUNT_RAIL, 1.25), into: 0.3 },
   { duration: 1.2, rail: MOUNT_RAIL, point: [GRIP_FACE + AWAY, MOUNT[1], MOUNT[2]], into: 1 },
   { duration: 0.8, rail: MOUNT_RAIL, point: [GRIP_FACE, MOUNT[1], MOUNT[2]], into: 1 },
   { duration: 0.4, rail: MOUNT_RAIL, point: [GRIP_FACE, MOUNT[1], MOUNT[2]], into: 1 },
   { duration: 0.5, rail: MOUNT_RAIL, point: [GRIP_FACE + AWAY, MOUNT[1], MOUNT[2]], into: 1 },
-  { duration: 1.2, rail: MOUNT_RAIL, point: round(MOUNT_RAIL, 1.15), into: 0.3 },
+  { duration: 1.2, rail: MOUNT_RAIL, point: round(MOUNT_RAIL, 1.25), into: 0.3 },
   { duration: 1.8, rail: FEEDER[1], point: [FEEDER[0], FEEDER[1], CARRY], into: 0 },
 ];
 const TRANSFER_AT = keyTimes(TRANSFER);
@@ -84,8 +89,8 @@ const RELEASE = 8;
 const MOUNTED_AT = TRANSFER_AT[RELEASE];
 
 const SCREW_PLANS = SCREWS.map(([sx, sy, sh]) => screwCycle({
-  approach: [sx + 0.18, sy, sh], contact: [TIP(sx + SINK), sy, sh], seated: [TIP(sx), sy, sh],
-  into: 1, travel: 1.8, rail: sy + DOCK, via: round(sy + DOCK, 1.0),
+  approach: [sx + SCREW_APPROACH, sy, sh], contact: [TIP(sx + SINK), sy, sh], seated: [TIP(sx), sy, sh],
+  into: 1, travel: 1.8, rail: sy + DOCK, via: round(sy + DOCK, 1.25),
 }));
 const { times: SCREW_TIMES } = SCREW_PLANS[0];
 const FASTENING_CYCLE = SCREW_TIMES.cycle * SCREWS.length;
@@ -237,7 +242,7 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
   const presented = useRef(null);
   const screwRefs = useRef([]);
   const spinRefs = useRef([]);
-  const run = useRef({ last: null, urElapsed: 0, kawasakiElapsed: 0, kawasakiInspecting: false, wasActive: false, yaw: null });
+  const run = useRef({ last: null, urElapsed: 0, urSeeded: false, kawasakiElapsed: 0, kawasakiInspecting: false, wasActive: false, yaw: null });
   const scratch = useMemo(makeScratch, []);
   const operator = useMemo(() => ({
     pose: { x: 0, z: 0, yaw: 0, walking: false, traveled: 0, remaining: 0, speed: WALK_SPEED, hands: null, grip: HANDS_DOWN_W, lean: 0, crouch: 0 },
@@ -373,6 +378,19 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
     return f >= LAID_AT ? 'belt' : f >= TAKEN_AT ? 'hands' : 'tote';
   };
 
+  const driveUR = (target, aim) => {
+    const objects = ur.jointsRef.current;
+    if (!objects || objects.length < 6 || objects.some((o) => !o) || !ur.toolRef.current) return;
+    let iterations;
+    if (!run.current.urSeeded) {
+      UR_JOINTS.forEach((joint, i) => { objects[i].rotation[joint.axis] = UR_SEED[i]; });
+      run.current.urSeeded = true;
+      iterations = 80;
+    }
+    stepUp(scratch.toolUp, aim);
+    driveArm(ur, UR_JOINTS, target, aim, UR_AXIS, UR_UP, scratch.toolUp, iterations);
+  };
+
   // One step of the program, `h` seconds on (see subSteps).
   const advance = (h) => {
     const state = run.current;
@@ -387,7 +405,7 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
       ur.groupRef.current?.updateMatrixWorld(true);
       world(scratch.target, ...stepPoint(step));
       stepAim(scratch.aim, step);
-      driveArm(ur, UR_JOINTS, scratch.target, scratch.aim, UR_AXIS);
+      driveUR(scratch.target, scratch.aim);
       idleTool();
       const i = step.index;
       productHeldRef.current = i >= GRIP && i <= RELEASE;
@@ -433,7 +451,7 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
       ur.groupRef.current?.updateMatrixWorld(true);
       world(scratch.target, ...point);
       stepAim(scratch.aim, step);
-      driveArm(ur, UR_JOINTS, scratch.target, scratch.aim, UR_AXIS);
+      driveUR(scratch.target, scratch.aim);
       spinRef.current = phase >= SCREW_TIMES.contact && phase < SCREW_TIMES.seated;
       screwLoadedRef.current = phase >= SCREW_TIMES.picked && phase < SCREW_TIMES.contact;
       productHeldRef.current = false;
@@ -477,6 +495,7 @@ export default function DoorFasteningTasks({ active, ur, kawasaki, spinRef, scre
       // With the cell stopped she simply stands at her place (Workers.js).
       if (operatorRef) operatorRef.current = null;
       state.yaw = null;
+      state.urSeeded = false;
       setOpacity(inHands.current, 0);
       showCaptureFlash(flash.current, null, 0);
       state.kawasakiInspecting = false;
