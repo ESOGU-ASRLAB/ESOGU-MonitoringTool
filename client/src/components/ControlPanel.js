@@ -119,7 +119,7 @@ function TelemetryPanel({ tr, language, animate }) {
                           </span>
                           <span className="telemetry-axis-value">
                             {!Number.isFinite(value) ? '—' : (
-                              <>{value.toFixed(row.digits)}<span className="telemetry-axis-unit">{unit}</span></>
+                              <>{(Number(value.toFixed(row.digits)) || 0).toFixed(row.digits)}<span className="telemetry-axis-unit">{unit}</span></>
                             )}
                           </span>
                         </span>

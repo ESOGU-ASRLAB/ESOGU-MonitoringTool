@@ -26,8 +26,14 @@ const DEFAULT_FEED_FPS = 12;
  */
 const tools = new Map();
 export function registerFeedTool(key, source) {
-  if (source) tools.set(key, source);
-  else tools.delete(key);
+  if (source) {
+    tools.set(key, source);
+    return () => {
+      if (tools.get(key) === source) tools.delete(key);
+    };
+  }
+  tools.delete(key);
+  return undefined;
 }
 
 // The Otokar body's bounds (see BodyInspection.js): its centre line is what the
@@ -36,12 +42,14 @@ const BODY_CENTRE_X = (-5.18 + -2.66) / 2;
 
 const UR_TOOL_AXIS = new THREE.Vector3(1, 0, 0);
 const KAW_TOOL_AXIS = new THREE.Vector3(0, 0, 1);
-// Where each arm type's camera sits on its tool. The UR's is just ahead of
+const DRONE_CAMERA_AXIS = new THREE.Vector3(0, 0, 1);
+// Where each machine's camera sits on its mount. The UR's is just ahead of
 // the tool tip (set back, the view is the inside of the gripper); the
-// Kawasaki's a little behind its tip.
+// Kawasaki's a little behind its tip; each drone looks ahead from its gimbal.
 export const FEED_TOOLS = Object.freeze({
   ur10e: Object.freeze({ axis: UR_TOOL_AXIS, setBack: 0.03 }),
   kawasaki: Object.freeze({ axis: KAW_TOOL_AXIS, setBack: -0.05 }),
+  drone: Object.freeze({ axis: DRONE_CAMERA_AXIS, setBack: 0.02 }),
 });
 
 export default function RobotCameraFeeds({ ur, kawasaki, offscreenOnly = false, fps = DEFAULT_FEED_FPS }) {

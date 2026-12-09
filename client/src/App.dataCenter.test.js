@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { TELEMETRY_ROWS } from './components/robotMonitoringCatalog';
 import { clearTelemetry, publishTelemetry } from './components/robotTelemetry';
 
 jest.mock('./components/AmbientSound', () => () => null);
@@ -39,7 +40,8 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
     expect(container.querySelector('.navbar-nav a[href="/vv"]').nextElementSibling.getAttribute('href')).toBe('/data/');
     expect(container.querySelector('h1').textContent).toBe('Data Center');
     expect(container.querySelector('.data-center-heading').nextElementSibling.className).toBe('data-center-records');
-    expect(container.querySelectorAll('.data-center-camera canvas')).toHaveLength(10);
+    expect(container.querySelectorAll('.data-center-camera canvas')).toHaveLength(TELEMETRY_ROWS.length);
+    expect([...container.querySelectorAll('[data-robot^="drone-"] h3')].map((node) => node.textContent)).toEqual(['Drone A', 'Drone B']);
     const emptyMessage = () => container.querySelector('.data-center-empty').textContent;
     expect(emptyMessage()).toContain('Connecting to the telemetry API');
     expect(streams).toHaveLength(1);
@@ -63,7 +65,7 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
     expect(container.querySelector('.data-center-pagination').textContent).toContain('101 samples');
     expect(rows()[0].querySelector('time').dateTime).toBe('2026-12-01T10:00:00.000Z');
     expect([...rows()[0].cells].slice(2).map((cell) => cell.textContent)).toEqual(['Physical', 'J1 1°J2 2°J3 3°J4 4°J5 5°J6 6°', '—', 'Valid']);
-    expect(statuses()).toEqual(['live', 'stale', ...Array(8).fill('simulation')]);
+    expect(statuses()).toEqual(['live', 'stale', ...Array(TELEMETRY_ROWS.length - 2).fill('simulation')]);
 
     const filter = container.querySelector('.data-center select');
     act(() => {
@@ -119,6 +121,20 @@ test('Data Center filters all robot monitors and keeps physical and simulated sa
     act(() => pause.click());
     expect(rows()).toHaveLength(2);
     expect(rows()[0].cells[3].textContent).toContain('Z 4.400mm');
+
+    act(() => {
+      filter.value = 'drone-a';
+      filter.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    act(() => {
+      publishTelemetry('drone-a', [-13.2, 5.2, 10.8, -4, 45.2, 1.5]);
+      jest.advanceTimersByTime(250);
+    });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].cells[0].textContent).toBe('Drone A');
+    expect(rows()[0].cells[3].textContent).toContain('X -13,2m');
+    expect(rows()[0].cells[3].textContent).toContain('RY 45,2°');
+    expect(container.querySelector('[data-robot="drone-a"] .data-center-camera canvas')).not.toBeNull();
   } finally {
     act(() => root.unmount());
     container.remove();

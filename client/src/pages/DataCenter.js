@@ -61,7 +61,10 @@ function downloadSamples(samples) {
   const lines = samples.flatMap(({ robotId, sourceTimestamp, classification, quality, joints, rail }) => {
     const robot = MONITORED_ROBOT_BY_ID[robotId];
     const key = [new Date(sourceTimestamp).toISOString(), robotId, classification, quality].join(',');
-    const axes = joints.map((value, index) => `${key},${robot.axes[index]},${value},${monitoredAxisUnit(robot, index) === '°' ? 'deg' : 'mm'}`);
+    const axes = joints.map((value, index) => {
+      const unit = monitoredAxisUnit(robot, index);
+      return `${key},${robot.axes[index]},${value},${unit === '°' ? 'deg' : unit}`;
+    });
     if (rail != null) axes.push(`${key},rail,${rail},m`);
     return axes;
   });
