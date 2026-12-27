@@ -687,7 +687,7 @@ def build_document():
         "Intel Arc 140V donanımında GPU kurtarma ve 600 sn karşı-dengeli kararlılık bulguları: (a) Aşama 1→2 FPS ve "
         "p95 kurtarma; (b) tek-değişken A/B GPU izolasyonu; (c) 600 sn Faz 5.2 vs. Faz 6 ham CSV FPS zaman serisi; "
         "(d) 600 sn p95 kare süresi ve geç oturum kaynak sabitliği.",
-        width_in=6.40,
+        width_in=5.85,
     )
 
     # ---------------- VII. TARTIŞMA VE KISITLAMALAR ----------------
@@ -765,11 +765,11 @@ def build_document():
         pf.left_indent = Inches(0.22)
         pf.first_line_indent = Inches(-0.22)
         pf.space_before = Pt(0)
-        pf.space_after = Pt(1.2)
-        pf.line_spacing = 1.00
+        pf.space_after = Pt(0.8)
+        pf.line_spacing = 0.98
         rr = pr.add_run(ref)
         rr.font.name = "Times New Roman"
-        rr.font.size = Pt(7.3)
+        rr.font.size = Pt(7.0)
         rr.font.color.rgb = BODY_TEXT
 
     doc.save(OUT_DOCX)
