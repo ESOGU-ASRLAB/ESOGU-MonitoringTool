@@ -17,13 +17,15 @@ def audit_docx(rel_path, expected_figs, expected_tables, expected_refs, must_con
     full = all_text + "\n" + tbl_text
     words = len(re.findall(r"\S+", full))
     images = len(doc.inline_shapes)
-    # Count data tables (exclude masthead 1-row borderless table if present)
-    data_tables = [t for t in doc.tables if len(t.rows) > 1]
+    # Count data tables (exclude 1-row masthead tables and 1-col algorithm boxes)
+    data_tables = [t for t in doc.tables if len(t.rows) > 1 and len(t.columns) > 1]
+    eq_paras = [par for par in doc.paragraphs if re.search(r"\t\(\d+\)$", par.text)]
+    alg_tables = [t for t in doc.tables if len(t.rows) == 2 and len(t.columns) == 1 and "Algorithm" in t.rows[0].cells[0].text]
     sections = len(doc.sections)
 
     print(f"=== AUDIT: {rel_path} ===")
     print(f"  Size: {os.path.getsize(p)//1024} KB | Words: {words:,} | Sections: {sections}")
-    print(f"  Inline Images: {images} (expected {expected_figs}) | Data Tables: {len(data_tables)} (expected {expected_tables})")
+    print(f"  Inline Images: {images} (expected {expected_figs}) | Data Tables: {len(data_tables)} (expected {expected_tables}) | Equations: {len(eq_paras)} | Algorithms: {len(alg_tables)}")
 
     # Check inline markdown leftovers like **word** or `code` (ignore glob raw-cad/** and node_modules/**)
     cleaned = full.replace("raw-cad/**", "raw-cad").replace("node_modules/**", "node_modules")
@@ -44,7 +46,7 @@ def audit_docx(rel_path, expected_figs, expected_tables, expected_refs, must_con
 bad1, miss1 = audit_docx(
     "paper/MATISSE_MonitoringTool_IEEE_Access.docx",
     expected_figs=10,
-    expected_tables=10,
+    expected_tables=11,
     expected_refs=30,
     must_contain=[
         "55.96", "59.52", "4.93", "703.7", "24.6", "55.62", "673", "1,704",
